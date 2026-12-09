@@ -289,7 +289,7 @@ describe('Topbar profile menu (BO-B06)', () => {
       el.textContent?.includes('بازگشت به سایت'),
     );
     expect(link?.getAttribute('target')).toBe('_blank');
-    expect(link?.getAttribute('href')).toBe('http://localhost:4200');
+    expect(link?.getAttribute('href')).toBe('http://localhost:5072');
   });
 
   it('closes the menu on an outside click (tc 7)', async () => {

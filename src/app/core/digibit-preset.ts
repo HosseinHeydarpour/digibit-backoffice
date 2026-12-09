@@ -43,6 +43,50 @@ export const DIGIBIT_PRESET = definePreset(Aura, {
     },
   },
   components: {
+    // Every popup menu (the topbar profile menu, the table row menus) sits on
+    // the project's slate surfaces instead of Aura's zinc overlay, so the dark
+    // panel does not read as a different app floating over the shell.
+    menu: {
+      root: {
+        borderRadius: '0.5rem',
+      },
+      colorScheme: {
+        light: {
+          root: {
+            background: '#ffffff',
+            borderColor: '#e5e7eb',
+            color: '#1e293b',
+          },
+          item: {
+            color: '#1e293b',
+            focusBackground: '#f1f5f9',
+            focusColor: '#0f172a',
+          },
+          separator: {
+            borderColor: '#e5e7eb',
+          },
+        },
+        dark: {
+          root: {
+            background: '#1e293b',
+            borderColor: '#334155',
+            color: '#f8fafc',
+          },
+          item: {
+            color: '#f8fafc',
+            focusBackground: '#334155',
+            focusColor: '#ffffff',
+            icon: {
+              color: '#cbd5e1',
+              focusColor: '#ffffff',
+            },
+          },
+          separator: {
+            borderColor: '#334155',
+          },
+        },
+      },
+    },
     // Tooltips wear the project's slate surfaces, not Aura's zinc tokens: #1e293b
     // is `--color-dark` on light, #334155 is the dark form-field tone, and
     // #f8fafc is `--color-text-primary-dark`. 20rem gives a long customer name
