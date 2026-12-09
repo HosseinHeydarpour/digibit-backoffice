@@ -135,6 +135,12 @@ export interface OrderCancelInput {
   readonly reason: string;
 }
 
+/** `POST /admin/orders/:id/payments/manual` — an offline payment the admin confirmed. */
+export interface ManualPaymentInput {
+  readonly reference: string;
+  readonly note?: string;
+}
+
 /**
  * One column of the list table. `sortable` is consumed by the header button,
  * `class` carries the responsive hiding (BO-H01 tc 9). Lives here as a TYPE;

@@ -7,7 +7,7 @@ import { firstValueFrom } from 'rxjs';
 
 import type { Order, OrderListItem } from '../models/order.model';
 
-import { OrdersService, buildQuery } from './orders.service';
+import { OrdersService, buildQuery, paymentMethodLabel } from './orders.service';
 
 const LIST_ITEM: OrderListItem = {
   id: '7',
@@ -112,6 +112,15 @@ describe('buildQuery (BO-H01)', () => {
   });
 });
 
+describe('paymentMethodLabel', () => {
+  it('maps the API methods to Persian labels', () => {
+    expect(paymentMethodLabel('online')).toBe('آنلاین');
+    expect(paymentMethodLabel('manual')).toBe('دستی');
+    expect(paymentMethodLabel('پرداخت آنلاین')).toBe('پرداخت آنلاین');
+    expect(paymentMethodLabel(null)).toBe('آنلاین');
+  });
+});
+
 describe('OrdersService (BO-H01)', () => {
   let service: OrdersService;
   let httpMock: HttpTestingController;
@@ -163,6 +172,36 @@ describe('OrdersService (BO-H01)', () => {
     req.flush({ data: ORDER, message: '' });
 
     await expect(resultPromise).resolves.toEqual(ORDER);
+  });
+
+  it('registerManualPayment() posts the reference and maps the paid order', async () => {
+    const resultPromise = firstValueFrom(
+      service.registerManualPayment('7', { reference: 'M-7788', note: 'کارت‌به‌کارت' }),
+    );
+
+    const req = httpMock.expectOne(`${environment.API_BASE_URL}/admin/orders/7/payments/manual`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ reference: 'M-7788', note: 'کارت‌به‌کارت' });
+
+    req.flush({
+      data: {
+        ...ORDER,
+        status: 'Paid',
+        payment: {
+          method: 'manual',
+          gateway: null,
+          trackingCode: 'M-7788',
+          paidAt: 1728970200000,
+        },
+      },
+      message: '',
+    });
+
+    const order = await resultPromise;
+    expect(order.status).toBe('paid');
+    expect(order.payment.method).toBe('دستی');
+    expect(order.payment.trackingCode).toBe('M-7788');
+    expect(order.payment.gateway).toBeNull();
   });
 
   it('normalises a 404 into an ApiError with status 404', async () => {

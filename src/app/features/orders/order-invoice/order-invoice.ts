@@ -53,7 +53,13 @@ import { orderStatusLabel } from '../order-status';
         <div class="rounded border border-gray-200 p-3">
           <p class="mb-1 font-bold">پرداخت و ارسال</p>
           <p>روش ارسال: {{ order().shippingMethod }}</p>
-          <p>درگاه: {{ order().payment.gateway ?? 'پرداخت نشده' }}</p>
+          <p>
+            درگاه:
+            {{
+              order().payment.gateway ??
+                (order().payment.paidAt !== null ? order().payment.method : 'پرداخت نشده')
+            }}
+          </p>
           <p>
             کد پیگیری: <span dir="ltr">{{ order().payment.trackingCode ?? '—' }}</span>
           </p>

@@ -120,7 +120,12 @@ export class OrderDetail {
     return order !== null && CANCELLABLE.includes(order.status);
   });
 
+  /** An unpaid order is marked paid by the gateway or by this manual action. */
+  readonly canRegisterManualPayment = computed(() => this.order()?.status === 'pending');
+
   readonly statusDialog = signal(false);
+
+  readonly manualPaymentDialog = signal(false);
 
   readonly cancelDialog = signal(false);
 
@@ -133,6 +138,10 @@ export class OrderDetail {
   readonly statusTarget = new FormControl<OrderStatus | null>(null);
 
   readonly statusNote = new FormControl('', { nonNullable: true });
+
+  readonly manualReference = new FormControl('', { nonNullable: true });
+
+  readonly manualNote = new FormControl('', { nonNullable: true });
 
   readonly cancelReason = new FormControl('', { nonNullable: true });
 
@@ -241,6 +250,55 @@ export class OrderDetail {
         error: () => {
           this.saving.set(false);
           this.actionError.set('تغییر وضعیت ناموفق بود؛ وضعیت فعلی حفظ شد.');
+        },
+      });
+  }
+
+  openManualPayment(): void {
+    this.actionError.set(null);
+    this.manualReference.setValue('');
+    this.manualNote.setValue('');
+    this.manualPaymentDialog.set(true);
+  }
+
+  onManualPaymentVisibility(open: boolean): void {
+    if (!open) {
+      this.manualPaymentDialog.set(false);
+    }
+  }
+
+  /**
+   * Records an offline payment. The reference is mandatory because it is the
+   * payment card's tracking code and the refund flow's proof of payment.
+   */
+  confirmManualPayment(): void {
+    const order = this.order();
+    const reference = this.manualReference.value.trim();
+
+    if (!order || reference === '' || this.saving()) {
+      this.actionError.set('شماره پیگیری پرداخت را وارد کن.');
+      return;
+    }
+
+    this.saving.set(true);
+    this.actionError.set(null);
+
+    this.ordersService
+      .registerManualPayment(order.id, {
+        reference,
+        note: this.manualNote.value.trim() || undefined,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.saving.set(false);
+          this.liveOrder.set(updated);
+          this.manualPaymentDialog.set(false);
+          this.toast.success('پرداخت دستی ثبت شد.');
+        },
+        error: () => {
+          this.saving.set(false);
+          this.actionError.set('ثبت پرداخت دستی ناموفق بود.');
         },
       });
   }

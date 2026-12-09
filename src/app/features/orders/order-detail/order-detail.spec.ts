@@ -72,6 +72,7 @@ describe('OrderDetail (BO-H01)', () => {
   let orders: {
     changeStatus: ReturnType<typeof vi.fn>;
     cancel: ReturnType<typeof vi.fn>;
+    registerManualPayment: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -80,6 +81,18 @@ describe('OrderDetail (BO-H01)', () => {
         of({ ...ORDER, status: input.status }),
       ),
       cancel: vi.fn(() => of({ ...ORDER, status: 'cancelled' })),
+      registerManualPayment: vi.fn((_id: string, input: { reference: string }) =>
+        of({
+          ...ORDER,
+          status: 'paid',
+          payment: {
+            method: 'دستی',
+            gateway: null,
+            trackingCode: input.reference,
+            paidAt: ORDER.createdAt + 600_000,
+          },
+        }),
+      ),
     };
 
     await TestBed.configureTestingModule({
@@ -245,6 +258,47 @@ describe('OrderDetail (BO-H01)', () => {
 
     expect(orders.changeStatus).not.toHaveBeenCalled();
     expect(component().actionError()).toContain('مجاز نیست');
+  });
+
+  it('offers the manual payment action only for an unpaid order', () => {
+    fixture.componentRef.setInput('detail', { order: { ...ORDER, status: 'pending' } });
+    fixture.detectChanges();
+
+    const buttons = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button'));
+    expect(buttons.some((item) => item.textContent?.includes('ثبت پرداخت دستی'))).toBe(true);
+    expect(buttons.some((item) => item.textContent?.includes('تغییر وضعیت'))).toBe(false);
+  });
+
+  it('requires a reference before registering a manual payment', () => {
+    fixture.componentRef.setInput('detail', { order: { ...ORDER, status: 'pending' } });
+    fixture.detectChanges();
+
+    component().openManualPayment();
+    component().manualReference.setValue('   ');
+    component().confirmManualPayment();
+
+    expect(orders.registerManualPayment).not.toHaveBeenCalled();
+    expect(component().actionError()).toContain('شماره پیگیری');
+  });
+
+  it('registers a manual payment and shows the paid state', () => {
+    fixture.componentRef.setInput('detail', { order: { ...ORDER, status: 'pending' } });
+    fixture.detectChanges();
+
+    component().openManualPayment();
+    component().manualReference.setValue(' M-7788 ');
+    component().manualNote.setValue('کارت‌به‌کارت');
+    component().confirmManualPayment();
+    fixture.detectChanges();
+
+    expect(orders.registerManualPayment).toHaveBeenCalledWith('7', {
+      reference: 'M-7788',
+      note: 'کارت‌به‌کارت',
+    });
+    expect(component().manualPaymentDialog()).toBe(false);
+    expect(text()).toContain('پرداخت شده');
+    expect(text()).toContain('دستی');
+    expect(text()).toContain('M-۷۷۸۸');
   });
 
   it('applies an allowed transition and updates the badge', () => {

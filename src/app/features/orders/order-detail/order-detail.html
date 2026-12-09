@@ -27,6 +27,12 @@
 } @else if (order(); as order) {
   <!-- Actions (BO-H04/H06/H07): only the transitions the graph allows are offered. -->
   <div class="mb-4 flex flex-wrap items-center gap-2">
+    @if (canRegisterManualPayment()) {
+      <button type="button" pButton (click)="openManualPayment()" class="min-h-10 max-sm:min-h-11">
+        <i class="pi pi-wallet text-xs" aria-hidden="true"></i>
+        ثبت پرداخت دستی
+      </button>
+    }
     @if (nextStatuses().length > 0) {
       <button type="button" pButton (click)="openStatusDialog()" class="min-h-10 max-sm:min-h-11">
         <i class="pi pi-refresh text-xs" aria-hidden="true"></i>
@@ -495,6 +501,82 @@
         class="min-h-10 max-sm:min-h-11"
       >
         ثبت وضعیت
+      </button>
+    </div>
+  </p-dialog>
+
+  <p-dialog
+    [visible]="manualPaymentDialog()"
+    (visibleChange)="onManualPaymentVisibility($event)"
+    header="ثبت پرداخت دستی"
+    [modal]="true"
+    [style]="{ width: '95vw', maxWidth: '28rem' }"
+  >
+    <div class="space-y-4">
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        مبلغ سفارش:
+        <span class="font-medium text-gray-900 dark:text-white">{{ order.total | toman }}</span>
+      </p>
+
+      <div>
+        <label
+          for="manual-payment-reference"
+          class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
+        >
+          شماره پیگیری <span class="text-red-600">*</span>
+        </label>
+        <input
+          id="manual-payment-reference"
+          pInputText
+          dir="ltr"
+          [formControl]="manualReference"
+          class="w-full"
+          placeholder="M-123456"
+        />
+      </div>
+
+      <div>
+        <label
+          for="manual-payment-note"
+          class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
+        >
+          توضیح (اختیاری)
+        </label>
+        <textarea
+          id="manual-payment-note"
+          pTextarea
+          rows="2"
+          [formControl]="manualNote"
+          class="w-full"
+          placeholder="مثلاً کارت‌به‌کارت"
+        ></textarea>
+      </div>
+
+      @if (actionError(); as message) {
+        <p role="alert" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+      }
+    </div>
+
+    <div class="mt-4 flex justify-end gap-2">
+      <button
+        type="button"
+        pButton
+        [text]="true"
+        (click)="onManualPaymentVisibility(false)"
+        class="min-h-10 max-sm:min-h-11"
+      >
+        انصراف
+      </button>
+      <button
+        type="button"
+        pButton
+        (click)="confirmManualPayment()"
+        [disabled]="saving()"
+        pLoading
+        [loading]="saving()"
+        class="min-h-10 max-sm:min-h-11"
+      >
+        ثبت پرداخت
       </button>
     </div>
   </p-dialog>

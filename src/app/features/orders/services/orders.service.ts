@@ -15,6 +15,7 @@ import { ORDER_STATUS_API, orderStatusFromApi } from '@shared/models';
 import { map, type Observable } from 'rxjs';
 
 import type {
+  ManualPaymentInput,
   Order,
   OrderCancelInput,
   OrderListItem,
@@ -39,6 +40,19 @@ function nullableMillis(value: string | number | null | undefined): number | nul
   }
 
   return millis(value);
+}
+
+/** The API's `online` / `manual` as the panel's payment-card label. */
+export function paymentMethodLabel(value: string | null | undefined): string {
+  if (value === 'manual') {
+    return 'دستی';
+  }
+
+  if (value === 'online') {
+    return 'آنلاین';
+  }
+
+  return value ?? 'آنلاین';
 }
 
 export function buildQuery(query: OrderQuery = {}): HttpParams {
@@ -178,7 +192,7 @@ export function mapOrder(raw: {
       address: address['address'] ?? '',
     },
     payment: {
-      method: raw.payment?.method ?? 'online',
+      method: paymentMethodLabel(raw.payment?.method),
       gateway: raw.payment?.gateway ?? null,
       trackingCode: raw.payment?.trackingCode ?? null,
       paidAt: nullableMillis(raw.payment?.paidAt),
@@ -221,6 +235,15 @@ export class OrdersService {
     return this.api
       .post<Parameters<typeof mapOrder>[0]>(
         `${ORDERS_PATH}/${encodeURIComponent(id)}/cancel`,
+        input,
+      )
+      .pipe(map(mapOrder));
+  }
+
+  registerManualPayment(id: EntityId, input: ManualPaymentInput): Observable<Order> {
+    return this.api
+      .post<Parameters<typeof mapOrder>[0]>(
+        `/admin/orders/${encodeURIComponent(id)}/payments/manual`,
         input,
       )
       .pipe(map(mapOrder));

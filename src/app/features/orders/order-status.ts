@@ -34,10 +34,15 @@ export const ORDER_FLOW: readonly OrderStatus[] = [
  * endpoint and a mandatory reason (BO-H07), so folding it into a generic status
  * patch would let a cancel slip through without one.
  *
+ * `pending` has no generic transition either: an unpaid order becomes paid
+ * through the gateway or the manual payment action, both of which record a
+ * payment transaction. A bare PATCH to `paid` would leave the order with no
+ * payment for the refund flow to find.
+ *
  * `cancelled` and `returned` are terminal — there is deliberately no path out.
  */
 export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-  pending: ['paid'],
+  pending: [],
   paid: ['processing'],
   processing: ['shipped'],
   shipped: ['delivered', 'returned'],
