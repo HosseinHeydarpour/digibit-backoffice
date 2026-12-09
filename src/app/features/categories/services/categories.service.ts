@@ -38,6 +38,14 @@ export class CategoriesService {
     return this.api.put<CategoryNode>(`/categories/${encodeURIComponent(id)}`, dto);
   }
 
+  uploadImage(file: File): Observable<string> {
+    const body = new FormData();
+    body.append('file', file);
+    body.append('context', 'category-image');
+
+    return this.api.post<{ url: string }>('/media', body).pipe(map((answer) => answer.url));
+  }
+
   /**
    * `PATCH /categories/:id/status` — the quick status toggle (BO-G07).
    *

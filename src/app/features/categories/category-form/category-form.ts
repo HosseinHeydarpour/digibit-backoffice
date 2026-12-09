@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -8,9 +9,11 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LoadingDirective } from '@shared/directives/loading.directive';
 import { ApiError } from '@shared/models';
+import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { slugify } from '@shared/utils/slugify';
 import { PrimeTemplate } from 'primeng/api';
 import { InputText } from 'primeng/inputtext';
@@ -23,6 +26,13 @@ import type { CategoryInput, CategoryNode } from '../models/category.model';
 import { CategoriesService } from '../services/categories.service';
 
 import { allowedParents, findSiblings } from '../category-hierarchy';
+import {
+  CATEGORY_IMAGE_ACCEPT,
+  CATEGORY_IMAGE_HINT,
+  categoryImageAlt,
+  categoryImageErrorMessage,
+  validateCategoryImageFile,
+} from './category-image';
 import {
   categoryNameValidator,
   categoryOrderValidator,
@@ -118,6 +128,7 @@ const ICON_OPTIONS = [
 @Component({
   selector: 'app-category-form',
   imports: [
+    AssetUrlPipe,
     InputText,
     LoadingDirective,
     PrimeTemplate,
@@ -132,6 +143,7 @@ const ICON_OPTIONS = [
 export class CategoryForm {
   private readonly categories = inject(CategoriesService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** The node being edited, or `null` for a new root category. */
   readonly category = input<CategoryNode | null>(null);
@@ -155,7 +167,8 @@ export class CategoryForm {
   readonly form = this.fb.nonNullable.group({
     name: ['', categoryNameValidator],
     slug: ['', categorySlugValidator],
-    icon: ['pi pi-folder'],
+    icon: ['pi pi-folder', Validators.required],
+    image: ['', Validators.required],
     order: [1, categoryOrderValidator],
     isActive: [true],
     description: [''],
@@ -165,6 +178,18 @@ export class CategoryForm {
   });
 
   readonly iconOptions = ICON_OPTIONS;
+
+  /** The server URL or the local `blob:` preview of the picked image. */
+  readonly imagePreview = signal('');
+
+  /** The file picked this session; uploaded only when «ذخیره» is pressed. */
+  readonly imageFile = signal<File | null>(null);
+
+  /** Inline slot for a rejected file or a failed upload. */
+  readonly imageError = signal<string | null>(null);
+
+  /** Only the `blob:` this form created; a server URL is never revoked. */
+  private localImageUrl: string | null = null;
 
   readonly isEdit = computed(() => this.category() !== null);
 
@@ -184,10 +209,12 @@ export class CategoryForm {
     effect(() => {
       const category = this.category();
       this.slugEdited = category !== null;
+      this.revokeLocalImage();
       this.form.reset({
         name: category?.name ?? '',
         slug: category?.slug ?? '',
         icon: category?.icon ?? 'pi pi-folder',
+        image: category?.image ?? '',
         order: category?.order ?? this.defaultOrder(),
         isActive: category?.isActive ?? true,
         description: category?.description ?? '',
@@ -196,6 +223,9 @@ export class CategoryForm {
             ? ''
             : String(category.parentId),
       });
+      this.imageFile.set(null);
+      this.imagePreview.set(category?.image ?? '');
+      this.imageError.set(null);
       this.serverErrors.set({});
       this.duplicateName.set(false);
       this.saveError.set(null);
@@ -206,11 +236,69 @@ export class CategoryForm {
         this.form.controls.slug.setValue(slugify(name));
       }
     });
+
+    this.destroyRef.onDestroy(() => this.revokeLocalImage());
   }
 
   /** A manual slug edit wins over the generated one (tc 3). */
   onSlugInput(): void {
     this.slugEdited = true;
+  }
+
+  /** A getter, not a field: the constants live in the eager spec graph too. */
+  get imageAccept(): string {
+    return CATEGORY_IMAGE_ACCEPT;
+  }
+
+  get imageHint(): string {
+    return CATEGORY_IMAGE_HINT;
+  }
+
+  imageAltFor(): string {
+    return categoryImageAlt(this.form.controls.name.value);
+  }
+
+  /**
+   * Choose a category image. The file is validated here and uploaded on «ذخیره»;
+   * the control holds the `blob:` preview until the server URL replaces it, so a
+   * required `image` field is valid while the file waits in memory.
+   */
+  onImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+
+    // Reset so picking the SAME file again fires `change` once more.
+    input.value = '';
+
+    if (!file) {
+      return;
+    }
+
+    const error = validateCategoryImageFile(file);
+
+    if (error !== null) {
+      this.imageError.set(categoryImageErrorMessage(file, error));
+      return;
+    }
+
+    this.revokeLocalImage();
+    const preview = URL.createObjectURL(file);
+    this.localImageUrl = preview;
+    this.imageFile.set(file);
+    this.imagePreview.set(preview);
+    this.form.controls.image.setValue(preview);
+    this.form.controls.image.markAsTouched();
+    this.imageError.set(null);
+  }
+
+  /** Clear the image; the required rule blocks saving until another is picked. */
+  removeImage(): void {
+    this.revokeLocalImage();
+    this.imageFile.set(null);
+    this.imagePreview.set('');
+    this.imageError.set(null);
+    this.form.controls.image.setValue('');
+    this.form.controls.image.markAsTouched();
   }
 
   /** Changing the parent makes the current parent's next slot the useful default. */
@@ -223,7 +311,7 @@ export class CategoryForm {
   }
 
   /** First visible message for a field: server copy first, then the local rule. */
-  errorFor(field: 'name' | 'slug' | 'order'): string | null {
+  errorFor(field: 'name' | 'slug' | 'order' | 'icon' | 'image'): string | null {
     if (field === 'name' && this.duplicateName()) {
       return 'دسته‌ای با این نام در همین سطح وجود دارد.';
     }
@@ -241,6 +329,14 @@ export class CategoryForm {
     }
 
     if (control.errors['required']) {
+      if (field === 'icon') {
+        return 'آیکون دسته الزامی است.';
+      }
+
+      if (field === 'image') {
+        return 'تصویر دسته الزامی است.';
+      }
+
       return field === 'name' ? 'نام دسته الزامی است.' : 'نامک (slug) الزامی است.';
     }
 
@@ -274,6 +370,7 @@ export class CategoryForm {
     this.serverErrors.set({});
     this.saveError.set(null);
     this.duplicateName.set(false);
+    this.imageError.set(null);
 
     if (this.form.invalid) {
       return;
@@ -293,23 +390,51 @@ export class CategoryForm {
       return;
     }
 
+    this.saving.set(true);
+
+    const file = this.imageFile();
+
+    if (!file) {
+      this.saveCategory(value.image, editing);
+      return;
+    }
+
+    this.categories
+      .uploadImage(file)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (url) => {
+          this.form.controls.image.setValue(url);
+          this.imagePreview.set(url);
+          this.imageFile.set(null);
+          this.revokeLocalImage();
+          this.saveCategory(url, editing);
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.imageError.set(this.imageUploadMessage(error));
+        },
+      });
+  }
+
+  private saveCategory(image: string, editing: CategoryNode | null): void {
+    const value = this.form.getRawValue();
     const dto: CategoryInput = {
       name: value.name.trim(),
       slug: value.slug.trim(),
       icon: value.icon,
+      image,
       order: value.order,
       isActive: value.isActive,
       description: value.description.trim(),
       parentId: value.parentId === '' ? null : value.parentId,
     };
 
-    this.saving.set(true);
-
     const request = editing
       ? this.categories.update(String(editing.id), dto)
       : this.categories.create(dto);
 
-    request.pipe(take(1)).subscribe({
+    request.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (node) => {
         this.saving.set(false);
         this.saved.emit(node);
@@ -329,7 +454,27 @@ export class CategoryForm {
   }
 
   cancel(): void {
+    if (this.saving()) {
+      return;
+    }
+
+    this.revokeLocalImage();
     this.cancelled.emit();
+  }
+
+  private imageUploadMessage(error: unknown): string {
+    return error instanceof ApiError && error.message.trim() !== ''
+      ? error.message
+      : 'بارگذاری تصویر ناموفق بود. دوباره تلاش کنید.';
+  }
+
+  private revokeLocalImage(): void {
+    if (this.localImageUrl === null) {
+      return;
+    }
+
+    URL.revokeObjectURL(this.localImageUrl);
+    this.localImageUrl = null;
   }
 
   private applyServerErrors(fields: Readonly<Record<string, readonly string[]>> | undefined): void {

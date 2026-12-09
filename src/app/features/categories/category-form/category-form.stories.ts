@@ -14,6 +14,7 @@ const ROOT: CategoryNode = {
   name: 'لوازم تحریر',
   slug: 'stationery',
   icon: 'pi pi-pen-to-square',
+  image: '/assets/images/category/digitall.png',
   order: 1,
   isActive: true,
   description: 'دفتر و نوشت‌افزار',

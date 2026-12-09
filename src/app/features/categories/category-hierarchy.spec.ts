@@ -16,6 +16,7 @@ const leaf = (id: string, parentId: string | null, name = id): CategoryNode => (
   name,
   slug: id,
   icon: null,
+  image: '/assets/images/category/digitall.png',
   order: 1,
   isActive: true,
   description: '',

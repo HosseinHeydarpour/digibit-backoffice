@@ -13,6 +13,7 @@ const node = (
   name,
   slug,
   icon: null,
+  image: '/assets/images/category/digitall.png',
   order: 1,
   isActive: true,
   description: '',

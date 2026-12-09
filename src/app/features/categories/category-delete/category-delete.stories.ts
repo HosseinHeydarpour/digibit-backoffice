@@ -14,6 +14,7 @@ const BASE: CategoryNode = {
   name: 'لوازم تحریر',
   slug: 'stationery',
   icon: 'pi pi-pen-to-square',
+  image: '/assets/images/category/digitall.png',
   order: 1,
   isActive: true,
   description: '',
@@ -28,6 +29,7 @@ const DEFAULT_BUCKET: CategoryNode = {
   name: 'بدون دسته‌بندی',
   slug: 'uncategorized',
   icon: 'pi pi-inbox',
+  image: '/assets/images/category/digitall.png',
   isDefault: true,
   productCount: 3,
 };
@@ -37,6 +39,7 @@ const WITH_CHILDREN: CategoryNode = {
   name: 'لوازم کامپیوتر',
   slug: 'computer-accessories',
   icon: 'pi pi-desktop',
+  image: '/assets/images/category/digitall.png',
   children: [
     { ...BASE, id: 'c-1-1', parentId: 'c-1', name: 'کیبورد', slug: 'keyboards' },
     { ...BASE, id: 'c-1-2', parentId: 'c-1', name: 'ماوس', slug: 'mice' },

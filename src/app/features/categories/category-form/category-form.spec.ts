@@ -15,6 +15,7 @@ const ROOT: CategoryNode = {
   name: 'لوازم تحریر',
   slug: 'stationery',
   icon: 'pi pi-pen-to-square',
+  image: '/assets/images/category/digitall.png',
   order: 1,
   isActive: true,
   description: 'دفتر و نوشت‌افزار',
@@ -35,6 +36,10 @@ class CategoriesServiceStub {
 
   updated: { id: string; dto: CategoryInput }[] = [];
 
+  uploads: File[] = [];
+
+  uploadUrl = '/media/category-image.png';
+
   failWith: unknown = null;
 
   create(dto: CategoryInput): Observable<CategoryNode> {
@@ -48,11 +53,30 @@ class CategoriesServiceStub {
 
     return this.failWith ? throwError(() => this.failWith) : of({ ...ROOT, ...dto });
   }
+
+  uploadImage(file: File): Observable<string> {
+    this.uploads.push(file);
+
+    return of(this.uploadUrl);
+  }
 }
+
+const createObjectURL = URL.createObjectURL;
+const revokeObjectURL = URL.revokeObjectURL;
 
 describe('CategoryForm (BO-G02)', () => {
   let fixture: ComponentFixture<CategoryForm>;
   let service: CategoriesServiceStub;
+
+  beforeAll(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:category-image');
+    URL.revokeObjectURL = vi.fn() as typeof URL.revokeObjectURL;
+  });
+
+  afterAll(() => {
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL;
+  });
 
   beforeEach(async () => {
     service = new CategoriesServiceStub();
@@ -65,6 +89,7 @@ describe('CategoryForm (BO-G02)', () => {
     fixture = TestBed.createComponent(CategoryForm);
     fixture.componentRef.setInput('tree', [ROOT, SIBLING]);
     fixture.detectChanges();
+    fixture.componentInstance.form.controls.image.setValue('/assets/images/category/digitall.png');
   });
 
   function component(): CategoryForm {
@@ -100,6 +125,7 @@ describe('CategoryForm (BO-G02)', () => {
       name: 'لوازم اداری',
       slug: 'office',
       icon: 'pi pi-book',
+      image: '/assets/images/category/digitall.png',
       order: 3,
       isActive: false,
       parentId: null,
@@ -157,6 +183,7 @@ describe('CategoryForm (BO-G02)', () => {
       name: 'لوازم تحریر',
       slug: 'stationery',
       icon: 'pi pi-pen-to-square',
+      image: '/assets/images/category/digitall.png',
       order: 1,
       description: 'دفتر و نوشت‌افزار',
     });
@@ -192,5 +219,32 @@ describe('CategoryForm (BO-G02)', () => {
     fixture.detectChanges();
 
     expect(component().form.controls.order.value).toBe(9);
+  });
+
+  it('BO-G02: an image is required before the category can be saved', () => {
+    component().form.controls.image.setValue('');
+    name('دسته بدون تصویر');
+    component().save();
+
+    expect(service.created).toHaveLength(0);
+    expect(component().errorFor('image')).toContain('الزامی');
+  });
+
+  it('BO-G02: the picked image uploads before the category is created', () => {
+    const file = new File([new Uint8Array(4)], 'category.png', { type: 'image/png' });
+    const input = fixture.nativeElement.querySelector(
+      '[data-category-image-input]',
+    ) as HTMLInputElement;
+
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    name('دسته تصویری');
+    component().form.controls.slug.setValue('image-category');
+    component().save();
+
+    expect(service.uploads).toEqual([file]);
+    expect(service.created[0]?.image).toBe(service.uploadUrl);
   });
 });

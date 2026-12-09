@@ -16,8 +16,10 @@ export interface CategoryNode {
   readonly parentId: EntityId | null;
   readonly name: string;
   readonly slug: string;
-  /** PrimeIcons class, e.g. `pi pi-pen-to-square`; `null` renders a neutral box. */
+  /** PrimeIcons class, e.g. `pi pi-pen-to-square`; used by the mega menu. */
   readonly icon: string | null;
+  /** Uploaded image URL shown by the home category tiles and the category strip. */
+  readonly image: string | null;
   /** Sort key inside one parent; the API already returns the list sorted. */
   readonly order: number;
   readonly isActive: boolean;
@@ -50,6 +52,7 @@ export interface CategoryInput {
   readonly name: string;
   readonly slug: string;
   readonly icon: string | null;
+  readonly image: string | null;
   readonly order: number;
   readonly isActive: boolean;
   readonly description: string;
