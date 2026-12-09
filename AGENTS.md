@@ -139,6 +139,7 @@ Rejected:
 ## Branches and workflow
 
 - One task per branch, named after the task id: `feat/BO-A02-folder-structure`.
+- Create the branch from an up-to-date `main` before starting work.
 - Do not commit directly to the default branch.
 - Run `npm run build` (and `npm test` once tests exist) before finishing a task.
 - Keep the definition of done from `TASKS-PHASE-1.md` in mind; every task lists
@@ -167,6 +168,9 @@ git push origin --delete feat/BO-<id>-<slug>
   the task log first.
 - **Commit and push immediately when the task is finished.** Do not start the next task
   while the previous task still has finished work uncommitted, locally or on the origin.
+- If a merge or rebase produces a conflict, stop. Do not resolve it automatically, do
+  not guess, and do not force-push. Report the conflicting files and the two sides to
+  the user and wait for a decision.
 
 ## Styling
 
