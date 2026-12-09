@@ -165,6 +165,8 @@ git push origin --delete feat/BO-<id>-<slug>
 - Only if a branch's commits are deliberately superseded (wrong approach, abandoned
   spike) may you force it with `-D` — and then record the dropped SHAs in the commit or
   the task log first.
+- **Commit and push immediately when the task is finished.** Do not start the next task
+  while the previous task still has finished work uncommitted, locally or on the origin.
 
 ## Styling
 
