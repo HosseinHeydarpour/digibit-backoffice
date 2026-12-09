@@ -67,7 +67,7 @@ jobs:
       # The pin keeps the verified contract reproducible. Update it together with
       # the backend contract, not on every backend push.
       - name: Pin the backend contract commit
-        run: git -C backend checkout --quiet eda1fd7
+        run: git -C backend checkout --quiet de415e3
 
       - uses: actions/setup-dotnet@v4
         with:
