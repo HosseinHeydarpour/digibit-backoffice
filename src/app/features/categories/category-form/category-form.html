@@ -64,17 +64,13 @@
         emptyFilterMessage="موردی پیدا نشد"
         emptyMessage="موردی پیدا نشد"
         [resetFilterOnHide]="true"
-        [readonly]="hasChildren()"
+        (onChange)="onParentChange($event.value)"
         appendTo="body"
         class="w-full"
         styleClass="w-full"
       />
       <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-        @if (hasChildren()) {
-          این دسته زیردسته دارد؛ برای جابه‌جایی، اول زیردسته‌هایش را منتقل کنید.
-        } @else {
-          برای تبدیل به زیردسته، والد را انتخاب کنید.
-        }
+        حداکثر سه سطح مجاز است؛ فقط والدهایی نمایش داده می‌شوند که سطح چهارم نسازند.
       </p>
     </div>
 

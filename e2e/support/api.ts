@@ -78,6 +78,25 @@ export async function ensureShipping(request: APIRequestContext, token: string):
   return created.id;
 }
 
+/** A category for the three-level e2e tree; the caller supplies a unique suffix. */
+export async function createCategory(
+  request: APIRequestContext,
+  token: string,
+  name: string,
+  slug: string,
+  parentId: string | null = null,
+  order = 1,
+): Promise<string> {
+  const created = await json<{ id: string }>(
+    await request.post(`${API}/categories`, {
+      headers: bearer(token),
+      data: { name, slug, parentId, order, isActive: true },
+    }),
+  );
+
+  return created.id;
+}
+
 /**
  * One published product with stock, created fresh so an earlier run's sold-out
  * variant cannot make checkout fail.
@@ -172,14 +191,20 @@ export async function seedProcessingOrder(
     }),
   );
 
-  for (const status of ['Paid', 'Processing']) {
-    await json(
-      await request.patch(`${API}/orders/${order.id}/status`, {
-        headers: bearer(adminAccessToken),
-        data: { status },
-      }),
-    );
-  }
+  // The order is marked paid by the same endpoint the backoffice offers.
+  await json(
+    await request.post(`${API}/admin/orders/${order.id}/payments/manual`, {
+      headers: bearer(adminAccessToken),
+      data: { reference: `E2E-${Date.now()}` },
+    }),
+  );
+
+  await json(
+    await request.patch(`${API}/orders/${order.id}/status`, {
+      headers: bearer(adminAccessToken),
+      data: { status: 'Processing' },
+    }),
+  );
 
   return order.id;
 }

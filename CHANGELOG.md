@@ -16,9 +16,15 @@ All notable changes to the backoffice. Format: [Keep a Changelog](https://keepac
   `LoggerService` wired into the error interceptor.
 - Playwright auth setup, login/product/order screens, an axe check for dashboard/profile and a
   375px responsive matrix.
+- Three-level category tree: the API caps depth at three, the page renders the third level,
+  drag-and-drop renumbers both levels, and the form offers path-labelled depth-aware parents.
+- A Playwright scenario that creates root → child → grandchild and asserts all three rows; the
+  e2e job runs the pinned backend on PostgreSQL.
 
 ### Fixed
 
+- The topbar profile menu now uses the Digibit slate menu tokens in light and dark mode.
+- «بازگشت به سایت» opens the storefront (`SITE_URL`) instead of the panel itself.
 - The mobile drawer's static `aria-hidden` no longer removes the open dialog from the
   accessibility tree.
 - Product gallery files are uploaded to `/media` on save instead of being dropped with the

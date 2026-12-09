@@ -51,6 +51,7 @@ import { CategoryForm } from '../category-form/category-form';
 import type { CategoryNode } from '../models/category.model';
 import { CategoriesService } from '../services/categories.service';
 
+import { canDropUnder, findParent, findSiblings } from '../category-hierarchy';
 import { filterTree } from './category-filter';
 
 @Component({
@@ -136,15 +137,15 @@ export class CategoryTree {
    */
   readonly siblings = computed<readonly CategoryNode[]>(() => {
     const target = this.editing();
-    const roots = this.tree() ?? [];
 
-    if (!target || target.parentId === null) {
-      return roots;
+    if (!target) {
+      return this.tree() ?? [];
     }
 
-    const parent = roots.find((node) => node.id === target.parentId);
-
-    return parent ? parent.children : roots;
+    return findSiblings(
+      this.tree() ?? [],
+      target.parentId === null ? null : String(target.parentId),
+    );
   });
 
   constructor() {
@@ -328,7 +329,7 @@ export class CategoryTree {
       return null;
     }
 
-    return this.tree()?.find((root) => root.id === node.parentId)?.name ?? null;
+    return findParent(this.tree() ?? [], String(node.id))?.name ?? null;
   });
 
   /** Success Ã¢â€ â€™ toast + refetch, so the row and its slug are really gone (tc 9). */
@@ -339,15 +340,19 @@ export class CategoryTree {
   }
 
   /**
-   * A child list accepts only leaves: the tree is two levels, so moving a parent
-   * under another root would create a third. `cdkDropListEnterPredicate` runs
-   * while hovering, so the list simply does not light up.
+   * A child list accepts only nodes whose whole subtree still fits under the
+   * target parent. The root list accepts every node; a list under a root accepts
+   * a leaf or a one-level branch; a list under a depth-2 node accepts only a leaf.
+   * `cdkDropListEnterPredicate` runs while hovering, so an invalid target never
+   * lights up.
    */
-  readonly leafOnly = (drag: CdkDrag): boolean => {
-    const node = drag.data as CategoryNode | undefined;
+  canDropInto(parent: CategoryNode | null): (drag: CdkDrag) => boolean {
+    return (drag: CdkDrag): boolean => {
+      const node = drag.data as CategoryNode | undefined;
 
-    return !!node && node.children.length === 0;
-  };
+      return !!node && canDropUnder(this.tree() ?? [], parent?.id ?? null, node);
+    };
+  }
 
   /**
    * Every drop list that is on screen, by id Ã¢â‚¬â€ the price of nesting the tree.
@@ -365,17 +370,34 @@ export class CategoryTree {
    * empty list as its own drop target, and leaving it out here made it light up
    * during a drag while the drop still fell back to the roots.
    */
-  readonly droppableLists = computed<string[]>(() => [
-    'category-roots',
-    'category-root-zone',
-    ...this.roots()
-      .filter((node) => node.children.length > 0 && this.isExpanded(node))
-      .map((node) => this.childrenListId(node.id)),
-  ]);
+  readonly droppableLists = computed<string[]>(() => {
+    const lists = ['category-roots', 'category-root-zone'];
+
+    for (const root of this.roots()) {
+      if (root.children.length === 0 || !this.isExpanded(root)) {
+        continue;
+      }
+
+      lists.push(this.childrenListId(root.id));
+
+      for (const child of root.children) {
+        if (child.children.length > 0 && this.isExpanded(child)) {
+          lists.push(this.grandchildrenListId(child.id));
+        }
+      }
+    }
+
+    return lists;
+  });
 
   /** The id of one parent's children list Ã¢â‚¬â€ see `droppableLists`. */
   childrenListId(id: string): string {
     return `category-children-${id}`;
+  }
+
+  /** The id of one child's grandchild list. */
+  grandchildrenListId(id: string): string {
+    return `category-grandchildren-${id}`;
   }
 
   /**

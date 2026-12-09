@@ -22,6 +22,7 @@ import { take } from 'rxjs';
 import type { CategoryInput, CategoryNode } from '../models/category.model';
 import { CategoriesService } from '../services/categories.service';
 
+import { allowedParents, findSiblings } from '../category-hierarchy';
 import {
   categoryNameValidator,
   categoryOrderValidator,
@@ -135,20 +136,11 @@ export class CategoryForm {
   /** The node being edited, or `null` for a new root category. */
   readonly category = input<CategoryNode | null>(null);
 
-  /** The nodes at the same level; the duplicate-name rule compares against these. */
-  readonly siblings = input<readonly CategoryNode[]>([]);
+  /** The full tree; the form uses it for paths, allowed parents and siblings. */
+  readonly tree = input<readonly CategoryNode[]>([]);
 
   /** The position a new category takes: one past the last sibling (BO-G03). */
   readonly defaultOrder = input<number>(1);
-
-  /**
-   * The roots the form may pick as a parent (BO-G03 tc 1).
-   *
-   * Only roots: the tree is two levels, so a child can never be a parent. The node
-   * being edited is filtered out too, and one that HAS children cannot move at all
-   * (the select is read-only with a hint) because that would create a third level.
-   */
-  readonly parents = input<readonly CategoryNode[]>([]);
 
   readonly saved = output<CategoryNode>();
   readonly cancelled = output<void>();
@@ -176,15 +168,10 @@ export class CategoryForm {
 
   readonly isEdit = computed(() => this.category() !== null);
 
-  /** A node with children cannot become somebody's child (third level). */
-  readonly hasChildren = computed(() => (this.category()?.children.length ?? 0) > 0);
-
-  /** «بدون والد» plus every root except the node being edited. */
+  /** «بدون والد» plus every parent that keeps the moved subtree inside three levels. */
   readonly parentOptions = computed(() => [
     { label: '— بدون والد (دستهٔ اصلی) —', value: '' },
-    ...this.parents()
-      .filter((node) => node.id !== this.category()?.id)
-      .map((node) => ({ label: node.name, value: String(node.id) })),
+    ...allowedParents(this.tree(), this.category()),
   ]);
 
   private slugEdited = false;
@@ -224,6 +211,15 @@ export class CategoryForm {
   /** A manual slug edit wins over the generated one (tc 3). */
   onSlugInput(): void {
     this.slugEdited = true;
+  }
+
+  /** Changing the parent makes the current parent's next slot the useful default. */
+  onParentChange(parentId: string): void {
+    const siblings = findSiblings(this.tree(), parentId === '' ? null : parentId);
+    const next = siblings.reduce((max, node) => Math.max(max, node.order), 0) + 1;
+
+    this.form.controls.order.setValue(next);
+    this.duplicateName.set(false);
   }
 
   /** First visible message for a field: server copy first, then the local rule. */
@@ -286,7 +282,13 @@ export class CategoryForm {
     const value = this.form.getRawValue();
     const editing = this.category();
 
-    if (isDuplicateName(this.siblings(), value.name, editing?.id)) {
+    if (
+      isDuplicateName(
+        findSiblings(this.tree(), value.parentId === '' ? null : value.parentId),
+        value.name,
+        editing?.id,
+      )
+    ) {
       this.duplicateName.set(true);
       return;
     }

@@ -38,7 +38,20 @@ const TREE: readonly CategoryNode[] = [
         isActive: true,
         description: '',
         productCount: 7,
-        children: [],
+        children: [
+          {
+            id: 'c-1-1-1',
+            parentId: 'c-1-1',
+            name: 'دفتر یادداشت',
+            slug: 'notebooks',
+            icon: 'pi pi-book',
+            order: 1,
+            isActive: true,
+            description: '',
+            productCount: 4,
+            children: [],
+          },
+        ],
       },
       {
         id: 'c-1-2',
@@ -286,12 +299,17 @@ describe('CategoryTree (BO-G01/G02/G03)', () => {
     expect(service.placed).toEqual([{ id: 'c-2', parentId: 'c-1', order: 2 }]);
   });
 
-  it('BO-G03: a parent with children cannot enter a children list (third level)', () => {
+  it('BO-G03: a parent with grandchildren cannot enter a child list (fourth level)', () => {
     const leaf = { data: TREE[1]! } as CdkDrag;
-    const parent = { data: TREE[0]! } as CdkDrag;
+    const root = { data: TREE[0]! } as CdkDrag;
+    const child = TREE[0]!.children[0]!;
 
-    expect(component().leafOnly(leaf)).toBe(true);
-    expect(component().leafOnly(parent)).toBe(false);
+    // A leaf may become a grandchild; a root with a child and a grandchild may not.
+    expect(component().canDropInto(child)(leaf)).toBe(true);
+    expect(component().canDropInto(child)(root)).toBe(false);
+
+    // The root list accepts both: the depth limit is only reached below level 1.
+    expect(component().canDropInto(null)(root)).toBe(true);
   });
 
   it('BO-G03: a branch can be collapsed and reopened', () => {
@@ -338,6 +356,7 @@ describe('CategoryTree (BO-G01/G02/G03)', () => {
       'category-roots',
       'category-root-zone',
       'category-children-c-1',
+      'category-grandchildren-c-1-1',
     ]);
 
     const rendered = Array.from(
@@ -382,6 +401,12 @@ describe('CategoryTree (BO-G01/G02/G03)', () => {
     component().openDelete(TREE[0]!.children[0]!);
 
     expect(component().deleteParentName()).toBe('لوازم تحریر');
+  });
+
+  it('BO-G04: deleting a grandchild names its depth-2 parent', () => {
+    component().openDelete(TREE[0]!.children[0]!.children[0]!);
+
+    expect(component().deleteParentName()).toBe('دفتر و کاغذ');
   });
 
   it('BO-G07 tc 1/2/8: flips the row before the answer, keeps it, and toasts', async () => {

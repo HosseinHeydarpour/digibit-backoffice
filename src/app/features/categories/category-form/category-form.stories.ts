@@ -50,8 +50,11 @@ const meta: Meta<CategoryForm> = {
           '**The slug follows the name until it is edited by hand.** Typing a Persian name calls the',
           'shared `slugify` (`لوازم تحریر` → `accessories-stationery`); a manual edit stops the sync.',
           '',
-          '**Duplicate names are per level.** The page hands the form only the nodes at the edited',
-          "node's level, so a child may repeat a root's name. A server 422 maps under its field.",
+          '**Duplicate names are per level.** The form receives the whole tree and compares the',
+          "selected parent's children, so a child may repeat a root's name. A server 422 maps under its field.",
+          '',
+          '**Only three levels are allowed.** The parent select lists roots and depth-2 categories with',
+          'their full path, and never offers a slot that would create a fourth level.',
         ].join('\n'),
       },
     },
@@ -63,10 +66,10 @@ type Story = StoryObj<CategoryForm>;
 
 /** Creating a new root category. */
 export const Create: Story = {
-  args: { category: null, siblings: [ROOT] },
+  args: { category: null, tree: [ROOT] },
 };
 
 /** Editing an existing category: every field is prefilled. */
 export const Edit: Story = {
-  args: { category: ROOT, siblings: [ROOT] },
+  args: { category: ROOT, tree: [ROOT] },
 };

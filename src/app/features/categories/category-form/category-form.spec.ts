@@ -63,7 +63,7 @@ describe('CategoryForm (BO-G02)', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(CategoryForm);
-    fixture.componentRef.setInput('siblings', [ROOT, SIBLING]);
+    fixture.componentRef.setInput('tree', [ROOT, SIBLING]);
     fixture.detectChanges();
   });
 
@@ -118,14 +118,21 @@ describe('CategoryForm (BO-G02)', () => {
   });
 
   it('tc 4: the same name is fine on another level (the sibling list is scoped)', () => {
-    // The page passes only the nodes at the edited node's level, so an empty
-    // list here means «no conflict» even though the name exists elsewhere.
-    fixture.componentRef.setInput('siblings', []);
-    name('لوازم تحریر');
+    // The selected parent has no children, so the name is free there even though
+    // it already exists at the root level.
+    const parent = { ...ROOT, id: 'p-1', name: 'والد', children: [] };
+    const other = { ...SIBLING, id: 'p-2', name: 'والد دوم', children: [] };
+    fixture.componentRef.setInput('tree', [parent, other]);
+    fixture.detectChanges();
+    component().form.controls.parentId.setValue('p-2');
+    component().onParentChange('p-2');
+
+    name('والد');
     component().form.controls.slug.setValue('stationery-2');
     component().save();
 
     expect(service.created).toHaveLength(1);
+    expect(service.created[0]?.parentId).toBe('p-2');
   });
 
   it('tc 5: a server slug error lands under the slug field and keeps the dialog', () => {

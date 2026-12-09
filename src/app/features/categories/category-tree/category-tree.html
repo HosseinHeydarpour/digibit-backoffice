@@ -63,7 +63,7 @@
 
     @default {
       <!--
-        Two levels, two kinds of drop list, one row template.
+        Three levels, one row template.
 
         The lists are connected EXPLICITLY, not with `cdkDropListGroup`: a nested
         `cdkDropList` does not inherit the group (CDK shadows the token with
@@ -71,10 +71,10 @@
         version could only exchange rows with themselves — a child dropped on the
         root zone fell back into its own list and the tree never changed.
         `droppableLists()` names every list that is on screen right now, which is
-        the one thing `connectedTo` cannot discover on its own. `leafOnly` stops a
-        parent with children from entering a child list (the tree is two levels).
-        A search is a filtered projection, so an index no longer means a slot:
-        drags are off until the search is cleared.
+        the one thing `connectedTo` cannot discover on its own. `canDropInto`
+        refuses a move whose subtree would create a fourth level, and the root
+        list accepts every node. A search is a filtered projection, so an index no
+        longer means a slot: drags are off until the search is cleared.
       -->
       <div class="max-h-[70vh] overflow-auto p-2 sm:p-4" data-category-tree>
         <ul
@@ -89,7 +89,7 @@
           @for (node of roots(); track node.id) {
             <li
               cdkDrag
-              [cdkDragDisabled]="search() !== ''"
+              [cdkDragDisabled]="node.isDefault === true || search() !== ''"
               [cdkDragData]="node"
               (cdkDragStarted)="onDragStarted(node)"
               (cdkDragEnded)="onDragEnded()"
@@ -118,7 +118,7 @@
                   [id]="childrenListId(node.id)"
                   [cdkDropListConnectedTo]="droppableLists()"
                   [cdkDropListData]="node.children"
-                  [cdkDropListEnterPredicate]="leafOnly"
+                  [cdkDropListEnterPredicate]="canDropInto(node)"
                   (cdkDropListDropped)="drop($event, node.id)"
                   class="ms-4 space-y-1 border-s border-dashed border-gray-200 ps-2 sm:ms-8 dark:border-gray-700"
                   [attr.aria-label]="'زیردسته‌های ' + node.name"
@@ -133,6 +133,34 @@
                       class="rounded-lg bg-white dark:bg-gray-800"
                     >
                       <ng-container *ngTemplateOutlet="row; context: { $implicit: child }" />
+
+                      @if (child.children.length > 0 && isExpanded(child)) {
+                        <ul
+                          cdkDropList
+                          [id]="grandchildrenListId(child.id)"
+                          [cdkDropListConnectedTo]="droppableLists()"
+                          [cdkDropListData]="child.children"
+                          [cdkDropListEnterPredicate]="canDropInto(child)"
+                          (cdkDropListDropped)="drop($event, child.id)"
+                          class="ms-4 space-y-1 border-s border-dashed border-gray-200 ps-2 sm:ms-8 dark:border-gray-700"
+                          [attr.aria-label]="'زیردسته‌های ' + child.name"
+                        >
+                          @for (grandchild of child.children; track grandchild.id) {
+                            <li
+                              cdkDrag
+                              [cdkDragDisabled]="search() !== ''"
+                              [cdkDragData]="grandchild"
+                              (cdkDragStarted)="onDragStarted(grandchild)"
+                              (cdkDragEnded)="onDragEnded()"
+                              class="rounded-lg bg-white dark:bg-gray-800"
+                            >
+                              <ng-container
+                                *ngTemplateOutlet="row; context: { $implicit: grandchild }"
+                              />
+                            </li>
+                          }
+                        </ul>
+                      }
                     </li>
                   }
                 </ul>
@@ -145,15 +173,15 @@
           A child can be dragged back to the root by dropping it here (BO-G03).
           The zone is always mounted, not toggled on drag: a list that appears
           mid-drag is not guaranteed to be connected yet, and a stable target is
-          also what a user can aim at. `leafOnly` keeps a parent with children
-          out of it, exactly like the child lists.
+          also what a user can aim at. `canDropInto(null)` accepts every node:
+          making it a root can only reduce its depth.
         -->
         <div
           cdkDropList
           id="category-root-zone"
           [cdkDropListConnectedTo]="droppableLists()"
           [cdkDropListData]="rootDropZone"
-          [cdkDropListEnterPredicate]="leafOnly"
+          [cdkDropListEnterPredicate]="canDropInto(null)"
           (cdkDropListDropped)="dropToRoot($event)"
           data-drop-root
           class="mt-2 flex min-h-12 items-center justify-center rounded-lg border-2 border-dashed border-gray-200 px-4 py-2 text-center text-xs text-gray-400 transition dark:border-gray-700 dark:text-gray-500"
@@ -189,14 +217,16 @@
   <div
     class="group flex items-center gap-1 rounded-lg px-1 py-2 transition hover:bg-gray-50 sm:gap-2 dark:hover:bg-gray-700/40"
   >
-    <button
-      type="button"
-      cdkDragHandle
-      class="inline-flex size-8 shrink-0 cursor-grab items-center justify-center rounded text-gray-300 transition hover:bg-gray-100 hover:text-gray-500 max-sm:hidden dark:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
-      [attr.aria-label]="'جابه‌جایی ' + node.name"
-    >
-      <i class="pi pi-bars text-xs" aria-hidden="true"></i>
-    </button>
+    @if (node.isDefault !== true) {
+      <button
+        type="button"
+        cdkDragHandle
+        class="inline-flex size-8 shrink-0 cursor-grab items-center justify-center rounded text-gray-300 transition hover:bg-gray-100 hover:text-gray-500 max-sm:hidden dark:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
+        [attr.aria-label]="'جابه‌جایی ' + node.name"
+      >
+        <i class="pi pi-bars text-xs" aria-hidden="true"></i>
+      </button>
+    }
 
     <!--
       A branch is ONE button — icon, name, chevron and the empty tail of the row —
@@ -345,9 +375,8 @@
   @if (dialogOpen()) {
     <app-category-form
       [category]="editing()"
-      [siblings]="siblings()"
       [defaultOrder]="nextOrder()"
-      [parents]="roots()"
+      [tree]="tree() ?? []"
       (saved)="onSaved()"
       (cancelled)="closeDialog()"
     />

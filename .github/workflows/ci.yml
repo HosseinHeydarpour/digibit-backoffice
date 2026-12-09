@@ -28,6 +28,19 @@ jobs:
     name: Playwright
     runs-on: ubuntu-latest
     needs: unit
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: digibit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -51,10 +64,10 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.BACKEND_REPO_TOKEN }}
 
-      # 33b9ddb is the contract commit this panel was verified against; main has
-      # since moved to Postgres, which this job does not start.
+      # The pin keeps the verified contract reproducible. Update it together with
+      # the backend contract, not on every backend push.
       - name: Pin the backend contract commit
-        run: git -C backend checkout --quiet 33b9ddb
+        run: git -C backend checkout --quiet 72c1aee
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -74,8 +87,7 @@ jobs:
         run: |
           cd backend/src/Digibit.Api
           ASPNETCORE_ENVIRONMENT=Development \
-          Database__Provider=sqlite \
-          ConnectionStrings__Default="Data Source=$RUNNER_TEMP/digibit-e2e.db" \
+          ConnectionStrings__Default="Host=localhost;Port=5432;Database=digibit;Username=postgres;Password=postgres" \
           dotnet run --urls http://localhost:5072 &
           cd "$GITHUB_WORKSPACE"
           for i in $(seq 1 60); do

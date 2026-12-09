@@ -10,7 +10,7 @@ import { CategoriesService } from '../services/categories.service';
 
 import { CategoryTree } from './category-tree';
 
-/** A two-level tree with every state the row can show: counts, active, inactive. */
+/** A three-level tree with every state the row can show: counts, active, inactive. */
 const TREE: readonly CategoryNode[] = [
   {
     id: 'c-1',
@@ -33,7 +33,20 @@ const TREE: readonly CategoryNode[] = [
         order: 1,
         isActive: true,
         productCount: 7,
-        children: [],
+        children: [
+          {
+            id: 'c-1-1-1',
+            parentId: 'c-1-1',
+            description: '',
+            name: 'دفتر یادداشت',
+            slug: 'notebooks',
+            icon: 'pi pi-book',
+            order: 1,
+            isActive: true,
+            productCount: 4,
+            children: [],
+          },
+        ],
       },
       {
         id: 'c-1-2',
@@ -128,8 +141,8 @@ const meta: Meta<CategoryTree> = {
           'tree never shows an orphan at the root; a matching parent keeps all of its children.',
           '',
           '**Rows are draggable (BO-G03) with Angular CDK.** Grab the grip and move the row: dropping',
-          "it inside a root's list nests it, dropping it between roots makes it a root. A third level",
-          'is refused, Escape cancels, and every drop renumbers the level so positions stay 1..N.',
+          "it inside a root's list nests it, dropping it between roots makes it a root. A fourth level",
+          'is refused, Escape cancels, and every drop renumbers both levels so positions stay 1..N.',
           '',
           '**The status switch is optimistic (BO-G07).** The row flips before the answer and reloads if',
           'the API refuses; the interceptor owns the error toast, while success gets one from the page.',
@@ -146,7 +159,7 @@ const meta: Meta<CategoryTree> = {
 export default meta;
 type Story = StoryObj<CategoryTree>;
 
-/** The default two-level tree. */
+/** The default three-level tree. */
 export const Default: Story = {};
 
 /**
