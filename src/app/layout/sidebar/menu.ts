@@ -70,7 +70,7 @@ export const MENU: readonly MenuGroup[] = [
     label: 'محتوا',
     items: [
       {
-        label: 'بنر و محتوا',
+        label: 'چیدمان سایت',
         icon: 'pi pi-images',
         routerLink: '/banners',
         permission: 'content.view',

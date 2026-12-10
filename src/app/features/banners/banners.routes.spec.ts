@@ -12,7 +12,7 @@ describe('BANNERS_ROUTES (BO-L01)', () => {
   });
 
   it('carries a title and a breadcrumb label', () => {
-    expect(BANNERS_ROUTES[0].title).toBe('بنر و محتوا');
-    expect(BANNERS_ROUTES[0].data?.['breadcrumb']).toBe('بنر و محتوا');
+    expect(BANNERS_ROUTES[0].title).toBe('چیدمان سایت');
+    expect(BANNERS_ROUTES[0].data?.['breadcrumb']).toBe('چیدمان سایت');
   });
 });

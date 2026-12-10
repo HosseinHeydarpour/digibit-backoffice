@@ -1,0 +1,61 @@
+<app-page-header title="چیدمان سایت" description="چیدمان صفحهٔ اصلی و بنرهای فروشگاه">
+  @if (activeTab() === 'banners' && grid()?.canManage()) {
+    <button page-header-actions pButton type="button" (click)="openCreate()">
+      <i class="pi pi-plus text-xs" aria-hidden="true"></i>
+      افزودن بنر
+    </button>
+  }
+</app-page-header>
+
+<div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+  <div class="min-w-0">
+    <div
+      class="mb-4 flex overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
+      role="tablist"
+      aria-label="بخش‌های چیدمان سایت"
+    >
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'tab-' + tab.id"
+          [attr.aria-selected]="activeTab() === tab.id"
+          [attr.aria-controls]="'panel-' + tab.id"
+          (click)="selectTab(tab.id)"
+          [class]="
+            activeTab() === tab.id
+              ? 'border-primary text-primary'
+              : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+          "
+          class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-5 py-4 text-sm font-medium transition"
+        >
+          <i [class]="tab.icon" aria-hidden="true"></i>
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    @if (activeTab() === 'sections') {
+      <div
+        id="panel-sections"
+        role="tabpanel"
+        aria-labelledby="tab-sections"
+        class="rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
+      >
+        <app-empty-state
+          icon="pi pi-th-large"
+          title="سکشن‌ها در فاز بعد"
+          description="در فاز ۲ می‌توانی سکشن‌ها را مخفی و جابه‌جا کنی."
+        />
+      </div>
+    } @else {
+      <div id="panel-banners" role="tabpanel" aria-labelledby="tab-banners">
+        <app-banner-grid />
+      </div>
+    }
+  </div>
+
+  <aside class="min-w-0 xl:sticky xl:top-4">
+    <app-site-preview />
+  </aside>
+</div>

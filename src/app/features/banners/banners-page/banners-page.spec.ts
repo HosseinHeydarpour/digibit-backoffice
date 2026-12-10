@@ -1,0 +1,72 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { PERMISSIONS } from '@core/auth/permissions.token';
+import { ConfirmService } from '@core/services/confirm';
+import { ToastService } from '@core/services/toast';
+import { of } from 'rxjs';
+
+import { BannersService } from '../services/banners.service';
+
+import { BannersPage } from './banners-page';
+
+describe('BannersPage (BO-L18)', () => {
+  let fixture: ComponentFixture<BannersPage>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [BannersPage],
+      providers: [
+        { provide: BannersService, useValue: { list: () => of([]) } },
+        { provide: ToastService, useValue: { success: vi.fn(), warning: vi.fn() } },
+        { provide: ConfirmService, useValue: { confirm: vi.fn().mockResolvedValue(false) } },
+        { provide: PERMISSIONS, useValue: signal(['content.view', 'content.manage']) },
+      ],
+    }).compileComponents();
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+  });
+
+  function mount(): void {
+    fixture = TestBed.createComponent(BannersPage);
+    fixture.detectChanges();
+  }
+
+  it('renders the header and both tabs, with sections active by default', () => {
+    mount();
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(element.textContent).toContain('چیدمان سایت');
+    expect(element.textContent).toContain('سکشن‌ها');
+    expect(element.textContent).toContain('بنرها');
+    expect(element.querySelector('#panel-sections')).not.toBeNull();
+    expect(element.querySelector('#panel-banners')).toBeNull();
+  });
+
+  it('switches to the banner grid and marks the tab selected', () => {
+    mount();
+    const element = fixture.nativeElement as HTMLElement;
+    const tabs = element.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+
+    tabs[1].click();
+    fixture.detectChanges();
+
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(tabs[0].getAttribute('aria-selected')).toBe('false');
+    expect(element.querySelector('#panel-banners')).not.toBeNull();
+    expect(element.querySelector('#panel-sections')).toBeNull();
+  });
+
+  it('offers the create action only to a manager on the banners tab', () => {
+    mount();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).not.toContain('افزودن بنر');
+
+    element.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('افزودن بنر');
+  });
+});

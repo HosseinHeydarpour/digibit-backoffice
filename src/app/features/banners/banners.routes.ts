@@ -6,17 +6,17 @@
 import { Routes } from '@angular/router';
 import { permissionGuard } from '@core/guards/permission.guard';
 
-import { BannerList } from './banner-list/banner-list';
+import { BannersPage } from './banners-page/banners-page';
 
 export const BANNERS_ROUTES: Routes = [
   {
     path: '',
-    component: BannerList,
-    title: 'بنر و محتوا',
+    component: BannersPage,
+    title: 'چیدمان سایت',
     canActivate: [permissionGuard],
     data: {
-      title: 'بنر و محتوا',
-      breadcrumb: 'بنر و محتوا',
+      title: 'چیدمان سایت',
+      breadcrumb: 'چیدمان سایت',
       permission: 'content.view',
     },
   },
