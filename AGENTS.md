@@ -87,7 +87,7 @@ derived from Google's commit message guidelines. A `commit-msg` git hook
 ### Allowed scopes
 
 `auth`, `dashboard`, `products`, `categories`, `brands`, `orders`, `customers`,
-`coupons`, `shipping`, `banners`, `settings`, `comments`, `tickets`,
+`coupons`, `shipping`, `banners`, `blog`, `settings`, `comments`, `tickets`,
 `core`, `shared`, `layout`, `build`, `ci`, `deps`, `docs`, `agents`, `tooling`
 
 ### What "Google standard" means here, precisely
