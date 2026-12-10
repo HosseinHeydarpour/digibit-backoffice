@@ -7,7 +7,7 @@ import { NEVER, Observable, of, throwError } from 'rxjs';
 import type { Banner } from '../models/banner.model';
 import { BannersService } from '../services/banners.service';
 
-import { BannerList } from './banner-list';
+import { BannerGrid } from './banner-grid';
 
 /** A tiny inline poster, so the card renders without a CDN. */
 const IMAGE =
@@ -88,9 +88,9 @@ class FlakyBannersService implements Pick<BannersService, 'list'> {
   }
 }
 
-const meta: Meta<BannerList> = {
-  title: 'Features/Banners',
-  component: BannerList,
+const meta: Meta<BannerGrid> = {
+  title: 'Features/Banners/Grid',
+  component: BannerGrid,
   decorators: [
     applicationConfig({
       providers: [
@@ -103,14 +103,14 @@ const meta: Meta<BannerList> = {
     docs: {
       description: {
         component: [
-          'Banners list (BO-L01): a card grid with the image, position badge, order, Jalali',
+          'Banners grid (BO-L01..L07): a card grid with the image, position badge, order, Jalali',
           'display window and status. The position filter works on the already-loaded list.',
           '',
           '**A broken image is a card, not a page error.** The card renders an honest placeholder;',
           'the rest of the grid stays usable.',
           '',
-          '**Read-only on purpose.** Upload, create/edit, reorder and delete are BO-L02..L07; nothing',
-          'here pretends they exist.',
+          '**Ordering is per position.** A drop or the up/down buttons send one batch request; the',
+          'server renumbers that slot and the grid refetches.',
         ].join('\n'),
       },
     },
@@ -118,12 +118,12 @@ const meta: Meta<BannerList> = {
 };
 
 export default meta;
-type Story = StoryObj<BannerList>;
+type Story = StoryObj<BannerGrid>;
 
 /** Four cards: header, slider, sidebar, and one broken image. */
 export const Default: Story = {
   render: () => ({
-    template: '<app-banner-list />',
+    template: '<app-banner-grid />',
     moduleMetadata: {
       providers: [{ provide: BannersService, useValue: new StaticBannersService() }],
     },
@@ -133,7 +133,7 @@ export const Default: Story = {
 /** The first paint: three skeleton cards, no layout jump. */
 export const Loading: Story = {
   render: () => ({
-    template: '<app-banner-list />',
+    template: '<app-banner-grid />',
     moduleMetadata: {
       providers: [{ provide: BannersService, useValue: { list: () => NEVER } }],
     },
@@ -143,7 +143,7 @@ export const Loading: Story = {
 /** No banner in the shop yet. */
 export const Empty: Story = {
   render: () => ({
-    template: '<app-banner-list />',
+    template: '<app-banner-grid />',
     moduleMetadata: {
       providers: [{ provide: BannersService, useValue: { list: () => of([]) } }],
     },
@@ -153,7 +153,7 @@ export const Empty: Story = {
 /** The fetch rejected; retry answers. */
 export const RequestFailed: Story = {
   render: () => ({
-    template: '<app-banner-list />',
+    template: '<app-banner-grid />',
     moduleMetadata: {
       providers: [{ provide: BannersService, useValue: new FlakyBannersService() }],
     },

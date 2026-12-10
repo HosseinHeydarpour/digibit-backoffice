@@ -10,7 +10,7 @@ import { NEVER, Observable, of, throwError } from 'rxjs';
 import type { Banner } from '../models/banner.model';
 import { BannersService } from '../services/banners.service';
 
-import { BannerList } from './banner-list';
+import { BannerGrid } from './banner-grid';
 
 const DAY = 86_400_000;
 const NOW = Date.now();
@@ -92,7 +92,7 @@ class BannersServiceStub {
   }
 }
 
-async function settle(fixture: ComponentFixture<BannerList>): Promise<void> {
+async function settle(fixture: ComponentFixture<BannerGrid>): Promise<void> {
   await fixture.whenStable();
   fixture.detectChanges();
 }
@@ -101,9 +101,9 @@ function fakeToggle(): ToggleSwitch {
   return { writeValue: vi.fn() } as unknown as ToggleSwitch;
 }
 
-describe('BannerList (BO-L01..L07)', () => {
-  let fixture: ComponentFixture<BannerList>;
-  let component: BannerList;
+describe('BannerGrid (BO-L01..L07)', () => {
+  let fixture: ComponentFixture<BannerGrid>;
+  let component: BannerGrid;
   let service: BannersServiceStub;
   let toast: { success: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn> };
   let confirm: { confirm: ReturnType<typeof vi.fn> };
@@ -114,7 +114,7 @@ describe('BannerList (BO-L01..L07)', () => {
     confirm = { confirm: vi.fn().mockResolvedValue(true) };
 
     await TestBed.configureTestingModule({
-      imports: [BannerList],
+      imports: [BannerGrid],
       providers: [
         { provide: BannersService, useValue: service },
         { provide: ToastService, useValue: toast },
@@ -125,7 +125,7 @@ describe('BannerList (BO-L01..L07)', () => {
   });
 
   async function mount(): Promise<void> {
-    fixture = TestBed.createComponent(BannerList);
+    fixture = TestBed.createComponent(BannerGrid);
     component = fixture.componentInstance;
     await settle(fixture);
   }
@@ -276,7 +276,7 @@ describe('BannerList (BO-L01..L07)', () => {
   it('hides the write controls without content.manage', async () => {
     await TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
-      imports: [BannerList],
+      imports: [BannerGrid],
       providers: [
         { provide: BannersService, useValue: new BannersServiceStub() },
         { provide: ToastService, useValue: { success: vi.fn(), warning: vi.fn() } },
@@ -285,7 +285,7 @@ describe('BannerList (BO-L01..L07)', () => {
       ],
     }).compileComponents();
 
-    const restricted = TestBed.createComponent(BannerList);
+    const restricted = TestBed.createComponent(BannerGrid);
     await settle(restricted);
 
     expect(restricted.nativeElement.textContent).not.toContain('افزودن بنر');
