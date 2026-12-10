@@ -1,8 +1,10 @@
 import { Canvas, Meta } from '@storybook/addon-docs/blocks';
 
 import * as BannerGridStories from '../app/features/banners/banner-grid/banner-grid.stories';
+import * as BannerDrawerStories from '../app/features/banners/banner-drawer/banner-drawer.stories';
 import * as BannersPageStories from '../app/features/banners/banners-page/banners-page.stories';
 import * as HomeSectionDialogStories from '../app/features/banners/home-section-dialog/home-section-dialog.stories';
+import * as HomeSectionSettingsStories from '../app/features/banners/home-section-settings/home-section-settings.stories';
 import * as HomeSectionStories from '../app/features/banners/home-section-list/home-section-list.stories';
 import * as SitePreviewStories from '../app/features/banners/site-preview/site-preview.stories';
 
@@ -10,103 +12,122 @@ import * as SitePreviewStories from '../app/features/banners/site-preview/site-p
 
 # چیدمان سایت / Site Layout
 
-صفحهٔ «چیدمان سایت» جای «بنر و محتوا» را گرفته است: تب «سکشن‌ها»، تب «بنرها» و پیش‌نمایش
-زندهٔ سایت. مسیر همچنان `/banners` است تا لینک‌های قبلی نشکنند.
+صفحهٔ «چیدمان سایت» یک ادیتور تمام‌قد است: نوار بالا، ستون باریک پیش‌نویس‌ها و
+پیش‌نمایش بزرگ سایت. هیچ PageHeader و تبی در کار نیست؛ بنرها هم تب جدا ندارند و از
+تنظیمات سکشن «اسلایدر» در یک drawer باز می‌شوند. مسیر همچنان `/banners` است تا
+لینک‌های قبلی نشکنند.
 
-The site layout page replaces the old banners page: a sections tab, a banners tab and a
-live preview. The route stays `/banners` so old links keep working.
+The site layout page is a full-height editor: a compact topbar, a narrow drafts column
+and the large site preview. There is no PageHeader and no tab strip; banners have no tab
+of their own and open from the slider section’s drawer. The route stays `/banners`.
 
 ## کاربرد / Use case
 
-وقتی می‌خواهی نتیجهٔ یک تغییر محتوایی را ببینی و بنرها را در جای خودشان مدیریت کنی. برای
-ویرایش یک بنر تکی از فرم همان کارت استفاده کن؛ این صفحه برای چیدمان و دیدن نتیجه است.
+وقتی می‌خواهی ترتیب، نمایش و تیتر سکشن‌های صفحهٔ اصلی را کنار خود صفحه تنظیم کنی، یا
+اسلایدهای همان بالای سایت را عوض کنی. برای ویرایش یک بنر تکی از فرم داخل drawer استفاده
+کن؛ این صفحه برای چیدمان و دیدن نتیجه است.
 
-Use it when you need to see the result of a content change and manage banners in place.
-For a single banner, use the card's form; this page is about layout and the result.
+Use it to arrange the home sections next to the page itself, or to edit the slider’s
+slides. A single banner is edited in the drawer’s card form; this page is about layout
+and the result.
 
 ## نحوهٔ استفاده / How to use
 
-- تب پیش‌فرض «سکشن‌ها» است. تب فعال در `?tab=sections|banners` می‌ماند و دکمهٔ Back/Forward
-  آن را برمی‌گرداند.
-- در تب «سکشن‌ها» هر یازده سکشن ثابت را می‌توانی مخفی یا جابه‌جا کنی. تغییرات تا زدن
-  «ذخیره چیدمان» فقط در همین صفحه‌اند؛ با ترک صفحه، گارد خروج می‌پرسد.
-- هر ردیف یک فیلد «تیتر» دارد. خالی‌گذاشتن آن یعنی پارشال همان تیتر پیش‌فرض خودش را نشان
-  بدهد؛ سقف ۸۰ کاراکتر برای ثابت‌ها و ۶۰ برای کاروسل سفارشی است.
-- چهار سکشن محصولی (پیشنهاد شگفت‌انگیز، جدیدترین، لیست محصولات، محبوب‌ترین) یک انتخابگر
-  کالکشن هم دارند؛ «پیش‌فرض» یعنی همان منبع همیشگی پارشال.
-- کاروسل سفارشی تنها سکشنی است که حذف می‌شود؛ سکشن ثابت فقط مخفی می‌شود.
-- تب «بنرها» همان گرید قبلی است: فیلتر موقعیت، ایجاد، ویرایش، حذف و مرتب‌سازی با درگ یا
-  دکمه‌های بالا/پایین.
-- پیش‌نمایش در دسکتاپ کنار محتوا می‌چسبد. در موبایل با دکمهٔ «نمایش پیش‌نمایش» باز و بسته
-  می‌شود.
-- دکمهٔ تمام‌صفحه در نوار پیش‌نمایش، آن را روی کل پنجره می‌برد؛ دکمهٔ خروج یا Escape
-  برمی‌گرداند و اسکرول صفحه پشت آن قفل می‌شود.
-- صفحه‌های پیش‌نمایش: خانه، محصولات و وبلاگ. دستگاه‌ها: دسکتاپ، تبلت و موبایل.
-- هر ذخیره، حذف، تغییر وضعیت یا جابه‌جایی بنر، نسخهٔ پیش‌نمایش را جلو می‌برد و iframe را
-  بدون رفرش صفحه تازه می‌کند.
+- صفحه سه ناحیه دارد: نوار بالا (صفحه/دستگاه/رفرش/تب جدید/تمام‌صفحه و ذخیره)، ستون
+  سکشن‌ها، و پیش‌نمایش. در عرض کمتر از `xl` ستون سکشن‌ها با دکمهٔ «سکشن‌ها» به drawer
+  تبدیل می‌شود.
+- روی یک ردیف کلیک کن تا تنظیمات همان سکشن باز شود؛ دکمهٔ بازگشت فقط انتخاب را پاک
+  می‌کند و پیش‌نویس می‌ماند. چشم، نمایش را عوض می‌کند؛ دستهٔ ردیف جابه‌جایی می‌دهد و
+  دکمه‌های بالا/پایین جایگزین کیبوردی‌اند. Escape وسط درگ، ردیف را سر جایش برمی‌گرداند.
+- تغییرات تا «ذخیره» فقط پیش‌نویس‌اند. دکمهٔ ذخیره فقط وقتی روشن می‌شود که تغییری باشد
+  و همهٔ سکشن‌ها معتبر باشند؛ ترک صفحه با پیش‌نویس تأیید می‌خواهد.
+- تیتر ثابت‌ها خالی یعنی تیتر پیش‌فرض پارشال؛ کاروسل سفارشی تیتر الزامی دارد. سقف ۸۰
+  کاراکتر برای ثابت و ۶۰ برای سفارشی است.
+- سکشن اسلایدر دکمهٔ «مدیریت اسلایدها» دارد که گرید بنرها را در drawer باز می‌کند؛ ذخیره
+  در آن گرید پیش‌نمایش را تازه می‌کند ولی به پیش‌نویس چیدمان دست نمی‌زند.
+- دکمهٔ تمام‌صفحه کل ادیتور را روی کل پنجره می‌برد؛ دکمه یا Escape برمی‌گرداند و اسکرول
+  پشت آن قفل می‌شود.
 
-- The sections tab is the default. The active tab lives in `?tab=sections|banners`, and
-  Back/Forward mirrors it.
-- On the sections tab you can hide or reorder all eleven fixed sections. Edits stay on
-  this page until «ذخیره چیدمان»; the leave guard asks before discarding them.
-- Every row has a «تیتر» field. An empty value means the partial keeps its own default
-  heading; the limit is 80 characters for a fixed section and 60 for a custom carousel.
-- The four product sections (amazing, newest, product-list, popular) also carry a
-  collection picker; «پیش‌فرض» means the partial's own source.
-- A custom carousel is the only removable section; a fixed section is hidden, never
-  deleted.
-- The banners tab is the old grid: position filter, create, edit, delete and ordering by
-  drag or the up/down buttons.
-- On desktop the preview sticks beside the content. On a phone the «نمایش پیش‌نمایش» button
-  opens and closes it.
-- The full-screen button in the preview bar fills the viewport; the same button or Escape
-  returns, and the page behind it is scroll-locked.
-- Preview pages: home, products and blog. Devices: desktop, tablet and mobile.
-- Every save, delete, status change or reorder bumps the preview version and reloads the
-  iframe without a page refresh.
+- The page has three regions: the topbar (page/device/refresh/new tab/full screen and
+  save), the sections column, and the preview. Below `xl` the column becomes a drawer
+  opened from «سکشن‌ها».
+- Click a row to open that section’s settings; back clears the selection and keeps the
+  draft. The eye toggles visibility, the grip reorders, and the up/down buttons are the
+  keyboard fallback. Escape in the middle of a drag puts the row back.
+- Edits stay drafts until «ذخیره». The save button turns on only for a changed, valid
+  layout; leaving with a draft asks first.
+- An empty fixed title means the partial’s default; a custom carousel requires one. The
+  limits are 80 characters for fixed and 60 for custom.
+- The slider section has «مدیریت اسلایدها», which opens the banner grid in a drawer. A
+  banner write refreshes the preview but never touches the layout draft.
+- Full screen fills the viewport with the whole editor; the button or Escape returns and
+  the page scroll behind it is locked.
 
 ## منطق / Logic
 
-- **iframe واقعی، نه ماکت.** سایت همان Razor Pages است که کاربر می‌بیند. پیش‌نمایش بعد از
-  ذخیره تازه می‌شود، نه زنده قبل از ذخیره.
-- **فقط پنل اجازهٔ قاب‌کردن دارد.** بک‌اند `frame-ancestors` را از `BackofficeOrigin`
-  می‌خواند. مقدار خالی یعنی هیچ‌کس، حتی صفحهٔ خانه.
-- **صفحات خصوصی قاب نمی‌شوند.** `/cart`، `/checkout`، `/profile`، `/payment`، `/login` و
-  `/orders/track` همچنان `X-Frame-Options: DENY` دارند، مثل API.
-- **cache-buster.** آدرس با `v=<version>` ساخته می‌شود تا مرورگر پاسخ قبلی را نشان ندهد.
-- **اگر پیش‌نمایش خالی ماند،** مقدار `BackofficeOrigin` و هدر `X-Frame-Options` را بررسی کن.
+- **پیش‌نویس، نه ذخیرهٔ خودکار.** `HomeLayoutStore` که روی خود صفحه provide شده، snapshot
+  سرور را نگه می‌دارد؛ `dirty` مقایسهٔ همان با نسخهٔ فعلی است و `save()` فقط بعد از
+  موفقیت snapshot را عوض می‌کند. با ترک صفحه، store و پیش‌نویس با هم از بین می‌روند.
+- **یک منبع برای پیش‌نمایش.** `PreviewState` (صفحه، دستگاه، تمام‌صفحه) روی صفحه provide
+  است و هم نوار بالا و هم `SitePreview` همان را می‌خوانند. تغییر صفحه/دستگاه، `src` و
+  عرض iframe را عوض می‌کند؛ اگر iframe خالی ماند، `BackofficeOrigin` و
+  `X-Frame-Options` را بررسی کن.
+- **بنرها در drawer، نه تب.** گرید بنر فقط داخل drawer اسلایدر mount می‌شود، پس هیچ
+  نسخهٔ دومی از آن در DOM نیست و باز/بستن drawer به پیش‌نویس چیدمان دست نمی‌زند.
+- **iframe واقعی، نه ماکت.** سایت همان Razor Pages است که کاربر می‌بیند. فقط پنل اجازهٔ
+  قاب‌کردن دارد؛ صفحات خصوصی (`/cart`، `/checkout`، `/profile`، `/payment`، `/login` و
+  `/orders/track`) همیشه `X-Frame-Options: DENY` دارند. آدرس با `v=<version>` ساخته
+  می‌شود تا مرورگر پاسخ قبلی را نشان ندهد.
+- **تمام‌صفحه یک حالت است، نه کامپوننت.** ریشهٔ ادیتور `fixed inset-0 z-50` می‌شود،
+  اسکرول body قفل و با cleanup آزاد می‌شود؛ iframe دوباره ساخته نمی‌شود، پس handshake و
+  دستگاه انتخابی می‌مانند.
 
-- **A real iframe, not a mock.** The site is the same Razor Pages the visitor sees. The
-  preview refreshes after a save, not live before it.
-- **Only the panel may frame it.** The backend reads `frame-ancestors` from
-  `BackofficeOrigin`. An empty value denies everyone, including the home page.
-- **Private pages never frame.** `/cart`, `/checkout`, `/profile`, `/payment`, `/login` and
-  `/orders/track` keep `X-Frame-Options: DENY`, same as the API.
-- **Cache buster.** The URL carries `v=<version>` so the browser cannot replay the previous
-  response.
-- **Full screen is a mode, not a component.** The aside becomes `fixed inset-0` above the
-  shell (`z-50`); the frame takes `flex-1`, the body stops scrolling, and Escape restores
-  the previous overflow. The iframe is never recreated, so the handshake and the selected
-  device survive.
-- **If the preview stays empty,** check `BackofficeOrigin` and the `X-Frame-Options` header.
+- **A draft, not autosave.** `HomeLayoutStore`, provided on the page, holds the server
+  snapshot; `dirty` compares it with the current draft and `save()` replaces the snapshot
+  only after a successful PUT. Leaving the route destroys the store and the draft.
+- **One preview source.** `PreviewState` (page, device, full screen) is provided on the
+  page; the topbar and `SitePreview` read the same object. A page/device change updates
+  the `src` and the iframe width; if the frame stays empty, check `BackofficeOrigin` and
+  `X-Frame-Options`.
+- **Banners live in a drawer, not a tab.** The grid mounts only inside the slider
+  drawer, so there is no second copy in the DOM and opening/closing it never touches the
+  layout draft.
+- **A real iframe, not a mock.** The site is the same Razor Pages the visitor sees. Only
+  the panel may frame it; private pages (`/cart`, `/checkout`, `/profile`, `/payment`,
+  `/login`, `/orders/track`) keep `X-Frame-Options: DENY`. The URL carries
+  `v=<version>` as a cache buster.
+- **Full screen is a mode, not a component.** The editor root becomes `fixed inset-0
+  z-50`, the body scroll is locked and restored by cleanup, and the iframe is never
+  recreated, so the handshake and the selected device survive.
 
-## پیش‌نمایش / Preview
+## شل ادیتور / Editor shell
 
 <Canvas of={BannersPageStories.Default} />
+
+<Canvas of={BannersPageStories.Loading} />
+
+<Canvas of={BannersPageStories.RequestFailed} />
+
+<Canvas of={BannersPageStories.Dirty} />
+
+<Canvas of={BannersPageStories.Fullscreen} />
+
+
+## پیش‌نمایش / Preview
 
 <Canvas of={SitePreviewStories.Default} />
 
 <Canvas of={SitePreviewStories.MobileViewport} />
 
-<Canvas of={SitePreviewStories.Loading} />
+<Canvas of={SitePreviewStories.TabletViewport} />
 
-<Canvas of={SitePreviewStories.Fullscreen} />
+<Canvas of={SitePreviewStories.Loading} />
 
 ## پل پیش‌نمایش و پیش‌نویس / Preview bridge and draft
 
 **کاربرد / Use case.** وقتی می‌خواهی داخل خود پیش‌نمایش سکشن را انتخاب یا جابه‌جا کنی،
 یا تیترش را همان‌جا بنویسی. برای کارهایی که در پنل راحت‌ترند (افزودن کاروسل، بازگردانی
-پیش‌فرض) از ستون چپ استفاده کن؛ این پل فقط انتخاب، ترتیب و تیتر را جابه‌جا می‌کند.
+پیش‌فرض) از ستون سکشن‌ها استفاده کن؛ این پل فقط انتخاب، ترتیب و تیتر را جابه‌جا می‌کند.
 
 **Use case.** Use it to select or drag a section inside the preview itself, or to type
 its title there. Adding a carousel or resetting the layout stays in the left column; the
@@ -147,41 +168,42 @@ injected only in `?preview=1`.
 site. Create a new carousel from «افزودن سکشن».
 
 **نحوهٔ استفاده / How to use.** ردیف را از دستهٔ سمت راست بکش، یا از دکمه‌های بالا/پایین
-(در موبایل، منوی سه‌نقطه) استفاده کن. سوییچ، سکشن را مخفی یا نمایان می‌کند. وقتی همه‌چیز
-درست است، «ذخیره چیدمان» را بزن؛ «بازگردانی پیش‌فرض» ترتیب و نمایش یازده سکشن اولیه را
-برمی‌گرداند و کاروسل‌های سفارشی را حذف می‌کند.
+استفاده کن. چشم، سکشن را مخفی یا نمایان می‌کند. کلیک روی ردیف تنظیمات همان سکشن را باز
+می‌کند و دکمهٔ بازگشت فقط انتخاب را پاک می‌کند. وقتی همه‌چیز درست است، «ذخیره» را در نوار
+بالا بزن؛ «بازگردانی» ترتیب و نمایش یازده سکشن اولیه را برمی‌گرداند و کاروسل‌های سفارشی را
+حذف می‌کند.
 
-**How to use.** Drag a row by its handle, or use the up/down buttons (the kebab menu on a
-phone). The switch hides or shows a section. When the order is right, press «ذخیره
-چیدمان»; «بازگردانی پیش‌فرض» restores the eleven defaults and removes custom carousels.
+**How to use.** Drag a row by its handle, or use the up/down buttons. The eye hides or
+shows a section. Clicking the row opens its settings; back only clears the selection.
+When the order is right, press «ذخیره» in the topbar; «بازگردانی» restores the eleven
+defaults and removes custom carousels.
 
-**منطق / Logic.** تغییرات تا ذخیره فقط محلی‌اند؛ یک `PUT /home/layout` کل آرایهٔ مرتب را
-می‌فرستد و سرور ۱..N را دوباره شماره‌گذاری می‌کند. هر یازده نوع ثابت باید دقیقاً یک بار
-حاضر باشند؛ وگرنه ۴۲۲ برمی‌گردد. ردیف ثابت `title` و `config` را `null` می‌فرستد و فقط
-کاروسل سفارشی این دو را دارد. ذخیره کش `/home` را باطل و پیش‌نمایش را تازه می‌کند.
+**منطق / Logic.** تغییرات تا ذخیره فقط در `HomeLayoutStore` هستند؛ یک
+`PUT /home/layout` کل آرایهٔ مرتب را می‌فرستد و سرور ۱..N را دوباره شماره‌گذاری می‌کند.
+هر یازده نوع ثابت باید دقیقاً یک بار حاضر باشند؛ وگرنه ۴۲۲ برمی‌گردد. تیتر ثابت ۱..۸۰
+(خالی یعنی پیش‌فرض) و کاروسل سفارشی ۱..۶۰ است؛ فقط کاروسل `config` کامل دارد و چهار
+سکشن محصولی `{ collectionId }`. ذخیره کش `/home` را باطل و پیش‌نمایش را تازه می‌کند.
 نوشتن به `content.manage` نیاز دارد؛ بدون آن لیست فقط‌خواندنی است.
 
-**Logic.** Edits stay local until save; one `PUT /home/layout` sends the whole ordered
-array and the server renumbers 1..N. Every fixed type must appear exactly once, or the
-answer is 422. A fixed row may now carry a title of 1..80 characters (empty means the
-partial's default); a custom carousel keeps its required 1..60 title. Only a custom
-carousel carries the full `config`; the four product sections carry `{ collectionId }`
-and no other fixed type carries config. Saving invalidates the `/home` cache and
-refreshes the preview. Writes need `content.manage`; without it the list is read-only.
+**Logic.** Edits live only in `HomeLayoutStore` until save; one `PUT /home/layout` sends
+the whole ordered array and the server renumbers 1..N. Every fixed type must appear
+exactly once, or the answer is 422. A fixed title is 1..80 (empty means the partial’s
+default) and a custom carousel is 1..60; only the custom carousel carries the full
+`config`, while the four product sections carry `{ collectionId }`. Saving invalidates
+the `/home` cache and refreshes the preview. Writes need `content.manage`; without it the
+list is read-only.
 
 <Canvas of={HomeSectionStories.Default} />
 
-<Canvas of={HomeSectionStories.Titled} />
+<Canvas of={HomeSectionStories.Selected} />
 
-<Canvas of={HomeSectionStories.Hidden} />
+<Canvas of={HomeSectionStories.Dirty} />
 
 <Canvas of={HomeSectionStories.Loading} />
 
 <Canvas of={HomeSectionStories.RequestFailed} />
 
 <Canvas of={HomeSectionStories.Empty} />
-
-<Canvas of={HomeSectionStories.Dirty} />
 
 ## ساخت کاروسل / Custom carousel
 
@@ -207,14 +229,13 @@ the site only after «ذخیره چیدمان». «کپی» on an existing carou
 منبع/دسته/برند کنار می‌روند؛ اگر نباشد، منبع قبلی (جدیدترین، محبوب‌ترین، دسته یا برند)
 برمی‌گردد. منبع و شناسه همین‌جا اعتبارسنجی می‌شوند (دسته برای منبع دسته، برند برای منبع
 برند) و سرور همان قاعده را تکرار می‌کند. تعداد بین ۴ و ۱۲ و عنوان حداکثر ۶۰ کاراکتر
-است؛ کپی عنوان را در همین سقف نگه می‌دارد.
+است.
 
 **Logic.** A custom carousel carries a `new-…` local id; the payload sends null and the
 server returns the real id. When a collection is chosen, `collectionId` supplies the
 products and the source fields step aside; otherwise the old source (newest, popular,
 category or brand) is used. The source-dependent id is validated here and the server
-repeats the rule. The count is 4..12, the title is at most 60 characters, and a copy
-keeps its generated title inside that limit.
+repeats the rule. The count is 4..12 and the title is at most 60 characters.
 
 <Canvas of={HomeSectionDialogStories.Create} />
 
@@ -225,6 +246,61 @@ keeps its generated title inside that limit.
 <Canvas of={HomeSectionDialogStories.LookupFailed} />
 
 <Canvas of={HomeSectionDialogStories.LookupLoading} />
+
+## تنظیمات سکشن / Section settings
+
+**کاربرد / Use case.** وقتی یک ردیف را انتخاب کرده‌ای و می‌خواهی تیتر، نمایش یا منبعش را
+عوض کنی. برای جابه‌جایی یا حذف کاروسل، دکمهٔ بازگشت را بزن و از لیست/تنظیمات استفاده کن.
+
+**Use case.** Use it after selecting a row to change its title, visibility or source.
+Reordering and deleting stay on the list and the settings footer.
+
+**نحوهٔ استفاده / How to use.** هر فیلد مستقیم در پیش‌نویس نوشته می‌شود. ثابت‌ها تیتر و
+نمایش دارند؛ چهار سکشن محصولی یک کالکشن اختیاری؛ کاروسل سفارشی منبع/دسته/برند/تعداد و
+کالکشن اختیاری. مقدار نامعتبر دکمهٔ ذخیره را خاموش می‌کند.
+
+**How to use.** Every field writes straight into the draft. Fixed sections have title and
+visibility; the four product sections have an optional collection; a custom carousel has
+source/category/brand/count and an optional collection. An invalid value disables save.
+
+**منطق / Logic.** فیلدها فرم جدا ندارند؛ `HomeLayoutStore` تنها منبع است و بازگشت فقط
+انتخاب را پاک می‌کند. تیتر خالی ثابت `null` می‌شود و پارشال تیتر خودش را نشان می‌دهد؛
+تیتر خالی سفارشی نامعتبر است. تا وقتی مقدار نامعتبر است، `canSave` خاموش می‌ماند.
+
+**Logic.** Fields have no separate form; `HomeLayoutStore` is the only source and back
+only clears the selection. An empty fixed title becomes `null` (the partial’s default); an
+empty custom title is invalid. `canSave` stays off while any value is invalid.
+
+<Canvas of={HomeSectionSettingsStories.Slider} />
+
+<Canvas of={HomeSectionSettingsStories.CustomCarousel} />
+
+## drawer اسلایدها / Banner drawer
+
+**کاربرد / Use case.** وقتی می‌خواهی اسلایدهای بالای صفحه را بدون ترک ادیتور عوض کنی.
+برای بنرهای موقعیت‌های دیگر، همین گرید فیلتر موقعیت دارد.
+
+**Use case.** Edit the home slider without leaving the editor. The same grid filters by
+position for the other slots.
+
+**نحوهٔ استفاده / How to use.** در تنظیمات «اسلایدر» دکمهٔ «مدیریت اسلایدها» را بزن؛ گرید
+در یک drawer باز می‌شود. ایجاد، ویرایش، حذف، سوییچ و مرتب‌سازی همان رفتار قبلی را دارند.
+بستن drawer پیش‌نویس چیدمان را عوض نمی‌کند.
+
+**How to use.** Press «مدیریت اسلایدها» in the slider settings; the grid opens in a
+drawer. Create, edit, delete, switch and reorder behave as before. Closing the drawer
+never touches the layout draft.
+
+**منطق / Logic.** گرید فقط وقتی drawer باز است mount می‌شود، پس یک نسخه در DOM است. هر
+نوشتن بنر `PreviewRefreshService.refresh()` را صدا می‌زند و `[refreshKey]`/`src` iframe را
+جلو می‌برد. گرید از `BannersService` می‌نویسد و به store چیدمان دسترسی ندارد.
+
+**Logic.** The grid mounts only while the drawer is open, so there is one copy in the DOM.
+Every banner write calls `PreviewRefreshService.refresh()` and advances the iframe’s
+`[refreshKey]`/`src`. The grid writes through `BannersService` and has no access to the
+layout store.
+
+<Canvas of={BannerDrawerStories.Open} />
 
 ## گرید بنرها / Banner grid
 
