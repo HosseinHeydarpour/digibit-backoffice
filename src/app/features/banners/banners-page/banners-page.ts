@@ -3,6 +3,7 @@ import {
   Component,
   HostListener,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -47,10 +48,14 @@ export class BannersPage {
 
   readonly previewOpen = signal(false);
 
+  readonly previewFullscreen = signal(false);
+
   readonly asideClass = computed(() =>
-    this.previewOpen()
-      ? 'min-w-0 xl:sticky xl:top-4'
-      : 'hidden min-w-0 xl:sticky xl:top-4 xl:block',
+    this.previewFullscreen()
+      ? 'fixed inset-0 z-50 flex min-h-0 flex-col overflow-auto bg-gray-50 p-2 sm:p-4 dark:bg-gray-900'
+      : this.previewOpen()
+        ? 'min-w-0 xl:sticky xl:top-4'
+        : 'hidden min-w-0 xl:sticky xl:top-4 xl:block',
   );
 
   readonly grid = viewChild(BannerGrid);
@@ -79,6 +84,21 @@ export class BannersPage {
       if (tab !== this.activeTab()) {
         this.activeTab.set(tab);
       }
+    });
+
+    // Full-screen is a mode, not a page: the body must not scroll behind it,
+    // and the previous value returns when the mode ends or the page is left.
+    effect((onCleanup) => {
+      if (!this.previewFullscreen()) {
+        return;
+      }
+
+      const previous = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+
+      onCleanup(() => {
+        document.body.style.overflow = previous;
+      });
     });
   }
 
@@ -112,6 +132,18 @@ export class BannersPage {
 
   togglePreview(): void {
     this.previewOpen.update((open) => !open);
+  }
+
+  togglePreviewFullscreen(): void {
+    this.previewFullscreen.update((fullscreen) => !fullscreen);
+  }
+
+  /** Escape leaves the full-screen preview; nothing else in the page owns it. */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.previewFullscreen()) {
+      this.previewFullscreen.set(false);
+    }
   }
 
   openCreate(): void {

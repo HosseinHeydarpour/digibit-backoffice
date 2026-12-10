@@ -52,6 +52,7 @@ describe('BannersPage (BO-L18)', () => {
 
   afterEach(() => {
     fixture.destroy();
+    document.body.style.overflow = '';
   });
 
   function mount(): void {
@@ -173,5 +174,26 @@ describe('BannersPage (BO-L18)', () => {
 
     expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
     expect(element.textContent).toContain('ذخیره‌نشده');
+  });
+
+  it('toggles the full-screen preview, locks the body and exits on Escape', () => {
+    mount();
+    const element = fixture.nativeElement as HTMLElement;
+    const aside = element.querySelector('#site-preview-panel') as HTMLElement;
+    const toggle = element.querySelector('[data-toggle-fullscreen]') as HTMLButtonElement;
+
+    toggle.click();
+    fixture.detectChanges();
+
+    expect(aside.classList).toContain('fixed');
+    expect(aside.classList).toContain('inset-0');
+    expect(aside.classList).toContain('z-50');
+    expect(document.body.style.overflow).toBe('hidden');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(aside.classList).not.toContain('fixed');
+    expect(document.body.style.overflow).toBe('');
   });
 });

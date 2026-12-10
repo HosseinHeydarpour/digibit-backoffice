@@ -7,6 +7,7 @@ import {
   inject,
   input,
   OnDestroy,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -47,6 +48,11 @@ export class SitePreview implements OnDestroy {
 
   readonly editable = input(false);
 
+  /** True when the panel is asking the preview to fill the viewport (BO-FS-01). */
+  readonly fullscreen = input(false);
+
+  readonly fullscreenToggle = output<void>();
+
   readonly page = signal<PreviewPage>('/');
 
   readonly device = signal<PreviewDevice>('desktop');
@@ -79,7 +85,7 @@ export class SitePreview implements OnDestroy {
   readonly frameClass = computed(
     () =>
       'relative mx-auto max-w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800 ' +
-      this.widthClass(),
+      (this.fullscreen() ? 'min-h-0 w-full flex-1' : this.widthClass()),
   );
 
   readonly pageOptions: { label: string; value: PreviewPage }[] = [

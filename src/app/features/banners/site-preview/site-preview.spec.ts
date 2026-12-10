@@ -123,4 +123,27 @@ describe('SitePreview', () => {
 
     vi.useRealTimers();
   });
+
+  it('emits the full-screen toggle from the toolbar', () => {
+    const emitted = vi.fn();
+    component.fullscreenToggle.subscribe(emitted);
+
+    const button = fixture.nativeElement.querySelector(
+      '[data-toggle-fullscreen]',
+    ) as HTMLButtonElement;
+    button.click();
+
+    expect(emitted).toHaveBeenCalledTimes(1);
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('lets the frame fill its host in full screen', () => {
+    fixture.componentRef.setInput('fullscreen', true);
+    fixture.detectChanges();
+
+    const frame = fixture.nativeElement.querySelector('iframe') as HTMLIFrameElement;
+
+    expect(component.frameClass()).toContain('flex-1');
+    expect(frame.className).toContain('h-full');
+  });
 });

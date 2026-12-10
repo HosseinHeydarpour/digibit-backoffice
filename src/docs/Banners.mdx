@@ -39,6 +39,8 @@ For a single banner, use the card's form; this page is about layout and the resu
   دکمه‌های بالا/پایین.
 - پیش‌نمایش در دسکتاپ کنار محتوا می‌چسبد. در موبایل با دکمهٔ «نمایش پیش‌نمایش» باز و بسته
   می‌شود.
+- دکمهٔ تمام‌صفحه در نوار پیش‌نمایش، آن را روی کل پنجره می‌برد؛ دکمهٔ خروج یا Escape
+  برمی‌گرداند و اسکرول صفحه پشت آن قفل می‌شود.
 - صفحه‌های پیش‌نمایش: خانه، محصولات و وبلاگ. دستگاه‌ها: دسکتاپ، تبلت و موبایل.
 - هر ذخیره، حذف، تغییر وضعیت یا جابه‌جایی بنر، نسخهٔ پیش‌نمایش را جلو می‌برد و iframe را
   بدون رفرش صفحه تازه می‌کند.
@@ -57,6 +59,8 @@ For a single banner, use the card's form; this page is about layout and the resu
   drag or the up/down buttons.
 - On desktop the preview sticks beside the content. On a phone the «نمایش پیش‌نمایش» button
   opens and closes it.
+- The full-screen button in the preview bar fills the viewport; the same button or Escape
+  returns, and the page behind it is scroll-locked.
 - Preview pages: home, products and blog. Devices: desktop, tablet and mobile.
 - Every save, delete, status change or reorder bumps the preview version and reloads the
   iframe without a page refresh.
@@ -80,6 +84,10 @@ For a single banner, use the card's form; this page is about layout and the resu
   `/orders/track` keep `X-Frame-Options: DENY`, same as the API.
 - **Cache buster.** The URL carries `v=<version>` so the browser cannot replay the previous
   response.
+- **Full screen is a mode, not a component.** The aside becomes `fixed inset-0` above the
+  shell (`z-50`); the frame takes `flex-1`, the body stops scrolling, and Escape restores
+  the previous overflow. The iframe is never recreated, so the handshake and the selected
+  device survive.
 - **If the preview stays empty,** check `BackofficeOrigin` and the `X-Frame-Options` header.
 
 ## پیش‌نمایش / Preview
@@ -91,6 +99,8 @@ For a single banner, use the card's form; this page is about layout and the resu
 <Canvas of={SitePreviewStories.MobileViewport} />
 
 <Canvas of={SitePreviewStories.Loading} />
+
+<Canvas of={SitePreviewStories.Fullscreen} />
 
 ## سکشن‌ها / Sections
 

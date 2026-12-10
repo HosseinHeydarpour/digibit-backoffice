@@ -83,6 +83,8 @@
       [sections]="editorRows()"
       [selectedId]="editorSelection()"
       [editable]="editorEditable()"
+      [fullscreen]="previewFullscreen()"
+      (fullscreenToggle)="togglePreviewFullscreen()"
     />
   </aside>
 </div>

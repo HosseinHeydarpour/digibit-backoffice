@@ -62,6 +62,19 @@ export const Loading: Story = {
   args: { baseUrl: 'https://example.invalid' },
 };
 
+/** The full-screen mode: the frame owns the available height inside the host. */
+export const Fullscreen: Story = {
+  args: { baseUrl: 'https://example.com' },
+  render: (args) => ({
+    props: { ...args, fullscreen: true },
+    template: `
+      <div class="h-[80vh]">
+        <app-site-preview [baseUrl]="baseUrl" [fullscreen]="fullscreen" />
+      </div>
+    `,
+  }),
+};
+
 /** A handshaken frame with a selected and a hidden section in the editor state. */
 export const EditorConnected: Story = {
   render: (args) => ({
