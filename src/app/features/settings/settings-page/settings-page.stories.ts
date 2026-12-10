@@ -24,6 +24,10 @@ const SETTINGS: Settings = {
     telegram: '',
     whatsapp: '',
   },
+  location: {
+    latitude: 29.575312,
+    longitude: 52.480246,
+  },
   payment: {
     gateway: 'zarinpal',
     merchantId: 'zp-merchant-1234',
@@ -37,6 +41,7 @@ const SETTINGS: Settings = {
     apiKeyMasked: '•••• 4321',
     hasApiKey: true,
     otpTemplate: 'کد ورود شما: {code}',
+    otpTemplateId: null,
   },
   seo: {
     metaTitle: 'دیجی‌بیت مارکت | فروشگاه لوازم دیجیتال',
@@ -81,7 +86,7 @@ const meta: Meta<SettingsPage> = {
     docs: {
       description: {
         component: [
-          'Store settings (BO-M01..M07): four tabs — store, payment, SMS and SEO — each with its',
+          'Store settings (BO-M01..M07): five tabs - store, location, payment, SMS and SEO - each with its',
           'own FormGroup, and one save for the page. The active tab lives in `?tab=`.',
           '',
           '**Secrets are write-only.** The key inputs start empty next to a «•••• 6789» mask; empty',
@@ -95,7 +100,7 @@ const meta: Meta<SettingsPage> = {
 export default meta;
 type Story = StoryObj<SettingsPage>;
 
-/** The four tabs over the seeded shop. */
+/** The five tabs over the seeded shop. */
 export const Default: Story = {
   render: () => ({
     template: '<app-settings-page />',

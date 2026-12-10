@@ -19,6 +19,11 @@ export interface StoreSettings {
   readonly whatsapp: string;
 }
 
+export interface LocationSettings {
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+}
+
 export type PaymentGateway = 'zarinpal' | 'zibal' | 'idpay';
 
 export interface PaymentSettings {
@@ -37,6 +42,7 @@ export interface SmsSettings {
   readonly apiKeyMasked: string;
   readonly hasApiKey: boolean;
   readonly otpTemplate: string;
+  readonly otpTemplateId: number | null;
 }
 
 export interface SeoSettings {
@@ -48,6 +54,7 @@ export interface SeoSettings {
 
 export interface Settings {
   readonly store: StoreSettings;
+  readonly location: LocationSettings;
   readonly payment: PaymentSettings;
   readonly sms: SmsSettings;
   readonly seo: SeoSettings;
@@ -56,6 +63,10 @@ export interface Settings {
 /** What the page sends: the visual groups plus optional NEW secrets. */
 export interface SettingsUpdate {
   readonly store: StoreSettings;
+  readonly location: {
+    readonly latitude: number | null;
+    readonly longitude: number | null;
+  };
   readonly payment: {
     readonly gateway: PaymentGateway;
     readonly merchantId: string;
@@ -66,6 +77,7 @@ export interface SettingsUpdate {
     readonly provider: SmsProvider;
     readonly sender: string;
     readonly otpTemplate: string;
+    readonly otpTemplateId: number | null;
     readonly apiKey?: string;
   };
   readonly seo: SeoSettings;

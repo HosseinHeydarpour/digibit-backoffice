@@ -20,13 +20,14 @@ import type { SelectOption } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { ButtonDirective } from 'primeng/button';
+import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
-import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { Textarea } from 'primeng/textarea';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { switchMap, of } from 'rxjs';
 
+import { LocationPicker } from '../location-picker/location-picker';
 import type {
   PaymentGateway,
   Settings,
@@ -35,9 +36,23 @@ import type {
 } from '../models/settings.model';
 import { SettingsService } from '../services/settings.service';
 
-type SettingsTab = 'store' | 'payment' | 'sms' | 'seo';
+type SettingsTab = 'store' | 'location' | 'payment' | 'sms' | 'seo';
 
-const TABS: readonly SettingsTab[] = ['store', 'payment', 'sms', 'seo'];
+const TABS: readonly SettingsTab[] = ['store', 'location', 'payment', 'sms', 'seo'];
+
+/**
+ * The strip's copy. Kept apart from `TABS` because the ids are also the
+ * validation set (`tabFromUrl`, `save`) and the URL values — the labels and
+ * icons are presentation only.
+ */
+const TAB_META: Readonly<Record<SettingsTab, { label: string; icon: string }>> = {
+  store: { label: 'اطلاعات فروشگاه', icon: 'pi pi-shop' },
+  location: { label: 'موقعیت مکانی', icon: 'pi pi-map-marker' },
+  payment: { label: 'درگاه پرداخت', icon: 'pi pi-credit-card' },
+  sms: { label: 'پیامک', icon: 'pi pi-comment' },
+  seo: { label: 'سئو', icon: 'pi pi-search' },
+};
+
 const URL_PATTERN = /^https?:\/\/\S+$/;
 const PHONE_PATTERN = /^09\d{9}$/;
 const POSTAL_PATTERN = /^\d{10}$/;
@@ -77,17 +92,14 @@ function tabFromUrl(value: string | null): SettingsTab {
     FormField,
     LoadingDirective,
     ButtonDirective,
+    InputNumber,
     InputText,
     Select,
-    Tabs,
-    TabList,
-    Tab,
-    TabPanels,
-    TabPanel,
     Textarea,
     ToggleSwitch,
     ErrorState,
     PersianDigitsPipe,
+    LocationPicker,
   ],
   templateUrl: './settings-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -108,6 +120,9 @@ export class SettingsPage {
   readonly activeTab = signal<SettingsTab>(
     tabFromUrl(this.route.snapshot.queryParamMap.get('tab')),
   );
+
+  /** The strip: ids from `TABS`, copy from `TAB_META`. */
+  readonly tabs = TABS.map((id) => ({ id, ...TAB_META[id] }));
 
   readonly loading = signal(true);
 
@@ -171,6 +186,15 @@ export class SettingsPage {
     }),
   });
 
+  readonly locationForm = new FormGroup({
+    latitude: new FormControl<number | null>(null, {
+      validators: [Validators.min(-90), Validators.max(90)],
+    }),
+    longitude: new FormControl<number | null>(null, {
+      validators: [Validators.min(-180), Validators.max(180)],
+    }),
+  });
+
   readonly paymentForm = new FormGroup({
     gateway: new FormControl<PaymentGateway>('zarinpal', { nonNullable: true }),
     merchantId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -182,10 +206,8 @@ export class SettingsPage {
     provider: new FormControl<SmsProvider>('kavenegar', { nonNullable: true }),
     sender: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     apiKey: new FormControl('', { nonNullable: true }),
-    otpTemplate: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
+    otpTemplate: new FormControl('', { nonNullable: true }),
+    otpTemplateId: new FormControl<number | null>(null),
   });
 
   readonly seoForm = new FormGroup({
@@ -216,6 +238,12 @@ export class SettingsPage {
     ];
   }
 
+  readonly isSmsIr = computed(() => {
+    this.formEvents();
+
+    return this.smsForm.controls.provider.value === 'smsir';
+  });
+
   get tabOptions(): readonly SettingsTab[] {
     return TABS;
   }
@@ -223,7 +251,7 @@ export class SettingsPage {
   readonly dirtyCount = computed(() => {
     this.formEvents();
 
-    return [this.storeForm, this.paymentForm, this.smsForm, this.seoForm].filter(
+    return [this.storeForm, this.locationForm, this.paymentForm, this.smsForm, this.seoForm].filter(
       (form) => form.dirty,
     ).length;
   });
@@ -245,7 +273,13 @@ export class SettingsPage {
   );
 
   constructor() {
-    for (const form of [this.storeForm, this.paymentForm, this.smsForm, this.seoForm]) {
+    for (const form of [
+      this.storeForm,
+      this.locationForm,
+      this.paymentForm,
+      this.smsForm,
+      this.seoForm,
+    ]) {
       form.events
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => this.formEvents.update((value) => value + 1));
@@ -310,13 +344,25 @@ export class SettingsPage {
       return;
     }
 
-    for (const form of [this.storeForm, this.paymentForm, this.smsForm, this.seoForm]) {
+    for (const form of [
+      this.storeForm,
+      this.locationForm,
+      this.paymentForm,
+      this.smsForm,
+      this.seoForm,
+    ]) {
       form.markAllAsTouched();
     }
 
     this.saveError.set(null);
 
-    for (const form of [this.storeForm, this.paymentForm, this.smsForm, this.seoForm]) {
+    for (const form of [
+      this.storeForm,
+      this.locationForm,
+      this.paymentForm,
+      this.smsForm,
+      this.seoForm,
+    ]) {
       for (const control of Object.values(form.controls)) {
         if (control.errors?.['server']) {
           control.setErrors(null);
@@ -332,9 +378,17 @@ export class SettingsPage {
       return;
     }
 
-    if (!this.smsForm.controls.otpTemplate.value.includes('{code}')) {
+    const sms = this.smsForm.getRawValue();
+
+    if (sms.provider === 'kavenegar' && !sms.otpTemplate.includes('{code}')) {
       void this.goToTab('sms');
-      this.saveError.set('قالب پیامک ورود باید شامل {code} باشد.');
+      this.saveError.set('قالب پیامک ورود کاوه‌نگار باید شامل {code} باشد.');
+      return;
+    }
+
+    if (sms.provider === 'smsir' && (!sms.otpTemplateId || sms.otpTemplateId <= 0)) {
+      void this.goToTab('sms');
+      this.saveError.set('شناسهٔ قالب OTP برای SMS.ir الزامی است.');
       return;
     }
 
@@ -395,6 +449,11 @@ export class SettingsPage {
       },
       error: () => this.testing.set(false),
     });
+  }
+
+  onMapPicked(event: { latitude: number; longitude: number }): void {
+    this.locationForm.patchValue(event);
+    this.locationForm.markAsDirty();
   }
 
   onLogoSelected(event: Event): void {
@@ -493,6 +552,10 @@ export class SettingsPage {
       telegram: settings.store.telegram,
       whatsapp: settings.store.whatsapp,
     });
+    this.locationForm.reset({
+      latitude: settings.location?.latitude ?? null,
+      longitude: settings.location?.longitude ?? null,
+    });
     this.paymentForm.reset({
       gateway: settings.payment.gateway,
       merchantId: settings.payment.merchantId,
@@ -504,6 +567,7 @@ export class SettingsPage {
       sender: settings.sms.sender,
       apiKey: '',
       otpTemplate: settings.sms.otpTemplate,
+      otpTemplateId: settings.sms.otpTemplateId,
     });
     this.seoForm.reset({
       metaTitle: settings.seo.metaTitle,
@@ -516,6 +580,7 @@ export class SettingsPage {
   private formFor(tab: SettingsTab): FormGroup {
     return {
       store: this.storeForm,
+      location: this.locationForm,
       payment: this.paymentForm,
       sms: this.smsForm,
       seo: this.seoForm,
@@ -524,12 +589,17 @@ export class SettingsPage {
 
   private toUpdate(logoUrl: string): SettingsUpdate {
     const store = this.storeForm.getRawValue();
+    const location = this.locationForm.getRawValue();
     const payment = this.paymentForm.getRawValue();
     const sms = this.smsForm.getRawValue();
     const seo = this.seoForm.getRawValue();
 
     return {
       store: { ...store, logoUrl },
+      location: {
+        latitude: location.latitude,
+        longitude: location.longitude,
+      },
       payment: {
         gateway: payment.gateway,
         merchantId: payment.merchantId.trim(),
@@ -540,6 +610,7 @@ export class SettingsPage {
         provider: sms.provider,
         sender: sms.sender.trim(),
         otpTemplate: sms.otpTemplate.trim(),
+        otpTemplateId: sms.otpTemplateId,
         ...(sms.apiKey.trim() === '' ? {} : { apiKey: sms.apiKey.trim() }),
       },
       seo: {

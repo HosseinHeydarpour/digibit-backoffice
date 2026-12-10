@@ -1,0 +1,20 @@
+<div class="space-y-2">
+  <div
+    class="relative overflow-hidden rounded-xl border border-gray-200 bg-gray-100 dark:border-gray-700 dark:bg-gray-700"
+  >
+    <div #host class="h-80 w-full" role="region" aria-label="نقشه انتخاب موقعیت فروشگاه"></div>
+
+    @if (error()) {
+      <p
+        role="alert"
+        class="absolute inset-x-0 bottom-0 bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-900/40 dark:text-red-300"
+      >
+        {{ error() }}
+      </p>
+    }
+  </div>
+
+  <p class="text-xs text-gray-500 dark:text-gray-400">
+    روی نقشه کلیک کن یا نشانگر را جابه‌جا کن. عرض و طول به‌صورت خودکار پر می‌شوند.
+  </p>
+</div>

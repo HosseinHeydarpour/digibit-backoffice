@@ -27,6 +27,10 @@ const SEED: Settings = {
     telegram: '',
     whatsapp: '',
   },
+  location: {
+    latitude: 35.6892,
+    longitude: 51.389,
+  },
   payment: {
     gateway: 'zarinpal',
     merchantId: 'zp-1',
@@ -40,6 +44,7 @@ const SEED: Settings = {
     apiKeyMasked: '•••• 4321',
     hasApiKey: true,
     otpTemplate: 'کد ورود: {code}',
+    otpTemplateId: null,
   },
   seo: { metaTitle: 'عنوان', metaDescription: 'توضیح', keywords: ['الف', 'ب'], ogImage: '' },
 };
@@ -90,7 +95,7 @@ describe('SettingsPage (BO-M01..M07)', () => {
   let toast: { success: ReturnType<typeof vi.fn> };
 
   beforeAll(() => {
-    // p-tablist measures itself; jsdom has no ResizeObserver.
+    // PrimeNG overlays (select, inputnumber) probe ResizeObserver; jsdom has none.
     if (typeof window !== 'undefined' && !('ResizeObserver' in window)) {
       (window as unknown as Record<string, unknown>)['ResizeObserver'] = class ResizeObserver {
         observe(): void {
@@ -138,12 +143,41 @@ describe('SettingsPage (BO-M01..M07)', () => {
     await settle(fixture);
   }
 
-  it('renders the four tabs and hydrates the store form', async () => {
+  it('renders the five tabs and hydrates the store form', async () => {
     await setup();
 
-    expect(fixture.nativeElement.querySelectorAll('p-tab')).toHaveLength(4);
+    expect(fixture.nativeElement.querySelectorAll('[role="tab"]')).toHaveLength(5);
     expect(component.storeForm.controls.name.value).toBe('دیجی‌بیت مارکت');
     expect(component.merchantKeyMasked()).toBe('•••• 6789');
+  });
+
+  it('hydrates the location form and maps a picked point into its controls', async () => {
+    await setup({ tab: 'location' });
+
+    expect(component.locationForm.controls.latitude.value).toBe(35.6892);
+    expect(component.locationForm.controls.longitude.value).toBe(51.389);
+
+    component.onMapPicked({ latitude: 29.575312, longitude: 52.480246 });
+
+    expect(component.locationForm.controls.latitude.value).toBe(29.575312);
+    expect(component.locationForm.controls.longitude.value).toBe(52.480246);
+    expect(component.locationForm.dirty).toBe(true);
+    expect(component.canSave()).toBe(true);
+  });
+
+  it('sends the picked location with the settings update', async () => {
+    await setup({ tab: 'location' });
+
+    component.onMapPicked({ latitude: 29.575312, longitude: 52.480246 });
+    component.save();
+    service.save$.next(structuredClone(SEED) as Settings);
+
+    const sent = service.saved as SettingsUpdate;
+
+    expect(sent.location).toEqual({
+      latitude: 29.575312,
+      longitude: 52.480246,
+    });
   });
 
   it('opens the tab named in the URL', async () => {
@@ -219,6 +253,50 @@ describe('SettingsPage (BO-M01..M07)', () => {
     expect(sent.payment.merchantKey).toBe('zp_new_9999');
     expect(component.dirtyCount()).toBe(0);
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  it('saves the SMS.ir template id with the sms group', async () => {
+    await setup();
+
+    component.smsForm.controls.provider.setValue('smsir');
+    component.smsForm.controls.sender.setValue('500034942490427');
+    component.smsForm.controls.otpTemplateId.setValue(717409);
+    component.smsForm.markAsDirty();
+    component.save();
+    service.save$.next(structuredClone(SEED) as Settings);
+    await settle(fixture);
+
+    const sent = service.saved as SettingsUpdate;
+
+    expect(sent.sms.provider).toBe('smsir');
+    expect(sent.sms.otpTemplateId).toBe(717409);
+  });
+
+  it('refuses SMS.ir without a template id', async () => {
+    await setup();
+
+    component.smsForm.controls.provider.setValue('smsir');
+    component.smsForm.controls.sender.setValue('500034942490427');
+    component.smsForm.controls.otpTemplateId.setValue(null);
+    component.smsForm.markAsDirty();
+    component.save();
+    await settle(fixture);
+
+    expect(service.saved).toBeNull();
+    expect(component.saveError()).toContain('شناسهٔ قالب');
+  });
+
+  it('refuses a Kavenegar template without the code placeholder', async () => {
+    await setup();
+
+    component.smsForm.controls.provider.setValue('kavenegar');
+    component.smsForm.controls.otpTemplate.setValue('کد ورود');
+    component.smsForm.markAsDirty();
+    component.save();
+    await settle(fixture);
+
+    expect(service.saved).toBeNull();
+    expect(component.saveError()).toContain('{code}');
   });
 
   it('omits the key fields when they are left empty', async () => {
