@@ -1,52 +1,81 @@
 import { Canvas, Meta } from '@storybook/addon-docs/blocks';
 
 import * as BannerGridStories from '../app/features/banners/banner-grid/banner-grid.stories';
+import * as BannersPageStories from '../app/features/banners/banners-page/banners-page.stories';
+import * as SitePreviewStories from '../app/features/banners/site-preview/site-preview.stories';
 
 <Meta title="Features/Banners" />
 
-# بنر و محتوا / Banners
+# چیدمان سایت / Site Layout
 
-فهرست بنرها (BO-L01) به‌صورت کارت‌های تصویری: تصویر، عنوان، موقعیت (هدر/اسلایدر/کناری)، ترتیب
-در همان موقعیت، بازهٔ نمایش شمسی و وضعیت. آپلود، ایجاد/ویرایش، مرتب‌سازی و حذف در BO-L02 تا
-BO-L07 اضافه می‌شوند.
+صفحهٔ «چیدمان سایت» جای «بنر و محتوا» را گرفته است: تب «سکشن‌ها»، تب «بنرها» و پیش‌نمایش
+زندهٔ سایت. مسیر همچنان `/banners` است تا لینک‌های قبلی نشکنند.
 
-The banner list (BO-L01) as image cards: image, title, position (header/slider/sidebar), order in
-that slot, Solar display window and status. Upload, create/edit, reorder and delete arrive in
-BO-L02..L07.
+The site layout page replaces the old banners page: a sections tab, a banners tab and a
+live preview. The route stays `/banners` so old links keep working.
 
 ## کاربرد / Use case
 
-وقتی محتوا باید بداند کدام بنر کجا و چه زمانی دیده می‌شود، بدون باز کردن فرم ویرایش. کارت
-تصویری انتخاب شده چون خود بنر یک تصویر است و جدول اعداد آن را پنهان می‌کند.
+وقتی می‌خواهی نتیجهٔ یک تغییر محتوایی را ببینی و بنرها را در جای خودشان مدیریت کنی. برای
+ویرایش یک بنر تکی از فرم همان کارت استفاده کن؛ این صفحه برای چیدمان و دیدن نتیجه است.
 
-Use it when content needs to see which banner shows where and when, without opening the editor.
-A card grid is used because the banner is an image; a table of numbers hides it.
+Use it when you need to see the result of a content change and manage banners in place.
+For a single banner, use the card's form; this page is about layout and the result.
 
-## رفتارها / Behaviour
+## نحوهٔ استفاده / How to use
 
-- **فیلتر موقعیت محلی است.** یک بار لیست می‌آید و سلکت فقط همان آرایه را فیلتر می‌کند؛ تغییر
-  موقعیت درخواست تازه نمی‌فرستد.
-- **تصویر خراب یک کارت است، نه خطای صفحه.** همان کارت placeholder می‌دهد و بقیهٔ شبکه سالم
-  می‌ماند.
-- **خالی فیلترشده با فروشگاه خالی فرق دارد.** «بنری با این موقعیت نیست» دکمهٔ پاک‌کردن فیلتر
-  دارد؛ فروشگاه بدون بنر فقط توضیح می‌دهد که بنرها از مدیریت محتوا اضافه می‌شوند.
-- **ترتیب داخل هر موقعیت است.** بنر کناری با ترتیب ۱ و بنر هدر با ترتیب ۱ هر دو «ترتیب ۱» را
-  نشان می‌دهند، چون در دو جای مختلف‌اند.
-- **این صفحه فقط‌خواندنی است.** دکمهٔ ساخت یا حذف ندارد؛ L02 به بعد اضافه می‌کنند.
+- تب پیش‌فرض «سکشن‌ها» است. تب فعال در `?tab=sections|banners` می‌ماند و دکمهٔ Back/Forward
+  آن را برمی‌گرداند.
+- تب «بنرها» همان گرید قبلی است: فیلتر موقعیت، ایجاد، ویرایش، حذف و مرتب‌سازی با درگ یا
+  دکمه‌های بالا/پایین.
+- پیش‌نمایش در دسکتاپ کنار محتوا می‌چسبد. در موبایل با دکمهٔ «نمایش پیش‌نمایش» باز و بسته
+  می‌شود.
+- صفحه‌های پیش‌نمایش: خانه، محصولات و وبلاگ. دستگاه‌ها: دسکتاپ، تبلت و موبایل.
+- هر ذخیره، حذف، تغییر وضعیت یا جابه‌جایی بنر، نسخهٔ پیش‌نمایش را جلو می‌برد و iframe را
+  بدون رفرش صفحه تازه می‌کند.
 
-**English**
+- The sections tab is the default. The active tab lives in `?tab=sections|banners`, and
+  Back/Forward mirrors it.
+- The banners tab is the old grid: position filter, create, edit, delete and ordering by
+  drag or the up/down buttons.
+- On desktop the preview sticks beside the content. On a phone the «نمایش پیش‌نمایش» button
+  opens and closes it.
+- Preview pages: home, products and blog. Devices: desktop, tablet and mobile.
+- Every save, delete, status change or reorder bumps the preview version and reloads the
+  iframe without a page refresh.
 
-- **The position filter is local.** One fetch, then the select filters the array in memory; changing
-  it sends no request.
-- **A broken image is one card, not a page error.** That card shows a placeholder and the grid stays
-  usable.
-- **A filtered empty is not an empty shop.** «بنری با این موقعیت نیست» offers a clear button; a shop
-  with no banners only explains that they are added from content management.
-- **Order is per position.** A sidebar order 1 and a header order 1 both print «ترتیب ۱» because
-  they live in different slots.
-- **Read-only.** No create/delete buttons; L02+ adds them.
+## منطق / Logic
+
+- **iframe واقعی، نه ماکت.** سایت همان Razor Pages است که کاربر می‌بیند. پیش‌نمایش بعد از
+  ذخیره تازه می‌شود، نه زنده قبل از ذخیره.
+- **فقط پنل اجازهٔ قاب‌کردن دارد.** بک‌اند `frame-ancestors` را از `BackofficeOrigin`
+  می‌خواند. مقدار خالی یعنی هیچ‌کس، حتی صفحهٔ خانه.
+- **صفحات خصوصی قاب نمی‌شوند.** `/cart`، `/checkout`، `/profile`، `/payment`، `/login` و
+  `/orders/track` همچنان `X-Frame-Options: DENY` دارند، مثل API.
+- **cache-buster.** آدرس با `v=<version>` ساخته می‌شود تا مرورگر پاسخ قبلی را نشان ندهد.
+- **اگر پیش‌نمایش خالی ماند،** مقدار `BackofficeOrigin` و هدر `X-Frame-Options` را بررسی کن.
+
+- **A real iframe, not a mock.** The site is the same Razor Pages the visitor sees. The
+  preview refreshes after a save, not live before it.
+- **Only the panel may frame it.** The backend reads `frame-ancestors` from
+  `BackofficeOrigin`. An empty value denies everyone, including the home page.
+- **Private pages never frame.** `/cart`, `/checkout`, `/profile`, `/payment`, `/login` and
+  `/orders/track` keep `X-Frame-Options: DENY`, same as the API.
+- **Cache buster.** The URL carries `v=<version>` so the browser cannot replay the previous
+  response.
+- **If the preview stays empty,** check `BackofficeOrigin` and the `X-Frame-Options` header.
 
 ## پیش‌نمایش / Preview
+
+<Canvas of={BannersPageStories.Default} />
+
+<Canvas of={SitePreviewStories.Default} />
+
+<Canvas of={SitePreviewStories.MobileViewport} />
+
+<Canvas of={SitePreviewStories.Loading} />
+
+## گرید بنرها / Banner grid
 
 <Canvas of={BannerGridStories.Default} />
 
