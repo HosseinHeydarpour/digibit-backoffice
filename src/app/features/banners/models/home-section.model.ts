@@ -39,7 +39,11 @@ export interface HomeSectionConfig {
 export interface HomeSection {
   readonly id: EntityId;
   readonly type: HomeSectionType;
-  /** Only custom carousels may carry a title; fixed sections keep `null`. */
+  /**
+   * A custom carousel owns its title. A fixed section may also override its
+   * default heading; empty means "render the partial's own title". The limits
+   * differ: 60 for a custom carousel, 80 for a fixed one.
+   */
   readonly title: string | null;
   readonly isVisible: boolean;
   readonly order: number;

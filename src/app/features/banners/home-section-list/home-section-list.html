@@ -148,9 +148,28 @@
                   ترتیب {{ i + 1 | persianDigits }}
                 </span>
               </div>
-              <p class="truncate text-xs text-gray-500 dark:text-gray-400">
-                {{ isCustom(section) ? section.title || 'بدون عنوان' : 'سکشن ثابت' }}
-              </p>
+
+              @if (canManage()) {
+                <input
+                  pInputText
+                  type="text"
+                  class="mt-1 w-full max-w-sm !py-1.5 text-xs"
+                  [value]="section.title ?? ''"
+                  [attr.maxlength]="titleMax(section)"
+                  [placeholder]="label(section)"
+                  [attr.aria-label]="'تیتر ' + label(section)"
+                  [attr.data-title-section]="section.id"
+                  (click)="$event.stopPropagation()"
+                  (change)="onTitleChange(section, $event)"
+                />
+                <p class="mt-0.5 text-[11px] text-gray-400 dark:text-gray-500">
+                  خالی یعنی تیتر پیش‌فرض
+                </p>
+              } @else {
+                <p class="truncate text-xs text-gray-500 dark:text-gray-400">
+                  {{ section.title || (isCustom(section) ? 'بدون عنوان' : 'تیتر پیش‌فرض') }}
+                </p>
+              }
             </div>
 
             @if (canManage()) {

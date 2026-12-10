@@ -10,13 +10,24 @@ import { SitePreview } from './site-preview';
  * A handshaken bridge with no network behind it: the story proves the panel
  * renders its editor state without a running storefront (BO-ED-08).
  */
-class ConnectedBridge implements Pick<PreviewBridgeService, 'connected' | 'incoming' | 'send'> {
+class ConnectedBridge implements Pick<
+  PreviewBridgeService,
+  'connected' | 'incoming' | 'send' | 'connect' | 'disconnect'
+> {
   readonly connected = signal(true);
 
   readonly incoming = signal<PreviewMessage | null>(null);
 
   send(): void {
     // The frame is not really there; the story only needs the panel side.
+  }
+
+  connect(): void {
+    // Always connected in the story.
+  }
+
+  disconnect(): void {
+    // The story owns no listener.
   }
 }
 

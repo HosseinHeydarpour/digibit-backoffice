@@ -502,4 +502,64 @@ describe('HomeSectionList (BO-L23..L33)', () => {
 
     expect(toast.info).toHaveBeenCalledTimes(1);
   });
+
+  it('renders one title input per row with the row’s own limit', async () => {
+    await mount();
+    const element = fixture.nativeElement as HTMLElement;
+    const inputs = element.querySelectorAll<HTMLInputElement>('[data-title-section]');
+
+    expect(inputs.length).toBe(4);
+    expect(inputs[0].maxLength).toBe(80);
+    expect(inputs[3].maxLength).toBe(60);
+    expect(inputs[3].value).toBe('پیشنهادهای ویژه');
+  });
+
+  it('commits a fixed title, trims it and marks the layout dirty', async () => {
+    await mount();
+    const input = fixture.nativeElement.querySelector(
+      '[data-title-section="1"]',
+    ) as HTMLInputElement;
+
+    input.value = '  تازه‌ترین‌ها  ';
+    input.dispatchEvent(new Event('change'));
+
+    expect(component.sections()[0].title).toBe('تازه‌ترین‌ها');
+    expect(component.dirty()).toBe(true);
+
+    component.save();
+    await settle();
+
+    expect(service.saveCalls[0].sections[0].title).toBe('تازه‌ترین‌ها');
+  });
+
+  it('clears a fixed title to the default and keeps a custom title non-empty', async () => {
+    await mount();
+    const fixed = fixture.nativeElement.querySelector(
+      '[data-title-section="1"]',
+    ) as HTMLInputElement;
+    const custom = fixture.nativeElement.querySelector(
+      '[data-title-section="c1"]',
+    ) as HTMLInputElement;
+
+    fixed.value = '   ';
+    fixed.dispatchEvent(new Event('change'));
+
+    expect(component.sections()[0].title).toBeNull();
+
+    custom.value = '   ';
+    custom.dispatchEvent(new Event('change'));
+
+    expect(component.sections().find((row) => row.id === 'c1')?.title).toBe('پیشنهادهای ویژه');
+    expect(custom.value).toBe('پیشنهادهای ویژه');
+  });
+
+  it('sends a title edited inside the frame into the draft and echoes it back', async () => {
+    await mount();
+
+    bridge.incoming.set({ type: 'title', id: '1', title: '  عنوان تازه  ' });
+    fixture.detectChanges();
+
+    expect(component.sections()[0].title).toBe('عنوان تازه');
+    expect(bridge.sent).toContainEqual({ type: 'title', id: '1', title: 'عنوان تازه' });
+  });
 });

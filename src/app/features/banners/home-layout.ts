@@ -28,6 +28,43 @@ export function isCustomSection(section: Pick<HomeSection, 'type'>): boolean {
   return section.type === CUSTOM_TYPE;
 }
 
+/** The server's title limits: a custom carousel 60, a fixed heading 80. */
+export const FIXED_TITLE_MAX = 80;
+export const CUSTOM_TITLE_MAX = 60;
+
+export function sectionTitleMax(section: Pick<HomeSection, 'type'>): number {
+  return isCustomSection(section) ? CUSTOM_TITLE_MAX : FIXED_TITLE_MAX;
+}
+
+/**
+ * Sets one row's title, trimmed and clamped to its own limit.
+ *
+ * An empty title is a real value for a fixed section — it means "use the
+ * partial's default heading" — but a custom carousel must keep 1..60, so an
+ * empty answer returns the array unchanged and the caller restores the input.
+ */
+export function setSectionTitle(
+  rows: readonly HomeSection[],
+  id: HomeSection['id'],
+  title: string,
+): readonly HomeSection[] {
+  const target = rows.find((row) => row.id === id);
+
+  if (target === undefined) {
+    return rows;
+  }
+
+  const trimmed = title.trim().slice(0, sectionTitleMax(target));
+
+  if (trimmed === '' && isCustomSection(target)) {
+    return rows;
+  }
+
+  return rows.map((row) =>
+    row.id === id ? { ...row, title: trimmed === '' ? null : trimmed } : row,
+  );
+}
+
 /**
  * A copy of a carousel with a fresh local id and a title that still fits the
  * server's 60-character limit. The config is copied, not shared, so editing the
@@ -91,14 +128,16 @@ export function removeSection(
 }
 
 /**
- * The PUT body. Fixed rows must send `title`/`config` as null — the server
- * rejects a value on them — while a custom carousel keeps its title and config.
+ * The PUT body. A fixed row keeps its optional title override and sends
+ * `config: null` — the server rejects config on a fixed type. A custom carousel
+ * keeps its title and config; the empty title of a fixed row becomes `null`,
+ * which is what makes the partial fall back to its default heading.
  */
 export function toSavePayload(rows: readonly HomeSection[]): HomeSectionInput[] {
   return rows.map((row) => ({
     id: isTempId(row.id) ? null : row.id,
     type: row.type,
-    title: isCustomSection(row) ? row.title : null,
+    title: row.title === null ? null : row.title.trim() || null,
     isVisible: row.isVisible,
     config: isCustomSection(row) ? row.config : null,
   }));

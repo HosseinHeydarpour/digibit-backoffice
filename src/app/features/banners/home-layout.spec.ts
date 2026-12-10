@@ -8,6 +8,8 @@ import {
   moveSection,
   newSectionId,
   removeSection,
+  sectionTitleMax,
+  setSectionTitle,
   setSectionVisibility,
   toSavePayload,
 } from './home-layout';
@@ -70,18 +72,37 @@ describe('home-layout (BO-L25)', () => {
     expect(removeSection(list, 'missing')).toBe(list);
   });
 
-  it('builds the save payload: fixed rows keep no title or config', () => {
-    const payload = toSavePayload([rows[0], CUSTOM]);
+  it('builds the save payload: a fixed row may carry a title, config stays null', () => {
+    const titled = section({ id: '1', title: '  تازه‌ترین‌ها  ' });
+    const payload = toSavePayload([titled, CUSTOM]);
 
     expect(payload[0]).toEqual({
       id: '1',
       type: 'slider',
-      title: null,
+      title: 'تازه‌ترین‌ها',
       isVisible: true,
       config: null,
     });
     expect(payload[1].title).toBe('پیشنهادهای ویژه');
     expect(payload[1].config).toEqual(CUSTOM.config);
+  });
+
+  it('sets a fixed title, clears it to null, and clamps it to 80', () => {
+    const next = setSectionTitle(rows, '2', '  تیتر تازه  ');
+
+    expect(next[1].title).toBe('تیتر تازه');
+    expect(rows[1].title).toBeNull();
+
+    expect(setSectionTitle(rows, '2', '   ')[1].title).toBeNull();
+    expect(setSectionTitle(rows, '2', 'ع'.repeat(100))[1].title).toHaveLength(80);
+    expect(sectionTitleMax(rows[0])).toBe(80);
+  });
+
+  it('refuses to empty a custom title and clamps it to 60', () => {
+    const list = [...rows, CUSTOM];
+
+    expect(setSectionTitle(list, CUSTOM.id, '   ')).toBe(list);
+    expect(setSectionTitle(list, CUSTOM.id, 'ع'.repeat(100)).at(-1)?.title).toHaveLength(60);
   });
 
   it('sends a locally created row with a null id', () => {

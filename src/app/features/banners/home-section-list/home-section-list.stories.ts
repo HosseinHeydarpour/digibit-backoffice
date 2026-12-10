@@ -36,6 +36,14 @@ const SECTIONS: readonly HomeSection[] = [
 
 const LAYOUT: HomeLayout = { sections: SECTIONS };
 
+const TITLED: readonly HomeSection[] = SECTIONS.map((row) =>
+  row.type === 'slider'
+    ? { ...row, title: 'فروش بهاره' }
+    : row.type === 'blog'
+      ? { ...row, title: 'تازه‌های وبلاگ' }
+      : row,
+);
+
 class StaticLayoutService implements Pick<HomeLayoutService, 'get' | 'save' | 'reset'> {
   get(): Observable<HomeLayout> {
     return of(LAYOUT);
@@ -145,6 +153,18 @@ export const Default: Story = {
     template: '<app-home-section-list />',
     moduleMetadata: {
       providers: [{ provide: HomeLayoutService, useValue: new StaticLayoutService() }],
+    },
+  }),
+};
+
+/** Two fixed headings overridden; an empty title would fall back to the partial's. */
+export const Titled: Story = {
+  render: () => ({
+    template: '<app-home-section-list />',
+    moduleMetadata: {
+      providers: [
+        { provide: HomeLayoutService, useValue: { get: () => of({ sections: TITLED }) } },
+      ],
     },
   }),
 };

@@ -30,6 +30,8 @@ For a single banner, use the card's form; this page is about layout and the resu
   آن را برمی‌گرداند.
 - در تب «سکشن‌ها» هر یازده سکشن ثابت را می‌توانی مخفی یا جابه‌جا کنی. تغییرات تا زدن
   «ذخیره چیدمان» فقط در همین صفحه‌اند؛ با ترک صفحه، گارد خروج می‌پرسد.
+- هر ردیف یک فیلد «تیتر» دارد. خالی‌گذاشتن آن یعنی پارشال همان تیتر پیش‌فرض خودش را نشان
+  بدهد؛ سقف ۸۰ کاراکتر برای ثابت‌ها و ۶۰ برای کاروسل سفارشی است.
 - کاروسل سفارشی تنها سکشنی است که حذف می‌شود؛ سکشن ثابت فقط مخفی می‌شود.
 - تب «بنرها» همان گرید قبلی است: فیلتر موقعیت، ایجاد، ویرایش، حذف و مرتب‌سازی با درگ یا
   دکمه‌های بالا/پایین.
@@ -43,6 +45,8 @@ For a single banner, use the card's form; this page is about layout and the resu
   Back/Forward mirrors it.
 - On the sections tab you can hide or reorder all eleven fixed sections. Edits stay on
   this page until «ذخیره چیدمان»; the leave guard asks before discarding them.
+- Every row has a «تیتر» field. An empty value means the partial keeps its own default
+  heading; the limit is 80 characters for a fixed section and 60 for a custom carousel.
 - A custom carousel is the only removable section; a fixed section is hidden, never
   deleted.
 - The banners tab is the old grid: position filter, create, edit, delete and ordering by
@@ -109,11 +113,14 @@ phone). The switch hides or shows a section. When the order is right, press «ذ
 
 **Logic.** Edits stay local until save; one `PUT /home/layout` sends the whole ordered
 array and the server renumbers 1..N. Every fixed type must appear exactly once, or the
-answer is 422. A fixed row sends `title` and `config` as null; only a custom carousel
-carries them. Saving invalidates the `/home` cache and refreshes the preview. Writes need
-`content.manage`; without it the list is read-only.
+answer is 422. A fixed row may now carry a title of 1..80 characters (empty means the
+partial's default); a custom carousel keeps its required 1..60 title. Only a custom
+carousel carries `config`. Saving invalidates the `/home` cache and refreshes the
+preview. Writes need `content.manage`; without it the list is read-only.
 
 <Canvas of={HomeSectionStories.Default} />
+
+<Canvas of={HomeSectionStories.Titled} />
 
 <Canvas of={HomeSectionStories.Hidden} />
 

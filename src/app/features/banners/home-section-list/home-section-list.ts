@@ -20,6 +20,7 @@ import { isOnline, OFFLINE_MESSAGE } from '@shared/utils/connectivity';
 import { MenuItem } from 'primeng/api';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
+import { InputText } from 'primeng/inputtext';
 import { Menu } from 'primeng/menu';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { BehaviorSubject } from 'rxjs';
@@ -31,6 +32,8 @@ import {
   isLayoutDirty,
   moveSection,
   removeSection,
+  sectionTitleMax,
+  setSectionTitle,
   setSectionVisibility,
   toSavePayload,
 } from '../home-layout';
@@ -68,6 +71,7 @@ type SectionsView = 'loading' | 'error' | 'empty' | 'data';
     ErrorState,
     EmptyState,
     HomeSectionDialog,
+    InputText,
     PersianDigitsPipe,
   ],
   templateUrl: './home-section-list.html',
@@ -183,6 +187,29 @@ export class HomeSectionList {
   selectRow(section: HomeSection): void {
     this.selectedId.set(section.id);
     this.bridge.send({ type: 'select', id: String(section.id) });
+  }
+
+  /** The row's own limit, used by the inline title input's `maxlength`. */
+  titleMax(section: HomeSection): number {
+    return sectionTitleMax(section);
+  }
+
+  /**
+   * The inline title edit is committed on change, not on every keystroke: a
+   * fixed row may be cleared (the partial then shows its default), while a
+   * custom carousel keeps its last valid title. The input is rewritten from the
+   * stored value so a rejected clear cannot stay on screen.
+   */
+  onTitleChange(section: HomeSection, event: Event): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    const input = event.target as HTMLInputElement;
+    const next = setSectionTitle(this.sections(), section.id, input.value);
+
+    this.sections.set(next);
+    input.value = next.find((row) => row.id === section.id)?.title ?? '';
   }
 
   isCustom(section: HomeSection): boolean {
@@ -492,18 +519,21 @@ export class HomeSectionList {
       return;
     }
 
-    const maxLength = isCustomSection(target) ? 60 : 80;
-    const trimmed = title.trim().slice(0, maxLength);
+    const next = setSectionTitle(this.sections(), target.id, title);
+    const previous = target.title ?? '';
 
-    this.sections.set(
-      this.sections().map((row) =>
-        row.id === target.id ? { ...row, title: trimmed === '' ? null : trimmed } : row,
-      ),
-    );
+    // A custom carousel cannot be emptied; tell the frame to put its title back.
+    if (next === this.sections()) {
+      this.bridge.send({ type: 'title', id, title: previous });
+      return;
+    }
 
-    // Echo the clamped value: the frame should not keep a title the server
-    // would cut on save.
-    this.bridge.send({ type: 'title', id, title: trimmed });
+    this.sections.set(next);
+    this.bridge.send({
+      type: 'title',
+      id,
+      title: next.find((row) => row.id === target.id)?.title ?? '',
+    });
   }
 
   private notifyBlockedLink(): void {
