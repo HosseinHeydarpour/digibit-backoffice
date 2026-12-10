@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   OnChanges,
+  ViewChild,
   computed,
   inject,
   input,
@@ -21,12 +23,15 @@ import { PageHeader } from '@shared/components/page-header/page-header';
 import { LoadingDirective } from '@shared/directives/loading.directive';
 import type { SelectOption } from '@shared/models';
 import { ApiError as ApiErrorClass } from '@shared/models';
+import { resolveAssetUrl } from '@shared/pipes/asset-url.pipe';
 import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
 import { formatDigits } from '@shared/pipes/persian-digits.pipe';
 import { slugify } from '@shared/utils/slugify';
+import { PrimeTemplate } from 'primeng/api';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Editor } from 'primeng/editor';
+import type { EditorInitEvent } from 'primeng/editor';
 import { InputText } from 'primeng/inputtext';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Select } from 'primeng/select';
@@ -52,6 +57,30 @@ import type { BlogPostEditResult } from './blog-post.resolver';
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 
+/** Only the formats the API sanitizer keeps, so no toolbar button lies. */
+const EDITOR_FORMATS = [
+  'header',
+  'bold',
+  'italic',
+  'underline',
+  'strike',
+  'code',
+  'list',
+  'blockquote',
+  'code-block',
+  'link',
+  'image',
+];
+
+/** The small slice of Quill the form uses, typed without importing the library. */
+interface QuillEditor {
+  getModule(name: 'toolbar'): { addHandler(format: string, handler: () => void): void };
+  getSelection(focus?: boolean): { index: number; length: number } | null;
+  getLength(): number;
+  insertEmbed(index: number, type: string, value: string, source?: 'user' | 'api'): void;
+  setSelection(index: number, length?: number, source?: 'user' | 'api'): void;
+}
+
 /**
  * Create/edit article (BO-L10/L11).
  *
@@ -75,6 +104,7 @@ const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
     InputText,
     PageHeader,
     PersianDatePipe,
+    PrimeTemplate,
     ProgressSpinner,
     Select,
     Textarea,
@@ -125,6 +155,12 @@ export class BlogForm implements OnChanges {
 
   readonly categories = signal<BlogCategory[]>([]);
 
+  readonly categoryDialogOpen = signal(false);
+
+  readonly categorySaving = signal(false);
+
+  readonly categorySaveError = signal<string | null>(null);
+
   readonly coverMediaAssetId = signal<string | null>(null);
 
   readonly coverImageUrl = signal<string>('');
@@ -133,17 +169,38 @@ export class BlogForm implements OnChanges {
 
   readonly scheduleError = signal<string | null>(null);
 
+  @ViewChild('inlineImage') private inlineImage?: ElementRef<HTMLInputElement>;
+
+  private quill: QuillEditor | null = null;
+
   private saved = false;
 
   private slugEdited = false;
 
   private syncingSlug = false;
 
+  private categorySlugEdited = false;
+
+  private syncingCategorySlug = false;
+
+  protected readonly editorFormats = EDITOR_FORMATS;
+
   protected readonly titleMin = BLOG_TITLE_MIN;
   protected readonly titleMax = BLOG_TITLE_MAX;
   protected readonly summaryMax = BLOG_SUMMARY_MAX;
   protected readonly seoTitleMax = BLOG_SEO_TITLE_MAX;
   protected readonly seoDescriptionMax = BLOG_SEO_DESCRIPTION_MAX;
+
+  readonly categoryForm = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(2), Validators.maxLength(80)],
+    }),
+    slug: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)],
+    }),
+  });
 
   readonly form = new FormGroup({
     title: new FormControl('', {
@@ -182,6 +239,8 @@ export class BlogForm implements OnChanges {
   });
 
   readonly canPublish = computed(() => this.permissions().includes('blog.publish'));
+
+  readonly canManage = computed(() => this.permissions().includes('blog.manage'));
 
   readonly categoryOptions = computed<SelectOption<string>[]>(() => [
     { label: 'انتخاب دسته…', value: '' },
@@ -223,6 +282,26 @@ export class BlogForm implements OnChanges {
         this.slugEdited = true;
       }
     });
+
+    this.categoryForm.controls.name.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((name) => {
+        if (this.categorySlugEdited) {
+          return;
+        }
+
+        this.syncingCategorySlug = true;
+        this.categoryForm.controls.slug.setValue(slugify(name));
+        this.syncingCategorySlug = false;
+      });
+
+    this.categoryForm.controls.slug.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (!this.syncingCategorySlug) {
+          this.categorySlugEdited = true;
+        }
+      });
 
     this.mediaSearch.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
@@ -275,6 +354,160 @@ export class BlogForm implements OnChanges {
     }
 
     return null;
+  }
+
+  categoryFieldError(name: string): string | null {
+    const control = this.categoryForm.get(name);
+
+    if (!control?.touched) {
+      return null;
+    }
+
+    const server = control.errors?.['server'];
+
+    if (typeof server === 'string') {
+      return server;
+    }
+
+    if (control.errors?.['required']) {
+      return 'این فیلد الزامی است.';
+    }
+
+    if (control.errors?.['pattern']) {
+      return 'فقط حروف انگلیسی کوچک، عدد و خط تیره.';
+    }
+
+    if (control.errors?.['minlength']) {
+      return 'حداقل ۲ کاراکتر.';
+    }
+
+    if (control.errors?.['maxlength']) {
+      return 'حداکثر ۸۰ کاراکتر.';
+    }
+
+    return null;
+  }
+
+  openCategoryDialog(): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    this.categorySaveError.set(null);
+    this.syncingCategorySlug = true;
+    this.categoryForm.reset({ name: '', slug: '' });
+    this.syncingCategorySlug = false;
+    this.categorySlugEdited = false;
+    this.categoryForm.markAsPristine();
+    this.categoryDialogOpen.set(true);
+  }
+
+  closeCategoryDialog(): void {
+    this.categoryDialogOpen.set(false);
+  }
+
+  /** Creates the category inline, then selects it on the article. */
+  saveCategory(): void {
+    if (this.categorySaving() || !this.canManage()) {
+      return;
+    }
+
+    this.categoryForm.markAllAsTouched();
+    this.categorySaveError.set(null);
+
+    if (this.categoryForm.invalid) {
+      this.categorySaveError.set('نام و اسلاگ دسته را کامل کنید.');
+      return;
+    }
+
+    const value = this.categoryForm.getRawValue();
+    const input = {
+      name: value.name.trim(),
+      slug: value.slug.trim(),
+      displayOrder: Math.max(0, ...this.categories().map((item) => item.displayOrder)) + 1,
+      isActive: true,
+    };
+
+    this.categorySaving.set(true);
+    this.blog.createCategory(input).subscribe({
+      next: (created) => {
+        this.categorySaving.set(false);
+        this.categories.update((list) => [...list, created]);
+        this.form.controls.categoryId.setValue(created.id);
+        this.categoryDialogOpen.set(false);
+        this.toast.success('دسته ساخته شد.');
+      },
+      error: (error: unknown) => {
+        this.categorySaving.set(false);
+
+        if (error instanceof ApiErrorClass && error.fields) {
+          for (const [field, messages] of Object.entries(error.fields)) {
+            const control = this.categoryForm.get(field);
+
+            if (control && messages.length > 0) {
+              control.setErrors({ server: messages[0] });
+              control.markAsTouched();
+            }
+          }
+        }
+
+        this.categorySaveError.set(
+          error instanceof ApiErrorClass ? error.message : 'ساخت دسته ناموفق بود.',
+        );
+      },
+    });
+  }
+
+  /** Takes over Quill's image button so the file goes to the media library. */
+  onEditorInit(event: EditorInitEvent): void {
+    const editor = event.editor as QuillEditor | null;
+
+    if (!editor) {
+      return;
+    }
+
+    this.quill = editor;
+    editor.getModule('toolbar').addHandler('image', () => this.inlineImage?.nativeElement.click());
+  }
+
+  uploadInlineImage(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    if (!IMAGE_TYPES.includes(file.type)) {
+      this.toast.error('فقط تصویر PNG، JPG یا WebP مجاز است.');
+      input.value = '';
+      return;
+    }
+
+    if (file.size > IMAGE_MAX_BYTES) {
+      this.toast.error('حجم تصویر نباید بیشتر از ۲ مگابایت باشد.');
+      input.value = '';
+      return;
+    }
+
+    this.blog.uploadMedia(file).subscribe({
+      next: (asset) => {
+        const quill = this.quill;
+
+        if (quill) {
+          const range = quill.getSelection(true);
+          const index = range?.index ?? quill.getLength();
+          quill.insertEmbed(index, 'image', resolveAssetUrl(asset.url), 'user');
+          quill.setSelection(index + 1, 0, 'user');
+        }
+
+        input.value = '';
+      },
+      error: () => {
+        this.toast.error('بارگذاری تصویر ناموفق بود.');
+        input.value = '';
+      },
+    });
   }
 
   saveDraft(): void {

@@ -52,6 +52,26 @@ work actually happens.
   `coverMediaAssetId` را پر می‌کنند؛ فایل تازه همان لحظه در کتابخانه ذخیره می‌شود.
 - **The cover comes from the media library.** Picking an existing asset or uploading
   a new one both fill `coverMediaAssetId`; the upload lands in the library at once.
+- **ادیتور همان Quill است، نه TinyMCE.** نوار ابزار فقط قالب‌هایی را نشان می‌دهد که
+  سنیتایزر سرور نگه می‌دارد: عنوان ۲ تا ۴، درشت، ایتالیک، زیرخط، خط‌خورده، کد
+  درون‌خطی، فهرست، نقل قول، بلوک کد، پیوند و تصویر. هر دکمه‌ای که خروجی‌اش در ذخیره
+  حذف شود، در نوار ابزار نمی‌آید؛ برای همین رنگ، تراز و فونت دیده نمی‌شوند.
+- **تصویر درون متن آپلود می‌شود، نه base64.** دکمهٔ تصویر فایل را به `POST /media`
+  می‌فرستد و آدرس برگشتی را در HTML می‌گذارد؛ سنیتایزر `data:` را قبول نمی‌کند و
+  تصویر base64 بعد از ذخیره ناپدید می‌شد.
+- **The editor is Quill, not TinyMCE.** The toolbar lists only the formats the API
+  sanitizer keeps: headings 2-4, bold, italic, underline, strike, inline code, lists,
+  blockquote, code block, link and image. A button whose output is stripped on save is
+  not offered, which is why colour, alignment and font are absent.
+- **Inline images upload, they are not base64.** The image button sends the file to
+  `POST /media` and writes the returned URL into the HTML; the sanitizer rejects `data:`
+  URIs, so a base64 image disappeared on save.
+- **دسته از همان فرم ساخته می‌شود.** دکمهٔ «دستهٔ جدید» زیر سلکت فقط با
+  `blog.manage` دیده می‌شود. پس از ساخت، دسته در همان لیست انتخاب می‌شود و فرم
+  کثیف می‌ماند تا ذخیرهٔ مقاله آن را بفرستد.
+- **A category can be created inline.** The button under the select needs
+  `blog.manage`; the new category is appended to the list and selected on the article,
+  and the form stays dirty until the article is saved.
 - **ترک فرم می‌پرسد.** `unsavedChangesGuard` هر خروج درون‌برنامه‌ای را می‌گیرد و
   `beforeunload` رفرش/بستن تب را؛ بعد از ذخیرهٔ موفق هیچ‌کدام مزاحم نمی‌شوند.
 - **Leaving asks first.** The route guard covers in-app exits and `beforeunload`
@@ -79,6 +99,8 @@ work actually happens.
 <Canvas of={BlogStories.ListEmpty} />
 
 <Canvas of={BlogStories.FormCreate} />
+
+<Canvas of={BlogStories.FormCategoryDialog} />
 
 <Canvas of={BlogStories.FormEdit} />
 

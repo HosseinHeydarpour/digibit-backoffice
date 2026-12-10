@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '@env/environment';
 
+import type { BlogCategory } from '../models/blog.model';
+
 import { BlogService } from './blog.service';
 
 const RAW_POST = {
@@ -64,6 +66,27 @@ describe('BlogService (BO-L09..L13)', () => {
     request.flush({ items: [RAW_POST], total: 1, page: 2, pageSize: 10 });
 
     expect(total).toBe(1);
+  });
+
+  it('fills the category fields the POST answer does not echo', () => {
+    let created: BlogCategory | null = null;
+
+    service
+      .createCategory({ name: 'اخبار', slug: 'akhbar', displayOrder: 3, isActive: true })
+      .subscribe((category) => (created = category));
+
+    const request = httpMock.expectOne(`${environment.API_BASE_URL}/admin/blog/categories`);
+    expect(request.request.method).toBe('POST');
+    request.flush({ id: 'c2', name: 'اخبار', slug: 'akhbar' });
+
+    expect(created).toEqual({
+      id: 'c2',
+      name: 'اخبار',
+      slug: 'akhbar',
+      displayOrder: 3,
+      isActive: true,
+      postCount: 0,
+    });
   });
 
   it('maps a detail row and keeps the row version for optimistic concurrency', () => {

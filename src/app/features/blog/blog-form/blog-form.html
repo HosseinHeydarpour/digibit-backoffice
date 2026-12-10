@@ -88,20 +88,25 @@
                 inputId="blog-content"
                 formControlName="contentHtml"
                 [style]="{ height: '22rem' }"
+                [formats]="editorFormats"
                 placeholder="متن مقاله را اینجا بنویسید…"
+                (onInit)="onEditorInit($event)"
               >
                 <ng-template pTemplate="header">
                   <span class="ql-formats">
-                    <select class="ql-header">
-                      <option value="2"></option>
-                      <option value="3"></option>
-                      <option selected></option>
+                    <select class="ql-header" aria-label="سطح عنوان">
+                      <option selected>متن عادی</option>
+                      <option value="2">عنوان ۲</option>
+                      <option value="3">عنوان ۳</option>
+                      <option value="4">عنوان ۴</option>
                     </select>
                   </span>
                   <span class="ql-formats">
                     <button class="ql-bold" type="button" aria-label="درشت"></button>
                     <button class="ql-italic" type="button" aria-label="ایتالیک"></button>
                     <button class="ql-underline" type="button" aria-label="زیرخط"></button>
+                    <button class="ql-strike" type="button" aria-label="خط‌خورده"></button>
+                    <button class="ql-code" type="button" aria-label="کد درون‌خطی"></button>
                   </span>
                   <span class="ql-formats">
                     <button
@@ -116,14 +121,27 @@
                       type="button"
                       aria-label="فهرست نقطه‌ای"
                     ></button>
+                  </span>
+                  <span class="ql-formats">
                     <button class="ql-blockquote" type="button" aria-label="نقل قول"></button>
+                    <button class="ql-code-block" type="button" aria-label="بلوک کد"></button>
                   </span>
                   <span class="ql-formats">
                     <button class="ql-link" type="button" aria-label="پیوند"></button>
                     <button class="ql-image" type="button" aria-label="تصویر"></button>
                   </span>
+                  <span class="ql-formats">
+                    <button class="ql-clean" type="button" aria-label="حذف قالب‌بندی"></button>
+                  </span>
                 </ng-template>
               </p-editor>
+              <input
+                #inlineImage
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                class="sr-only"
+                (change)="uploadInlineImage($event)"
+              />
             </app-form-field>
           </div>
         </div>
@@ -184,9 +202,20 @@
             <p class="mt-1 text-xs text-red-600">{{ fieldError('categoryId') }}</p>
           }
           @if (categories().length === 0) {
-            <p class="mt-2 text-xs text-amber-600">
-              هنوز دسته‌ای ساخته نشده؛ از «دسته‌بندی‌ها» یکی بسازید.
-            </p>
+            <p class="mt-2 text-xs text-amber-600">هنوز دسته‌ای ساخته نشده؛ یک دسته بسازید.</p>
+          }
+          @if (canManage()) {
+            <button
+              type="button"
+              pButton
+              severity="secondary"
+              [text]="true"
+              (click)="openCategoryDialog()"
+              class="mt-2 min-h-10 w-full"
+            >
+              <i class="pi pi-plus text-xs" aria-hidden="true"></i>
+              دستهٔ جدید
+            </button>
           }
         </div>
 
@@ -482,4 +511,66 @@
       <button type="button" pButton (click)="confirmSchedule()">ثبت زمان انتشار</button>
     </div>
   </div>
+</p-dialog>
+
+<p-dialog
+  header="دستهٔ جدید وبلاگ"
+  [visible]="categoryDialogOpen()"
+  (visibleChange)="categoryDialogOpen.set($event)"
+  [modal]="true"
+  [style]="{ width: '28rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()" class="space-y-4">
+    <app-form-field
+      controlName="name"
+      label="نام دسته"
+      inputId="inline-category-name"
+      [error]="categoryFieldError('name')"
+    >
+      <input pInputText id="inline-category-name" formControlName="name" class="w-full" />
+    </app-form-field>
+
+    <app-form-field
+      controlName="slug"
+      label="اسلاگ (آدرس)"
+      inputId="inline-category-slug"
+      hint="فقط حروف انگلیسی کوچک، عدد و خط تیره؛ خودکار از نام ساخته می‌شود"
+      [error]="categoryFieldError('slug')"
+    >
+      <input pInputText id="inline-category-slug" formControlName="slug" class="w-full" dir="ltr" />
+    </app-form-field>
+
+    @if (categorySaveError(); as message) {
+      <p
+        role="alert"
+        class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-900/20 dark:text-red-300"
+      >
+        {{ message }}
+      </p>
+    }
+
+    <div
+      class="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end dark:border-gray-700"
+    >
+      <button
+        type="button"
+        pButton
+        severity="secondary"
+        [text]="true"
+        (click)="closeCategoryDialog()"
+      >
+        انصراف
+      </button>
+      <button
+        type="submit"
+        pButton
+        pLoading
+        [loading]="categorySaving()"
+        [disabled]="categorySaving()"
+      >
+        ساخت دسته
+      </button>
+    </div>
+  </form>
 </p-dialog>

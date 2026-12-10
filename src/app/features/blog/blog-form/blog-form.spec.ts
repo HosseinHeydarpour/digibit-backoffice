@@ -11,6 +11,9 @@ import { BlogService } from '../services/blog.service';
 
 import { BlogForm } from './blog-form';
 
+// The first mount pays Quill's dynamic import in jsdom.
+vi.setConfig({ testTimeout: 15_000 });
+
 const CATEGORY: BlogCategory = {
   id: 'c1',
   name: 'راهنما',
@@ -62,8 +65,22 @@ class BlogServiceStub {
 
   updated: unknown[] = [];
 
+  createdCategories: unknown[] = [];
+
   categories(): Observable<BlogCategory[]> {
     return of([CATEGORY]);
+  }
+
+  createCategory(input: unknown): Observable<BlogCategory> {
+    this.createdCategories.push(input);
+    return of({
+      id: 'c2',
+      name: 'اخبار',
+      slug: 'akhbar',
+      displayOrder: 2,
+      isActive: true,
+      postCount: 0,
+    });
   }
 
   media(): Observable<Page<BlogMediaAsset>> {
@@ -207,5 +224,50 @@ describe('BlogForm (BO-L10/L11)', () => {
     expect(service.created).toEqual([]);
     expect(component.saveError()).toContain('اصلاح');
     expect(component.form.controls.title.value).toBe('کم');
+  });
+
+  it('creates a category inline and selects it on the article', async () => {
+    await mount();
+    component.openCategoryDialog();
+    component.categoryForm.controls.name.setValue('اخبار');
+
+    expect(component.categoryForm.controls.slug.value).toBe('akhbar');
+
+    component.saveCategory();
+    await fixture.whenStable();
+
+    expect(service.createdCategories).toHaveLength(1);
+    expect(component.form.controls.categoryId.value).toBe('c2');
+    expect(component.categories().some((category) => category.id === 'c2')).toBe(true);
+    expect(component.categoryDialogOpen()).toBe(false);
+  });
+
+  it('uploads an inline image and inserts its server URL', async () => {
+    await mount();
+
+    const insertEmbed = vi.fn();
+    const setSelection = vi.fn();
+    component.onEditorInit({
+      editor: {
+        getModule: () => ({ addHandler: vi.fn() }),
+        getSelection: () => ({ index: 2, length: 0 }),
+        getLength: () => 10,
+        insertEmbed,
+        setSelection,
+      },
+    });
+
+    const file = new File(['x'], 'x.png', { type: 'image/png' });
+    const input = { files: [file], value: 'x.png' } as unknown as HTMLInputElement;
+    component.uploadInlineImage({ target: input } as unknown as Event);
+    await fixture.whenStable();
+
+    expect(insertEmbed).toHaveBeenCalledWith(
+      2,
+      'image',
+      expect.stringContaining('/media/cover.jpg'),
+      'user',
+    );
+    expect(setSelection).toHaveBeenCalledWith(3, 0, 'user');
   });
 });

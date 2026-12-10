@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { AfterViewInit, Component, ViewChild, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { BlogPending } from '@core/services/blog-pending';
@@ -207,6 +207,19 @@ class BlogFormEditHost {
   readonly edit: BlogPostEditResult = { post: DETAIL };
 }
 
+@Component({
+  selector: 'story-blog-category-dialog',
+  imports: [BlogForm],
+  template: '<app-blog-form />',
+})
+class BlogCategoryDialogHost implements AfterViewInit {
+  @ViewChild(BlogForm) private form?: BlogForm;
+
+  ngAfterViewInit(): void {
+    this.form?.openCategoryDialog();
+  }
+}
+
 const meta: Meta<BlogList> = {
   title: 'Features/Blog',
   component: BlogList,
@@ -276,6 +289,17 @@ export const FormCreate: Story = {
     template: '<app-blog-form />',
     moduleMetadata: {
       imports: [BlogForm],
+      providers: [{ provide: BlogService, useValue: new BlogServiceStub() }],
+    },
+  }),
+};
+
+/** The inline category dialog, opened over the article form. */
+export const FormCategoryDialog: Story = {
+  render: () => ({
+    template: '<story-blog-category-dialog />',
+    moduleMetadata: {
+      imports: [BlogCategoryDialogHost],
       providers: [{ provide: BlogService, useValue: new BlogServiceStub() }],
     },
   }),

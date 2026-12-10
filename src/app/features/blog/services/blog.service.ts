@@ -158,7 +158,15 @@ export class BlogService {
     displayOrder: number;
     isActive: boolean;
   }): Observable<BlogCategory> {
-    return this.api.post<BlogCategory>(CATEGORIES_PATH, input);
+    // POST answers only id/name/slug; the other three are what we just sent.
+    return this.api.post<Pick<BlogCategory, 'id' | 'name' | 'slug'>>(CATEGORIES_PATH, input).pipe(
+      map((created) => ({
+        ...created,
+        displayOrder: input.displayOrder,
+        isActive: input.isActive,
+        postCount: 0,
+      })),
+    );
   }
 
   updateCategory(
