@@ -1,15 +1,14 @@
 import {
-  duplicateSection,
   hiddenSectionCount,
   isCustomSection,
   isLayoutDirty,
+  isSectionValid,
   isTempId,
   layoutSignature,
   moveSection,
   newSectionId,
   removeSection,
   sectionTitleMax,
-  setFixedCollection,
   setSectionTitle,
   setSectionVisibility,
   toSavePayload,
@@ -91,34 +90,19 @@ describe('home-layout (BO-L25)', () => {
   it('sets a fixed title, clears it to null, and clamps it to 80', () => {
     const next = setSectionTitle(rows, '2', '  تیتر تازه  ');
 
-    expect(next[1].title).toBe('تیتر تازه');
-    expect(rows[1].title).toBeNull();
-
+    expect(next[1].title).toBe('  تیتر تازه  ');
     expect(setSectionTitle(rows, '2', '   ')[1].title).toBeNull();
     expect(setSectionTitle(rows, '2', 'ع'.repeat(100))[1].title).toHaveLength(80);
     expect(sectionTitleMax(rows[0])).toBe(80);
   });
 
-  it('refuses to empty a custom title and clamps it to 60', () => {
+  it('allows an empty custom title as an invalid draft and clamps it to 60', () => {
     const list = [...rows, CUSTOM];
+    const empty = setSectionTitle(list, CUSTOM.id, '   ');
 
-    expect(setSectionTitle(list, CUSTOM.id, '   ')).toBe(list);
+    expect(empty.at(-1)?.title).toBeNull();
+    expect(isSectionValid(empty.at(-1)!)).toBe(false);
     expect(setSectionTitle(list, CUSTOM.id, 'ع'.repeat(100)).at(-1)?.title).toHaveLength(60);
-  });
-
-  it('points a fixed product section at a collection, and only those four', () => {
-    const newest = section({ id: 'n1', type: 'newest' });
-    const slider = section({ id: 's1', type: 'slider' });
-    const list = [slider, newest, CUSTOM];
-
-    const next = setFixedCollection(list, 'n1', 'col1');
-    expect(next[1].config).toEqual({ collectionId: 'col1' });
-
-    expect(setFixedCollection(list, 's1', 'col1')).toBe(list);
-    expect(setFixedCollection(list, CUSTOM.id, 'col1')).toBe(list);
-
-    const cleared = setFixedCollection(next, 'n1', null);
-    expect(cleared[1].config).toBeNull();
   });
 
   it('sends a fixed collection in config and keeps other fixed configs null', () => {
@@ -137,30 +121,7 @@ describe('home-layout (BO-L25)', () => {
     expect(isTempId(CUSTOM.id)).toBe(false);
   });
 
-  it('copies a carousel with a fresh id, a copy title and its own config', () => {
-    const copy = duplicateSection(CUSTOM, 5);
-
-    expect(copy.id).not.toBe(CUSTOM.id);
-    expect(copy.title).toBe('پیشنهادهای ویژه (کپی)');
-    expect(copy.order).toBe(5);
-    expect(copy.isVisible).toBe(CUSTOM.isVisible);
-    expect(copy.config).toEqual(CUSTOM.config);
-    expect(copy.config).not.toBe(CUSTOM.config);
-  });
-
-  it('keeps a duplicated title inside the 60-character limit', () => {
-    const long = {
-      ...CUSTOM,
-      title: 'ع'.repeat(80),
-    };
-
-    const copy = duplicateSection(long, 2);
-
-    expect(copy.title!.length).toBeLessThanOrEqual(60);
-    expect(copy.title!.endsWith('(کپی)')).toBe(true);
-  });
-
-  it('treats a reorder and a visibility change as dirty, and a copy as clean', () => {
+  it('treats a reorder and a visibility change as dirty', () => {
     expect(isLayoutDirty(rows, [...rows])).toBe(false);
     expect(isLayoutDirty(rows, moveSection(rows, 0, 1))).toBe(true);
     expect(isLayoutDirty(rows, setSectionVisibility(rows, '1', false))).toBe(true);

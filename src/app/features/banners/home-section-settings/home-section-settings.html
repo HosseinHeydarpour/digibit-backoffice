@@ -1,0 +1,298 @@
+<div class="flex h-full min-h-0 flex-col">
+  <div class="flex shrink-0 items-center gap-2 border-b border-gray-200 p-3 dark:border-gray-700">
+    <button
+      pButton
+      type="button"
+      [text]="true"
+      (click)="back.emit()"
+      aria-label="بازگشت به فهرست سکشن‌ها"
+      class="max-sm:min-h-11 max-sm:min-w-11"
+      data-settings-back
+    >
+      <i class="pi pi-arrow-right" aria-hidden="true"></i>
+    </button>
+
+    <span
+      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+      aria-hidden="true"
+    >
+      <i [class]="icon()"></i>
+    </span>
+
+    <div class="min-w-0 flex-1">
+      <h2 class="truncate text-sm font-bold text-gray-900 dark:text-white">{{ label() }}</h2>
+      <p class="text-[11px] text-gray-500 dark:text-gray-400">
+        {{ custom() ? 'سکشن سفارشی' : 'سکشن ثابت' }}
+      </p>
+    </div>
+  </div>
+
+  <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+    <div>
+      <label
+        for="section-settings-title"
+        class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+      >
+        تیتر سکشن
+      </label>
+      <input
+        pInputText
+        id="section-settings-title"
+        type="text"
+        class="w-full"
+        [value]="current().title ?? ''"
+        (input)="onTitle($any($event.target).value)"
+        (blur)="titleTouched.set(true)"
+        [attr.maxlength]="titleMax()"
+        [placeholder]="label()"
+        [disabled]="!editable()"
+        [attr.aria-invalid]="titleError() !== null"
+        aria-describedby="section-settings-title-hint"
+        data-settings-title
+      />
+      <p id="section-settings-title-hint" class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+        @if (custom()) {
+          عنوان الزامی است؛ حداکثر {{ titleMax() }} کاراکتر.
+        } @else {
+          خالی یعنی تیتر پیش‌فرض همین سکشن.
+        }
+      </p>
+      @if (titleError(); as message) {
+        <p class="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">{{ message }}</p>
+      }
+    </div>
+
+    <div class="flex items-center justify-between gap-3">
+      <label
+        for="section-settings-visible"
+        class="text-xs font-medium text-gray-700 dark:text-gray-300"
+      >
+        نمایش در سایت
+      </label>
+      <p-toggleswitch
+        inputId="section-settings-visible"
+        [ngModel]="current().isVisible"
+        (onChange)="onVisible($event.checked)"
+        [disabled]="!editable()"
+        data-settings-visible
+      />
+    </div>
+
+    @if (slider()) {
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        class="w-full max-sm:min-h-11"
+        (click)="manageSlides.emit()"
+        data-manage-slides
+      >
+        <i class="pi pi-images text-xs" aria-hidden="true"></i>
+        مدیریت اسلایدها
+      </button>
+    }
+
+    @if (productFixed()) {
+      <div>
+        <label
+          for="section-settings-collection"
+          class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+        >
+          کالکشن
+        </label>
+        <p-select
+          inputId="section-settings-collection"
+          [ngModel]="config().collectionId ?? null"
+          (onChange)="onCollection($event.value)"
+          [options]="collectionOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          filterBy="label"
+          [loading]="lookupsLoading()"
+          [disabled]="!editable() || lookupsFailed()"
+          placeholder="پیش‌فرض"
+          appendTo="body"
+          class="w-full"
+          styleClass="w-full"
+          data-settings-collection
+        />
+        <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+          «بدون کالکشن» یعنی همان منبع همیشگی این سکشن.
+        </p>
+      </div>
+    }
+
+    @if (custom()) {
+      <div>
+        <label
+          for="section-settings-source"
+          class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+        >
+          منبع محصولات
+        </label>
+        <p-select
+          inputId="section-settings-source"
+          [ngModel]="config().source ?? 'newest'"
+          (onChange)="onSource($event.value)"
+          [options]="sourceOptions"
+          optionLabel="label"
+          optionValue="value"
+          [disabled]="!editable()"
+          appendTo="body"
+          class="w-full"
+          styleClass="w-full"
+          data-settings-source
+        />
+        @if (sourceError(); as message) {
+          <p class="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">{{ message }}</p>
+        }
+      </div>
+
+      @if (config().collectionId) {
+        <p
+          class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800 dark:border-sky-900/50 dark:bg-sky-900/20 dark:text-sky-300"
+        >
+          محصولات از کالکشن انتخاب‌شده می‌آیند؛ منبع، دسته و برند اثری ندارند.
+        </p>
+      } @else {
+        @if ((config().source ?? 'newest') === 'category') {
+          <div>
+            <label
+              for="section-settings-category"
+              class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+            >
+              دسته
+            </label>
+            <p-select
+              inputId="section-settings-category"
+              [ngModel]="config().categoryId ?? null"
+              (onChange)="onCategory($event.value)"
+              [options]="categories()"
+              optionLabel="label"
+              optionValue="value"
+              [filter]="true"
+              filterBy="label"
+              [loading]="lookupsLoading()"
+              [disabled]="!editable() || lookupsLoading() || lookupsFailed()"
+              appendTo="body"
+              class="w-full"
+              styleClass="w-full"
+              data-settings-category
+            />
+            @if (categoryError(); as message) {
+              <p class="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">{{ message }}</p>
+            }
+          </div>
+        }
+
+        @if ((config().source ?? 'newest') === 'brand') {
+          <div>
+            <label
+              for="section-settings-brand"
+              class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+            >
+              برند
+            </label>
+            <p-select
+              inputId="section-settings-brand"
+              [ngModel]="config().brandId ?? null"
+              (onChange)="onBrand($event.value)"
+              [options]="brands()"
+              optionLabel="label"
+              optionValue="value"
+              [filter]="true"
+              filterBy="label"
+              [loading]="lookupsLoading()"
+              [disabled]="!editable() || lookupsLoading() || lookupsFailed()"
+              appendTo="body"
+              class="w-full"
+              styleClass="w-full"
+              data-settings-brand
+            />
+            @if (brandError(); as message) {
+              <p class="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">{{ message }}</p>
+            }
+          </div>
+        }
+      }
+
+      <div>
+        <label
+          for="section-settings-count"
+          class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+        >
+          تعداد محصولات
+        </label>
+        <p-inputnumber
+          inputId="section-settings-count"
+          [ngModel]="config().count ?? 8"
+          (ngModelChange)="onCount($event)"
+          [min]="4"
+          [max]="12"
+          [showButtons]="true"
+          [useGrouping]="false"
+          [disabled]="!editable()"
+          class="w-full"
+          styleClass="w-full"
+          data-settings-count
+        />
+        @if (countError(); as message) {
+          <p class="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">{{ message }}</p>
+        }
+      </div>
+
+      <div>
+        <label
+          for="section-settings-custom-collection"
+          class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+        >
+          کالکشن (اختیاری)
+        </label>
+        <p-select
+          inputId="section-settings-custom-collection"
+          [ngModel]="config().collectionId ?? null"
+          (onChange)="onCollection($event.value)"
+          [options]="collectionOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          filterBy="label"
+          [loading]="lookupsLoading()"
+          [disabled]="!editable() || lookupsFailed()"
+          placeholder="بدون کالکشن"
+          appendTo="body"
+          class="w-full"
+          styleClass="w-full"
+        />
+      </div>
+    }
+
+    @if (lookupsFailed()) {
+      <p class="text-xs text-red-600 dark:text-red-400">
+        لیست دسته‌ها، برندها یا کالکشن‌ها دریافت نشد.
+        <button type="button" class="font-bold underline" (click)="loadLookups()">
+          تلاش دوباره
+        </button>
+      </p>
+    }
+
+    @if (editable() && custom()) {
+      <div class="border-t border-gray-200 pt-4 dark:border-gray-700">
+        <button
+          pButton
+          type="button"
+          severity="danger"
+          [outlined]="true"
+          class="w-full max-sm:min-h-11"
+          (click)="remove()"
+          data-settings-delete
+        >
+          <i class="pi pi-trash text-xs" aria-hidden="true"></i>
+          حذف کاروسل
+        </button>
+      </div>
+    }
+  </div>
+</div>

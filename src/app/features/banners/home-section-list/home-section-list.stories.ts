@@ -1,12 +1,12 @@
-import { AfterViewInit, Component, signal, viewChild } from '@angular/core';
-import { PERMISSIONS } from '@core/auth/permissions.token';
+import { AfterViewInit, Component, viewChild } from '@angular/core';
 import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
 import type { Meta, StoryObj } from '@storybook/angular';
-import { applicationConfig } from '@storybook/angular';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 
-import type { HomeLayout, HomeSection } from '../models/home-section.model';
+import { HomeLayoutStore } from '../home-layout.store';
+import type { HomeSection } from '../models/home-section.model';
+import { PreviewRefreshService } from '../preview-refresh';
 import { HomeLayoutService } from '../services/home-layout.service';
 import { SectionLookupService } from '../services/section-lookup.service';
 
@@ -30,115 +30,101 @@ const SECTIONS: readonly HomeSection[] = [
     title: 'پیشنهادهای ویژه',
     isVisible: true,
     order: 12,
-    config: { source: 'category', categoryId: 'category-1', count: 8 },
+    config: { source: 'category', categoryId: 'cat-1', count: 8 },
   },
 ];
 
-const LAYOUT: HomeLayout = { sections: SECTIONS };
-
-const TITLED: readonly HomeSection[] = SECTIONS.map((row) =>
-  row.type === 'slider'
-    ? { ...row, title: 'فروش بهاره' }
-    : row.type === 'blog'
-      ? { ...row, title: 'تازه‌های وبلاگ' }
-      : row,
-);
-
-class StaticLayoutService implements Pick<HomeLayoutService, 'get' | 'save' | 'reset'> {
-  get(): Observable<HomeLayout> {
-    return of(LAYOUT);
+class StaticLayoutService {
+  get(): Observable<{ sections: readonly HomeSection[] }> {
+    return of({ sections: SECTIONS });
   }
 
-  save(): Observable<HomeLayout> {
-    return of(LAYOUT);
+  save(): Observable<{ sections: readonly HomeSection[] }> {
+    return of({ sections: SECTIONS });
   }
 
-  reset(): Observable<HomeLayout> {
-    return of(LAYOUT);
+  reset(): Observable<{ sections: readonly HomeSection[] }> {
+    return of({ sections: SECTIONS });
   }
 }
 
-class FlakyLayoutService implements Pick<HomeLayoutService, 'get' | 'save' | 'reset'> {
-  private failed = false;
+class EmptyLayoutService extends StaticLayoutService {
+  override get(): Observable<{ sections: readonly HomeSection[] }> {
+    return of({ sections: [] });
+  }
+}
 
-  get(): Observable<HomeLayout> {
-    if (this.failed) {
-      return of(LAYOUT);
-    }
-
-    this.failed = true;
-
+class FailingLayoutService extends StaticLayoutService {
+  override get(): Observable<never> {
     return throwError(() => new Error('offline'));
   }
+}
 
-  save(): Observable<HomeLayout> {
-    return of(LAYOUT);
-  }
-
-  reset(): Observable<HomeLayout> {
-    return of(LAYOUT);
+class LoadingLayoutService extends StaticLayoutService {
+  override get(): Observable<never> {
+    return NEVER;
   }
 }
 
-/** A host that flips one toggle after the first render, so the dirty bar shows. */
+/** A host that selects the slider, so the settings panel renders. */
 @Component({
-  selector: 'app-dirty-sections-host',
+  selector: 'app-selected-section-host',
   imports: [HomeSectionList],
   template: '<app-home-section-list />',
 })
-class DirtySectionsHost implements AfterViewInit {
+class SelectedSectionHost implements AfterViewInit {
   readonly list = viewChild(HomeSectionList);
 
   ngAfterViewInit(): void {
-    const first = this.list()?.sections()[0];
-
-    if (first !== undefined) {
-      this.list()?.setVisible(first, false);
-    }
+    this.list()?.store.select('1');
   }
 }
+
+/** A host that hides one row, so the dirty/eye state shows. */
+@Component({
+  selector: 'app-hidden-section-host',
+  imports: [HomeSectionList],
+  template: '<app-home-section-list />',
+})
+class HiddenSectionHost implements AfterViewInit {
+  readonly list = viewChild(HomeSectionList);
+
+  ngAfterViewInit(): void {
+    this.list()?.store.toggle('2');
+  }
+}
+
+const PROVIDERS = [
+  { provide: HomeLayoutStore, useClass: HomeLayoutStore },
+  { provide: ToastService, useValue: { success: () => undefined, info: () => undefined } },
+  { provide: ConfirmService, useValue: { confirm: async () => false } },
+  { provide: PreviewRefreshService, useValue: { refresh: () => undefined } },
+  {
+    provide: SectionLookupService,
+    useValue: {
+      categories: () => of([{ id: 'cat-1', name: 'لوازم برقی' }]),
+      brands: () => of([{ id: 'brand-1', name: 'سونی' }]),
+      activeCollections: () => of([]),
+    },
+  },
+];
 
 const meta: Meta<HomeSectionList> = {
   title: 'Features/Banners/Sections',
   component: HomeSectionList,
   tags: ['autodocs'],
-  decorators: [
-    applicationConfig({
-      providers: [
-        {
-          provide: ToastService,
-          useValue: {
-            success: () => undefined,
-            info: () => undefined,
-            warning: () => undefined,
-          },
-        },
-        { provide: ConfirmService, useValue: { confirm: async () => false } },
-        { provide: PERMISSIONS, useValue: signal(['content.view', 'content.manage']) },
-        {
-          provide: SectionLookupService,
-          useValue: {
-            categories: () => of([{ id: 'cat-1', name: 'لوازم برقی' }]),
-            brands: () => of([{ id: 'brand-1', name: 'سونی' }]),
-            activeCollections: () => of([]),
-          },
-        },
-      ],
-    }),
-  ],
   parameters: {
     docs: {
       description: {
         component: [
-          'The sections tab of «چیدمان سایت»: eleven fixed sections plus the custom',
-          'product carousels, in the order the storefront renders them.',
+          'The drafts column: eleven fixed sections plus the custom carousels, in the',
+          'order the storefront renders them.',
           '',
-          '**Changes are local until «ذخیره چیدمان».** A drag, a toggle or a delete only',
-          'changes the list; the save bar counts the unsaved state. A fixed section has no',
-          'delete button — hiding is its only off switch.',
+          '**A row selects a section; the eye toggles visibility; the grip reorders.**',
+          'Up/down buttons are the keyboard fallback and disable at the edges. Fixed',
+          'sections have no delete; their only off switch is the eye.',
           '',
-          '**Drag works on a desktop; the up/down menu is the phone and keyboard fallback.**',
-          'The row is a CDK drop item; the save sends the whole ordered array in one PUT.',
+          'Selecting a row swaps this column for its settings without touching the draft.',
         ].join('\n'),
       },
     },
@@ -153,29 +139,51 @@ export const Default: Story = {
   render: () => ({
     template: '<app-home-section-list />',
     moduleMetadata: {
-      providers: [{ provide: HomeLayoutService, useValue: new StaticLayoutService() }],
-    },
-  }),
-};
-
-/** Two fixed headings overridden; an empty title would fall back to the partial's. */
-export const Titled: Story = {
-  render: () => ({
-    template: '<app-home-section-list />',
-    moduleMetadata: {
       providers: [
-        { provide: HomeLayoutService, useValue: { get: () => of({ sections: TITLED }) } },
+        ...PROVIDERS,
+        { provide: HomeLayoutService, useValue: new StaticLayoutService() },
       ],
     },
   }),
 };
 
-/** The first paint: five skeleton rows, no layout jump. */
+/** Selecting a row opens its settings; the back button returns to the list. */
+export const Selected: Story = {
+  render: () => ({
+    template: '<app-selected-section-host />',
+    moduleMetadata: {
+      imports: [SelectedSectionHost],
+      providers: [
+        ...PROVIDERS,
+        { provide: HomeLayoutService, useValue: new StaticLayoutService() },
+      ],
+    },
+  }),
+};
+
+/** One eye flipped: the row dims and the store is dirty. */
+export const Dirty: Story = {
+  render: () => ({
+    template: '<app-hidden-section-host />',
+    moduleMetadata: {
+      imports: [HiddenSectionHost],
+      providers: [
+        ...PROVIDERS,
+        { provide: HomeLayoutService, useValue: new StaticLayoutService() },
+      ],
+    },
+  }),
+};
+
+/** The first paint: six skeleton rows. */
 export const Loading: Story = {
   render: () => ({
     template: '<app-home-section-list />',
     moduleMetadata: {
-      providers: [{ provide: HomeLayoutService, useValue: { get: () => NEVER } }],
+      providers: [
+        ...PROVIDERS,
+        { provide: HomeLayoutService, useValue: new LoadingLayoutService() },
+      ],
     },
   }),
 };
@@ -185,45 +193,20 @@ export const RequestFailed: Story = {
   render: () => ({
     template: '<app-home-section-list />',
     moduleMetadata: {
-      providers: [{ provide: HomeLayoutService, useValue: new FlakyLayoutService() }],
-    },
-  }),
-};
-
-/** The table is empty; the way out is the default layout. */
-export const Empty: Story = {
-  render: () => ({
-    template: '<app-home-section-list />',
-    moduleMetadata: {
-      providers: [{ provide: HomeLayoutService, useValue: { get: () => of({ sections: [] }) } }],
-    },
-  }),
-};
-
-/** Everything hidden: the home page would lose every section until a save. */
-export const Hidden: Story = {
-  render: () => ({
-    template: '<app-home-section-list />',
-    moduleMetadata: {
       providers: [
-        {
-          provide: HomeLayoutService,
-          useValue: {
-            get: () => of({ sections: SECTIONS.map((row) => ({ ...row, isVisible: false })) }),
-          },
-        },
+        ...PROVIDERS,
+        { provide: HomeLayoutService, useValue: new FailingLayoutService() },
       ],
     },
   }),
 };
 
-/** One toggle flipped: the save bar turns amber and the tab badge appears. */
-export const Dirty: Story = {
+/** No sections: the way out is the default layout. */
+export const Empty: Story = {
   render: () => ({
-    template: '<app-dirty-sections-host />',
+    template: '<app-home-section-list />',
     moduleMetadata: {
-      imports: [DirtySectionsHost],
-      providers: [{ provide: HomeLayoutService, useValue: new StaticLayoutService() }],
+      providers: [...PROVIDERS, { provide: HomeLayoutService, useValue: new EmptyLayoutService() }],
     },
   }),
 };

@@ -1,91 +1,212 @@
-<app-page-header title="چیدمان سایت" description="چیدمان صفحهٔ اصلی و بنرهای فروشگاه">
-  @if (activeTab() === 'banners' && grid()?.canManage()) {
-    <button page-header-actions pButton type="button" (click)="openCreate()" data-create-banner>
-      <i class="pi pi-plus text-xs" aria-hidden="true"></i>
-      افزودن بنر
-    </button>
-  }
-</app-page-header>
-
-<div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-  <div class="min-w-0">
-    <div
-      class="mb-4 flex overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
-      role="tablist"
-      aria-label="بخش‌های چیدمان سایت"
-    >
-      @for (tab of tabs; track tab.id) {
+<div [class]="shellClass()" data-editor-shell>
+  <header
+    class="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b border-gray-200 bg-white px-3 py-2 xl:flex-nowrap dark:border-gray-700 dark:bg-gray-900"
+    data-editor-topbar
+    [class.py-1]="fullscreen()"
+    [class.min-h-12]="fullscreen()"
+  >
+    <div class="order-1 flex min-w-0 items-center gap-1">
+      <div class="xl:hidden">
         <button
+          pButton
           type="button"
-          role="tab"
-          [id]="'tab-' + tab.id"
-          [attr.aria-selected]="activeTab() === tab.id"
-          [attr.aria-controls]="'panel-' + tab.id"
-          (click)="selectTab(tab.id)"
-          [class]="
-            activeTab() === tab.id
-              ? 'border-primary text-primary'
-              : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
-          "
-          class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-5 py-4 text-sm font-medium transition"
+          [text]="true"
+          (click)="sectionsOpen.set(true)"
+          aria-label="بازکردن ستون سکشن‌ها"
+          aria-controls="sections-drawer"
+          class="max-sm:min-h-11 max-sm:min-w-11"
+          data-open-sections
         >
-          <i [class]="tab.icon" aria-hidden="true"></i>
-          {{ tab.label }}
-          @if (tab.id === 'sections' && sectionsDirty()) {
-            <span
-              class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary"
-            >
-              ذخیره‌نشده
-            </span>
-          }
+          <i class="pi pi-th-large text-sm" aria-hidden="true"></i>
+          <span class="ms-1 hidden text-xs sm:inline">سکشن‌ها</span>
         </button>
+      </div>
+
+      <h1 class="truncate text-base font-bold text-gray-900 dark:text-white">چیدمان سایت</h1>
+      @if (store.dirty()) {
+        <span
+          class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+          data-dirty-badge
+        >
+          ذخیره‌نشده
+        </span>
       }
     </div>
 
-    <div
-      id="panel-sections"
-      role="tabpanel"
-      aria-labelledby="tab-sections"
-      [hidden]="activeTab() !== 'sections'"
-    >
-      <app-home-section-list />
-    </div>
+    <span class="hidden flex-1 xl:block"></span>
+
+    @if (canManage()) {
+      <div class="order-2 ms-auto flex shrink-0 items-center gap-1.5 xl:order-4 xl:ms-0">
+        <button
+          pButton
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          [loading]="store.resetting()"
+          [disabled]="store.saving() || store.resetting()"
+          (click)="resetLayout()"
+          class="max-sm:min-h-11"
+          data-reset-layout
+        >
+          بازگردانی
+        </button>
+
+        <!-- [loading] + [disabled], not pLoading: that directive writes the native
+             disabled from its own input and would re-enable a clean save button. -->
+        <button
+          pButton
+          type="button"
+          [loading]="store.saving()"
+          [disabled]="!store.canSave()"
+          (click)="save()"
+          class="max-sm:min-h-11"
+          data-save-layout
+        >
+          ذخیره
+        </button>
+      </div>
+    }
 
     <div
-      id="panel-banners"
-      role="tabpanel"
-      aria-labelledby="tab-banners"
-      [hidden]="activeTab() !== 'banners'"
+      class="order-3 flex w-full flex-nowrap items-center gap-1 overflow-x-auto xl:w-auto xl:flex-none xl:gap-1.5 xl:overflow-visible"
     >
-      <app-banner-grid />
-    </div>
+      <div class="w-36 shrink-0 max-sm:w-24">
+        <p-select
+          inputId="editor-preview-page"
+          [ngModel]="preview.page()"
+          (onChange)="setPage($event.value)"
+          [options]="pageOptions"
+          optionLabel="label"
+          optionValue="value"
+          ariaLabel="صفحهٔ پیش‌نمایش"
+          appendTo="body"
+          class="w-full"
+          styleClass="w-full"
+          data-preview-page
+        />
+      </div>
 
-    <button
-      type="button"
-      (click)="togglePreview()"
-      [attr.aria-expanded]="previewOpen()"
-      aria-controls="site-preview-panel"
-      class="mb-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary xl:hidden max-sm:min-h-11 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+      <div class="w-32 shrink-0 max-sm:w-20">
+        <p-select
+          inputId="editor-preview-device"
+          [ngModel]="preview.device()"
+          (onChange)="setDevice($event.value)"
+          [options]="deviceOptions"
+          optionLabel="label"
+          optionValue="value"
+          ariaLabel="دستگاه پیش‌نمایش"
+          appendTo="body"
+          class="w-full"
+          styleClass="w-full"
+          data-preview-device
+        />
+      </div>
+
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [text]="true"
+        (click)="reloadPreview()"
+        aria-label="تازه‌سازی پیش‌نمایش"
+        pTooltip="تازه‌سازی پیش‌نمایش"
+        tooltipPosition="bottom"
+        class="max-sm:min-h-11 max-sm:min-w-11"
+        data-preview-refresh
+      >
+        <i class="pi pi-refresh" aria-hidden="true"></i>
+      </button>
+
+      <a
+        [href]="newTabHref()"
+        target="_blank"
+        rel="noopener"
+        class="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs text-primary transition hover:bg-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:px-0"
+        data-preview-new-tab
+      >
+        <i class="pi pi-external-link text-xs" aria-hidden="true"></i>
+        <span class="max-sm:hidden">تب جدید</span>
+      </a>
+
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [text]="true"
+        (click)="toggleFullscreen()"
+        aria-label="تمام‌صفحه"
+        [attr.aria-pressed]="fullscreen()"
+        pTooltip="تمام‌صفحه"
+        tooltipPosition="bottom"
+        class="max-sm:min-h-11 max-sm:min-w-11"
+        data-toggle-fullscreen
+      >
+        <i
+          class="pi"
+          [class.pi-expand]="!fullscreen()"
+          [class.pi-compress]="fullscreen()"
+          aria-hidden="true"
+        ></i>
+      </button>
+    </div>
+  </header>
+
+  @if (store.saveError(); as message) {
+    <div
+      role="alert"
+      class="flex shrink-0 flex-wrap items-center gap-2 border-b border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300"
+      data-save-error
     >
-      <i
-        class="pi"
-        [class.pi-eye]="!previewOpen()"
-        [class.pi-eye-slash]="previewOpen()"
-        aria-hidden="true"
-      ></i>
-      {{ previewOpen() ? 'بستن پیش‌نمایش' : 'نمایش پیش‌نمایش' }}
-    </button>
+      <span class="min-w-0 flex-1">{{ message }}</span>
+      @if (canManage()) {
+        <button type="button" class="font-bold underline" (click)="store.save()" data-retry-save>
+          تلاش دوباره
+        </button>
+      }
+    </div>
+  }
+
+  <div class="flex min-h-0 flex-1">
+    <aside
+      class="hidden w-[340px] shrink-0 border-e border-gray-200 bg-white xl:flex xl:min-h-0 xl:flex-col dark:border-gray-700 dark:bg-gray-900"
+    >
+      <app-home-section-list
+        class="flex min-h-0 flex-1 flex-col"
+        [editable]="canManage()"
+        (manageSlides)="openSlides()"
+      />
+    </aside>
+
+    <main class="min-w-0 flex-1 overflow-hidden bg-gray-100 p-2 sm:p-3 dark:bg-gray-950">
+      <app-site-preview
+        class="block h-full"
+        [sections]="store.sections()"
+        [selectedId]="store.selectedId()"
+        [editable]="canManage()"
+      />
+    </main>
   </div>
-
-  <aside id="site-preview-panel" [class]="asideClass()">
-    <app-site-preview
-      [class]="previewFullscreen() ? 'flex min-h-0 flex-1 flex-col' : 'block'"
-      [refreshKey]="preview.version()"
-      [sections]="editorRows()"
-      [selectedId]="editorSelection()"
-      [editable]="editorEditable()"
-      [fullscreen]="previewFullscreen()"
-      (fullscreenToggle)="togglePreviewFullscreen()"
-    />
-  </aside>
 </div>
+
+<p-drawer
+  id="sections-drawer"
+  [visible]="sectionsOpen()"
+  (visibleChange)="sectionsOpen.set($event)"
+  position="right"
+  appendTo="body"
+  [modal]="true"
+  [blockScroll]="true"
+  [style]="{ width: 'min(95vw, 360px)' }"
+  header="سکشن‌ها"
+  data-sections-drawer
+>
+  @if (sectionsOpen()) {
+    <app-home-section-list
+      class="flex min-h-0 flex-col"
+      [editable]="canManage()"
+      (manageSlides)="openSlides()"
+    />
+  }
+</p-drawer>
+
+<app-banner-drawer [visible]="slidesOpen()" (visibleChange)="slidesOpen.set($event)" />

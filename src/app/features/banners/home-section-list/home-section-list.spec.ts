@@ -1,121 +1,70 @@
-import { signal, type WritableSignal } from '@angular/core';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
-import { ApiError } from '@shared/models';
-import { OFFLINE_MESSAGE } from '@shared/utils/connectivity';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 
-import type { HomeLayout, HomeLayoutInput, HomeSection } from '../models/home-section.model';
-import type { PanelMessage, PreviewMessage } from '../preview-bridge/preview-bridge';
+import { HomeLayoutStore } from '../home-layout.store';
+import type { HomeSection } from '../models/home-section.model';
 import { PreviewBridgeService } from '../preview-bridge/preview-bridge';
+import type { PanelMessage, PreviewMessage } from '../preview-bridge/preview-bridge';
 import { PreviewRefreshService } from '../preview-refresh';
 import { HomeLayoutService } from '../services/home-layout.service';
 import { SectionLookupService } from '../services/section-lookup.service';
 
 import { HomeSectionList } from './home-section-list';
 
-const SLIDER: HomeSection = {
-  id: '1',
-  type: 'slider',
-  title: null,
-  isVisible: true,
-  order: 1,
-  config: null,
-};
+function section(overrides: Partial<HomeSection> = {}): HomeSection {
+  return {
+    id: '1',
+    type: 'slider',
+    title: null,
+    isVisible: true,
+    order: 1,
+    config: null,
+    ...overrides,
+  };
+}
 
-const FEATURES: HomeSection = {
-  id: '2',
-  type: 'features',
-  title: null,
-  isVisible: true,
-  order: 2,
-  config: null,
-};
-
-const NEWEST: HomeSection = {
-  id: '3',
-  type: 'newest',
-  title: null,
-  isVisible: true,
-  order: 3,
-  config: null,
-};
-
-const CUSTOM: HomeSection = {
+const SLIDER = section();
+const FEATURES = section({ id: '2', type: 'features', order: 2 });
+const NEWEST = section({ id: '3', type: 'newest', order: 3 });
+const CUSTOM = section({
   id: 'c1',
   type: 'product-carousel',
-  title: 'پیشنهادهای ویژه',
-  isVisible: true,
+  title: 'ویژه',
   order: 4,
-  config: { source: 'category', categoryId: 'cat-1', count: 8 },
-};
+  config: { source: 'newest', count: 8 },
+});
 
-const DEFAULT_SECTIONS: readonly HomeSection[] = [SLIDER, FEATURES, NEWEST];
-const SECTIONS: readonly HomeSection[] = [...DEFAULT_SECTIONS, CUSTOM];
-
-class HomeLayoutServiceStub {
-  rows: readonly HomeSection[] = SECTIONS;
+class LayoutStub {
+  rows: readonly HomeSection[] = [SLIDER, FEATURES, NEWEST, CUSTOM];
 
   hang = false;
 
-  failWith: string | null = null;
+  fail = false;
 
-  saveCalls: HomeLayoutInput[] = [];
-
-  saveError: unknown = null;
-
-  resetCalls = 0;
-
-  resetError: unknown = null;
-
-  get(): Observable<HomeLayout> {
+  get(): Observable<{ sections: readonly HomeSection[] }> {
     if (this.hang) {
       return NEVER;
     }
 
-    return this.failWith === null
-      ? of({ sections: this.rows })
-      : throwError(() => new Error(this.failWith ?? 'failed'));
+    return this.fail ? throwError(() => new Error('offline')) : of({ sections: this.rows });
   }
 
-  save(input: HomeLayoutInput): Observable<HomeLayout> {
-    this.saveCalls.push(input);
-
-    if (this.saveError !== null) {
-      return throwError(() => this.saveError);
-    }
-
-    this.rows = input.sections.map((row, index) => ({
-      id: row.id ?? `new-${index}`,
-      type: row.type,
-      title: row.title,
-      isVisible: row.isVisible,
-      order: index + 1,
-      config: row.config,
-    }));
-
-    return of({ sections: this.rows });
+  save(input: { sections: readonly unknown[] }) {
+    return of({ sections: input.sections as HomeSection[] });
   }
 
-  reset(): Observable<HomeLayout> {
-    this.resetCalls++;
-
-    if (this.resetError !== null) {
-      return throwError(() => this.resetError);
-    }
-
-    this.rows = DEFAULT_SECTIONS;
-
-    return of({ sections: this.rows });
+  reset() {
+    return of({ sections: [SLIDER] });
   }
 }
 
-class PreviewBridgeStub {
+class BridgeStub {
   readonly incoming = signal<PreviewMessage | null>(null);
 
-  readonly connected = signal(false);
+  readonly connected = signal(true);
 
   readonly sent: PanelMessage[] = [];
 
@@ -124,43 +73,35 @@ class PreviewBridgeStub {
   }
 }
 
-describe('HomeSectionList (BO-L23..L33)', () => {
+describe('HomeSectionList (BO-SL-01..09)', () => {
   let fixture: ComponentFixture<HomeSectionList>;
   let component: HomeSectionList;
-  let service: HomeLayoutServiceStub;
-  let bridge: PreviewBridgeStub;
-  let toast: {
-    success: ReturnType<typeof vi.fn>;
-    info: ReturnType<typeof vi.fn>;
-    warning: ReturnType<typeof vi.fn>;
-  };
+  let layout: LayoutStub;
+  let bridge: BridgeStub;
   let confirm: { confirm: ReturnType<typeof vi.fn> };
-  let preview: { refresh: ReturnType<typeof vi.fn> };
-  let permissions: WritableSignal<readonly string[]>;
+  let toast: { success: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
-    service = new HomeLayoutServiceStub();
-    bridge = new PreviewBridgeStub();
-    toast = { success: vi.fn(), info: vi.fn(), warning: vi.fn() };
+    layout = new LayoutStub();
+    bridge = new BridgeStub();
     confirm = { confirm: vi.fn().mockResolvedValue(true) };
-    preview = { refresh: vi.fn() };
-    permissions = signal<readonly string[]>(['content.view', 'content.manage']);
+    toast = { success: vi.fn(), info: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [HomeSectionList],
       providers: [
-        { provide: HomeLayoutService, useValue: service },
+        HomeLayoutStore,
+        { provide: HomeLayoutService, useValue: layout },
+        { provide: PreviewBridgeService, useValue: bridge },
+        { provide: PreviewRefreshService, useValue: { refresh: vi.fn() } },
         { provide: ToastService, useValue: toast },
         { provide: ConfirmService, useValue: confirm },
-        { provide: PreviewRefreshService, useValue: preview },
-        { provide: PreviewBridgeService, useValue: bridge },
-        { provide: PERMISSIONS, useValue: permissions },
         {
           provide: SectionLookupService,
           useValue: {
-            categories: () => of([]),
-            brands: () => of([]),
-            activeCollections: () => of([{ id: 'col1', name: 'ویژه', type: 'manual' }]),
+            categories: () => of([{ id: 'cat-1', name: 'لوازم برقی' }]),
+            brands: () => of([{ id: 'brand-1', name: 'سونی' }]),
+            activeCollections: () => of([]),
           },
         },
       ],
@@ -172,433 +113,201 @@ describe('HomeSectionList (BO-L23..L33)', () => {
     vi.restoreAllMocks();
   });
 
-  async function settle(): Promise<void> {
+  async function mount(editable = true): Promise<void> {
+    fixture = TestBed.createComponent(HomeSectionList);
+    fixture.componentRef.setInput('editable', editable);
+    component = fixture.componentInstance;
+    component.store.load();
     await fixture.whenStable();
     fixture.detectChanges();
   }
 
-  async function mount(): Promise<void> {
-    fixture = TestBed.createComponent(HomeSectionList);
-    component = fixture.componentInstance;
-    await settle();
-  }
-
-  it('renders the rows, the count and the custom badge', async () => {
+  it('renders the rows with the type badge and the hidden state', async () => {
+    layout.rows = [SLIDER, FEATURES, { ...NEWEST, isVisible: false }];
     await mount();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelectorAll('[data-section-type]').length).toBe(4);
+    expect(element.querySelectorAll('[data-section-type]').length).toBe(3);
     expect(element.textContent).toContain('اسلایدر');
-    expect(element.textContent).toContain('نوار خدمات');
-    expect(element.textContent).toContain('کاروسل محصول');
-    expect(element.textContent).toContain('سفارشی');
-    expect(element.textContent).toContain('۴ سکشن');
-    expect(element.textContent).toContain('۰ مخفی');
+    expect(element.textContent).toContain('ثابت');
+    expect(element.textContent).toContain('مخفی');
+    expect(element.querySelector('[data-toggle-section="3"]')?.getAttribute('aria-pressed')).toBe(
+      'false',
+    );
   });
 
-  it('shows the loading skeleton while the request is pending', () => {
-    service.hang = true;
+  it('shows loading, error and empty states', async () => {
+    layout.hang = true;
     fixture = TestBed.createComponent(HomeSectionList);
     component = fixture.componentInstance;
+    component.store.load();
     fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
-    expect(component.sections()).toEqual([]);
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="در حال بارگذاری چیدمان"]'),
+    ).not.toBeNull();
   });
 
-  it('shows the error state and recovers through retry', async () => {
-    service.failWith = 'offline';
+  it('retries after a failed load', async () => {
+    layout.fail = true;
     await mount();
-
     expect(fixture.nativeElement.textContent).toContain('دریافت چیدمان صفحه اصلی ناموفق بود');
 
-    service.failWith = null;
-    const retry = fixture.nativeElement.querySelector(
-      'app-error-state button',
-    ) as HTMLButtonElement;
-
-    retry.click();
-    await settle();
+    layout.fail = false;
+    (fixture.nativeElement.querySelector('app-error-state button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelectorAll('[data-section-type]').length).toBe(4);
   });
 
-  it('shows the empty state when the server returns no rows', async () => {
-    service.rows = [];
+  it('shows the empty state with the default-layout action', async () => {
+    layout.rows = [];
     await mount();
 
     expect(fixture.nativeElement.textContent).toContain('سکشنی برای صفحهٔ اصلی پیدا نشد');
-    expect(fixture.nativeElement.textContent).toContain('بازگردانی پیش‌فرض');
+    expect(fixture.nativeElement.querySelector('app-empty-state button')).not.toBeNull();
   });
 
-  it('toggles locally and sends the whole layout only on save', async () => {
+  it('toggles visibility without sending a request', async () => {
     await mount();
-    const first = component.sections()[0];
+    const eye = fixture.nativeElement.querySelector(
+      '[data-toggle-section="1"]',
+    ) as HTMLButtonElement;
 
-    component.setVisible(first, false);
+    eye.click();
     fixture.detectChanges();
 
-    expect(component.dirty()).toBe(true);
-    expect(service.saveCalls).toHaveLength(0);
-
-    (fixture.nativeElement.querySelector('[data-save-layout]') as HTMLButtonElement).click();
-    await settle();
-
-    expect(service.saveCalls).toHaveLength(1);
-
-    const payload = service.saveCalls[0].sections;
-    expect(payload[0].isVisible).toBe(false);
-    expect(payload[0].title).toBeNull();
-    expect(payload[0].config).toBeNull();
-    expect(preview.refresh).toHaveBeenCalledTimes(1);
-    expect(component.dirty()).toBe(false);
-    expect(toast.success).toHaveBeenCalledWith('چیدمان صفحه اصلی ذخیره شد.');
+    expect(component.store.sections()[0].isVisible).toBe(false);
+    expect(component.store.dirty()).toBe(true);
+    expect(eye.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('moves with the up/down buttons and sends the new order', async () => {
+  it('selects a row, opens settings and returns without losing the draft', async () => {
     await mount();
+    component.store.toggle('1');
 
-    component.move(0, 1);
-    expect(component.sections().map((row) => row.id)).toEqual(['2', '1', '3', 'c1']);
+    (fixture.nativeElement.querySelector('[data-select-section="2"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
 
-    component.move(2, -1);
-    expect(component.sections().map((row) => row.id)).toEqual(['2', '3', '1', 'c1']);
+    expect(component.store.selected()?.id).toBe('2');
+    expect(fixture.nativeElement.querySelector('app-home-section-settings')).not.toBeNull();
 
-    component.save();
-    await settle();
+    (fixture.nativeElement.querySelector('[data-settings-back]') as HTMLButtonElement).click();
+    fixture.detectChanges();
 
-    expect(service.saveCalls[0].sections.map((row) => row.id)).toEqual(['2', '3', '1', 'c1']);
+    expect(component.store.selected()).toBeNull();
+    expect(component.store.dirty()).toBe(true);
+  });
+
+  it('moves with the buttons and disables the edges', async () => {
+    await mount();
+    const element = fixture.nativeElement as HTMLElement;
+    const up = element.querySelector('[data-up-section="1"]') as HTMLButtonElement;
+    const down = element.querySelector('[data-down-section="c1"]') as HTMLButtonElement;
+
+    expect(up.disabled).toBe(true);
+    expect(down.disabled).toBe(true);
+
+    (element.querySelector('[data-down-section="1"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(component.store.sections().map((row) => row.id)).toEqual(['2', '1', '3', 'c1']);
+    expect(component.store.dirty()).toBe(true);
   });
 
   it('drops a row and keeps the array immutable', async () => {
     await mount();
-    const before = component.sections();
+    const before = component.store.sections();
 
     component.drop({ previousIndex: 3, currentIndex: 0 } as never);
 
-    expect(component.sections().map((row) => row.id)).toEqual(['c1', '1', '2', '3']);
+    expect(component.store.sections().map((row) => row.id)).toEqual(['c1', '1', '2', '3']);
     expect(before.map((row) => row.id)).toEqual(['1', '2', '3', 'c1']);
   });
 
-  it('removes only a custom row, and only after confirmation', async () => {
+  it('cancels a drag with Escape and keeps the order', async () => {
     await mount();
 
-    await component.remove(SLIDER);
-    expect(confirm.confirm).not.toHaveBeenCalled();
-    expect(component.sections()).toHaveLength(4);
+    component.onDragStarted();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    component.drop({ previousIndex: 3, currentIndex: 0 } as never);
 
-    confirm.confirm.mockResolvedValue(false);
-    await component.remove(CUSTOM);
-    expect(component.sections()).toHaveLength(4);
-
-    confirm.confirm.mockResolvedValue(true);
-    await component.remove(CUSTOM);
-
-    expect(component.sections().map((row) => row.id)).toEqual(['1', '2', '3']);
-    expect(component.dirty()).toBe(true);
-    expect(toast.info).toHaveBeenCalled();
+    expect(component.store.sections().map((row) => row.id)).toEqual(['1', '2', '3', 'c1']);
+    expect(component.store.dirty()).toBe(false);
   });
 
-  it('resets the layout after confirmation and refreshes the preview', async () => {
-    await mount();
-    component.setVisible(component.sections()[0], false);
-
-    await component.reset();
-
-    expect(confirm.confirm).toHaveBeenCalledTimes(1);
-    expect(service.resetCalls).toBe(1);
-    expect(component.sections().map((row) => row.id)).toEqual(['1', '2', '3']);
-    expect(component.dirty()).toBe(false);
-    expect(preview.refresh).toHaveBeenCalledTimes(1);
-    expect(toast.success).toHaveBeenCalledWith('چیدمان به حالت پیش‌فرض برگشت.');
-  });
-
-  it('keeps the edits and shows the first field message on a 422', async () => {
-    service.saveError = new ApiError('VALIDATION', 'چیدمان معتبر نیست.', 422, {
-      'sections[0].title': ['عنوان کاروسل باید بین ۱ تا ۶۰ کاراکتر باشد.'],
-    });
+  it('adds a carousel at the end and selects it', async () => {
     await mount();
 
-    component.setVisible(component.sections()[0], false);
-    component.save();
-    await settle();
-
-    expect(component.saveError()).toBe('عنوان کاروسل باید بین ۱ تا ۶۰ کاراکتر باشد.');
-    expect(component.dirty()).toBe(true);
-    expect(preview.refresh).not.toHaveBeenCalled();
-  });
-
-  it('refuses to save while offline and keeps the edits', async () => {
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    await mount();
-
-    component.setVisible(component.sections()[0], false);
-    component.save();
-    await settle();
-
-    expect(toast.warning).toHaveBeenCalledWith(OFFLINE_MESSAGE);
-    expect(service.saveCalls).toHaveLength(0);
-    expect(component.dirty()).toBe(true);
-  });
-
-  it('is read-only without content.manage', async () => {
-    permissions.set([]);
-    await mount();
-    const element = fixture.nativeElement as HTMLElement;
-
-    expect(element.querySelector('p-toggleswitch')).toBeNull();
-    expect(element.querySelector('[data-save-layout]')).toBeNull();
-    expect(element.textContent).toContain('content.manage');
-    expect(element.querySelectorAll('[data-section-type]').length).toBe(4);
-  });
-
-  it('tracks unsaved changes for the route guard', async () => {
-    await mount();
-
-    expect(component.hasUnsavedChanges()).toBe(false);
-
-    component.setVisible(component.sections()[0], false);
-
-    expect(component.hasUnsavedChanges()).toBe(true);
-  });
-
-  it('offers edit, copy and delete only on a custom carousel', async () => {
-    await mount();
-    const labels = component.rowMenu(CUSTOM, 3).map((item) => item.label);
-
-    expect(labels).toContain('ویرایش');
-    expect(labels).toContain('کپی');
-    expect(labels).toContain('حذف');
-    expect(component.rowMenu(SLIDER, 0).map((item) => item.label)).not.toContain('ویرایش');
-  });
-
-  it('opens the create dialog and appends the emitted carousel', async () => {
-    await mount();
     (fixture.nativeElement.querySelector('[data-add-section]') as HTMLButtonElement).click();
     fixture.detectChanges();
-
     expect(component.dialogOpen()).toBe(true);
-    expect(component.editing()).toBeNull();
 
-    const added: HomeSection = {
-      id: 'new-99',
-      type: 'product-carousel',
-      title: 'تازه',
-      isVisible: true,
-      order: 0,
-      config: { source: 'newest', count: 8 },
-    };
-
+    const added = section({ id: 'new-9', type: 'product-carousel', title: 'تازه' });
     component.onSectionSaved(added);
     fixture.detectChanges();
 
-    expect(component.sections().at(-1)?.title).toBe('تازه');
-    expect(component.sections().at(-1)?.order).toBe(5);
-    expect(component.dialogOpen()).toBe(false);
-    expect(component.dirty()).toBe(true);
-
-    component.save();
-    await settle();
-
-    expect(service.saveCalls[0].sections.at(-1)?.id).toBeNull();
-  });
-
-  it('opens the edit dialog for a custom row only and replaces it', async () => {
-    await mount();
-
-    component.openEdit(SLIDER);
-    expect(component.dialogOpen()).toBe(false);
-
-    component.openEdit(CUSTOM);
-    fixture.detectChanges();
-    expect(component.editing()?.id).toBe(CUSTOM.id);
-
-    component.onSectionSaved({ ...CUSTOM, title: 'عنوان تازه' });
-    fixture.detectChanges();
-
-    expect(component.sections().find((row) => row.id === CUSTOM.id)?.title).toBe('عنوان تازه');
+    expect(component.store.sections().at(-1)?.id).toBe('new-9');
+    expect(component.store.selectedId()).toBe('new-9');
     expect(component.dialogOpen()).toBe(false);
   });
 
-  it('duplicates a custom carousel locally', async () => {
+  it('deletes a custom carousel after confirmation', async () => {
     await mount();
-
-    component.duplicate(CUSTOM);
+    component.store.select('c1');
     fixture.detectChanges();
 
-    expect(component.sections()).toHaveLength(5);
+    confirm.confirm.mockResolvedValue(false);
+    await (
+      fixture.nativeElement.querySelector('[data-settings-delete]') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    expect(component.store.sections()).toHaveLength(4);
 
-    const copy = component.sections().at(-1) as HomeSection;
-    expect(copy.id.startsWith('new-')).toBe(true);
-    expect(copy.title).toContain('(کپی)');
-    expect(copy.config).toEqual(CUSTOM.config);
-    expect(component.dirty()).toBe(true);
-  });
-
-  it('selects a row here and asks the frame to highlight it', async () => {
-    await mount();
-
-    component.selectRow(SECTIONS[1]);
-
-    expect(component.selectedId()).toBe('2');
-    expect(bridge.sent).toContainEqual({ type: 'select', id: '2' });
-  });
-
-  it('adopts a selection made inside the frame', async () => {
-    await mount();
-
-    bridge.incoming.set({ type: 'select', id: '3' });
+    confirm.confirm.mockResolvedValue(true);
+    await (
+      fixture.nativeElement.querySelector('[data-settings-delete]') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
 
-    expect(component.selectedId()).toBe('3');
-    expect(bridge.incoming()).toBeNull();
+    expect(component.store.sections().map((row) => row.id)).not.toContain('c1');
+    expect(component.store.selected()).toBeNull();
   });
 
-  it('applies a reorder message only when the ids describe the rows', async () => {
+  it('disables every write control without content.manage', async () => {
+    await mount(false);
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('[data-add-section]')).toBeNull();
+    expect(element.querySelector('[data-drag-handle]')).toBeNull();
+    expect((element.querySelector('[data-toggle-section="1"]') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
+
+  it('adopts a select, a reorder and a title from the preview', async () => {
     await mount();
 
+    bridge.incoming.set({ type: 'select', id: '2' });
+    fixture.detectChanges();
+    expect(component.store.selectedId()).toBe('2');
+
+    component.store.clearSelection();
     bridge.incoming.set({ type: 'reorder', ids: ['3', '1', '2', 'c1'] });
     fixture.detectChanges();
+    expect(component.store.sections().map((row) => row.id)).toEqual(['3', '1', '2', 'c1']);
 
-    expect(component.sections().map((row) => row.id)).toEqual(['3', '1', '2', 'c1']);
-    expect(component.dirty()).toBe(true);
-
-    bridge.incoming.set({ type: 'reorder', ids: ['3', '1'] });
-    fixture.detectChanges();
-
-    expect(component.sections().map((row) => row.id)).toEqual(['3', '1', '2', 'c1']);
-  });
-
-  it('takes an inline title from the frame and clears it when empty', async () => {
-    await mount();
-
-    bridge.incoming.set({ type: 'title', id: '1', title: '  تازه  ' });
-    fixture.detectChanges();
-
-    expect(component.sections().find((row) => row.id === '1')?.title).toBe('تازه');
-
-    bridge.incoming.set({ type: 'title', id: '1', title: '   ' });
-    fixture.detectChanges();
-
-    expect(component.sections().find((row) => row.id === '1')?.title).toBeNull();
-  });
-
-  it('ignores draft changes from the frame without content.manage', async () => {
-    permissions.set(['content.view']);
-    await mount();
-
-    bridge.incoming.set({ type: 'reorder', ids: ['3', '1', '2', 'c1'] });
-    fixture.detectChanges();
     bridge.incoming.set({ type: 'title', id: '1', title: 'تازه' });
     fixture.detectChanges();
-
-    expect(component.sections().map((row) => row.id)).toEqual(['1', '2', '3', 'c1']);
-    expect(component.sections()[0].title).toBeNull();
+    expect(component.store.sections().find((row) => row.id === '1')?.title).toBe('تازه');
   });
 
-  it('warns once when the frame blocks a navigation', async () => {
+  it('selects a row and asks the frame to highlight it', async () => {
     await mount();
 
-    bridge.incoming.set({ type: 'navigate-blocked', url: 'https://site.test/products' });
-    fixture.detectChanges();
-    bridge.incoming.set({ type: 'navigate-blocked', url: 'https://site.test/blog' });
-    fixture.detectChanges();
+    component.select(SLIDER);
 
-    expect(toast.info).toHaveBeenCalledTimes(1);
-  });
-
-  it('renders one title input per row with the row’s own limit', async () => {
-    await mount();
-    const element = fixture.nativeElement as HTMLElement;
-    const inputs = element.querySelectorAll<HTMLInputElement>('[data-title-section]');
-
-    expect(inputs.length).toBe(4);
-    expect(inputs[0].maxLength).toBe(80);
-    expect(inputs[3].maxLength).toBe(60);
-    expect(inputs[3].value).toBe('پیشنهادهای ویژه');
-  });
-
-  it('commits a fixed title, trims it and marks the layout dirty', async () => {
-    await mount();
-    const input = fixture.nativeElement.querySelector(
-      '[data-title-section="1"]',
-    ) as HTMLInputElement;
-
-    input.value = '  تازه‌ترین‌ها  ';
-    input.dispatchEvent(new Event('change'));
-
-    expect(component.sections()[0].title).toBe('تازه‌ترین‌ها');
-    expect(component.dirty()).toBe(true);
-
-    component.save();
-    await settle();
-
-    expect(service.saveCalls[0].sections[0].title).toBe('تازه‌ترین‌ها');
-  });
-
-  it('clears a fixed title to the default and keeps a custom title non-empty', async () => {
-    await mount();
-    const fixed = fixture.nativeElement.querySelector(
-      '[data-title-section="1"]',
-    ) as HTMLInputElement;
-    const custom = fixture.nativeElement.querySelector(
-      '[data-title-section="c1"]',
-    ) as HTMLInputElement;
-
-    fixed.value = '   ';
-    fixed.dispatchEvent(new Event('change'));
-
-    expect(component.sections()[0].title).toBeNull();
-
-    custom.value = '   ';
-    custom.dispatchEvent(new Event('change'));
-
-    expect(component.sections().find((row) => row.id === 'c1')?.title).toBe('پیشنهادهای ویژه');
-    expect(custom.value).toBe('پیشنهادهای ویژه');
-  });
-
-  it('sends a title edited inside the frame into the draft and echoes it back', async () => {
-    await mount();
-
-    bridge.incoming.set({ type: 'title', id: '1', title: '  عنوان تازه  ' });
-    fixture.detectChanges();
-
-    expect(component.sections()[0].title).toBe('عنوان تازه');
-    expect(bridge.sent).toContainEqual({ type: 'title', id: '1', title: 'عنوان تازه' });
-  });
-
-  it('offers a collection only on the four fixed product sections', async () => {
-    await mount();
-    const element = fixture.nativeElement as HTMLElement;
-
-    expect(element.querySelector('[data-collection-section="3"]')).not.toBeNull();
-    expect(element.querySelector('[data-collection-section="1"]')).toBeNull();
-    expect(element.querySelector('[data-collection-section="2"]')).toBeNull();
-    expect(element.querySelector('[data-collection-section="c1"]')).toBeNull();
-    expect(component.collectionOptions()[0]).toEqual({ label: 'پیش‌فرض', value: null });
-  });
-
-  it('saves a fixed section’s collection in its config and clears it again', async () => {
-    await mount();
-    const newest = component.sections().find((row) => row.id === '3') as HomeSection;
-
-    component.setCollection(newest, 'col1');
-    fixture.detectChanges();
-
-    expect(component.dirty()).toBe(true);
-
-    component.save();
-    await settle();
-
-    expect(service.saveCalls[0].sections.find((row) => row.id === '3')?.config).toEqual({
-      collectionId: 'col1',
-    });
-
-    const withCollection = component.sections().find((row) => row.id === '3') as HomeSection;
-    component.setCollection(withCollection, null);
-    component.save();
-    await settle();
-
-    expect(service.saveCalls[1].sections.find((row) => row.id === '3')?.config).toBeNull();
+    expect(component.store.selectedId()).toBe('1');
+    expect(bridge.sent).toContainEqual({ type: 'select', id: '1' });
   });
 });

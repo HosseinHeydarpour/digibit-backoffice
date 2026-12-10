@@ -1,85 +1,4 @@
-<div [class]="fullscreen() ? 'flex h-full min-h-0 flex-col gap-3' : 'flex flex-col gap-3'">
-  <div class="flex flex-wrap items-end gap-2">
-    <div class="min-w-40 flex-1">
-      <label
-        for="preview-page"
-        class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
-      >
-        صفحه
-      </label>
-      <p-select
-        inputId="preview-page"
-        [ngModel]="page()"
-        (onChange)="onPageChange($event.value)"
-        [options]="pageOptions"
-        optionLabel="label"
-        optionValue="value"
-        appendTo="body"
-        class="w-full"
-        styleClass="w-full"
-      />
-    </div>
-
-    <div class="min-w-36">
-      <label
-        for="preview-device"
-        class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
-      >
-        دستگاه
-      </label>
-      <p-select
-        inputId="preview-device"
-        [ngModel]="device()"
-        (onChange)="onDeviceChange($event.value)"
-        [options]="deviceOptions"
-        optionLabel="label"
-        optionValue="value"
-        appendTo="body"
-        class="w-full"
-        styleClass="w-full"
-      />
-    </div>
-
-    <button
-      pButton
-      type="button"
-      severity="secondary"
-      (click)="reload()"
-      aria-label="تازه‌سازی پیش‌نمایش"
-      class="max-sm:min-h-11"
-    >
-      <i class="pi pi-refresh" aria-hidden="true"></i>
-    </button>
-
-    <button
-      pButton
-      type="button"
-      severity="secondary"
-      (click)="fullscreenToggle.emit()"
-      aria-label="تمام‌صفحه"
-      [attr.aria-pressed]="fullscreen()"
-      class="max-sm:min-h-11"
-      data-toggle-fullscreen
-    >
-      <i
-        class="pi"
-        [class.pi-expand]="!fullscreen()"
-        [class.pi-compress]="fullscreen()"
-        aria-hidden="true"
-      ></i>
-    </button>
-
-    <a
-      [href]="src()"
-      target="_blank"
-      rel="noopener"
-      class="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm text-primary transition hover:bg-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary max-sm:min-h-11"
-    >
-      بازکردن در تب جدید
-      <i class="pi pi-external-link text-xs" aria-hidden="true"></i>
-    </a>
-  </div>
-
+<div class="flex h-full min-h-0 flex-col gap-2">
   <div [class]="frameClass()">
     @if (loading()) {
       <div
@@ -95,26 +14,22 @@
       #previewFrame
       [src]="iframeSrc()"
       title="پیش‌نمایش سایت"
-      [class]="
-        fullscreen()
-          ? 'block h-full min-h-0 w-full'
-          : 'relative block h-[70vh] min-h-[420px] w-full'
-      "
+      class="relative block h-full min-h-[320px] w-full"
       loading="eager"
       (load)="onLoad()"
     ></iframe>
   </div>
 
   @if (timedOut()) {
-    <p class="text-xs text-amber-700 dark:text-amber-400">
+    <p class="shrink-0 px-1 text-xs text-amber-700 dark:text-amber-400">
       پیش‌نمایش لود نشد. اگر صفحه خالی است، مقدار BackofficeOrigin و هدر X-Frame-Options را بررسی
       کن.
     </p>
   }
 
-  @if (bridgeTimedOut() && page() === '/') {
-    <p class="text-xs text-amber-700 dark:text-amber-400" role="status">
-      ویرایش داخل پیش‌نمایش وصل نشد؛ جابه‌جایی و تیتر از همین پنل کار می‌کند.
+  @if (bridgeTimedOut() && state.page() === '/') {
+    <p class="shrink-0 px-1 text-xs text-amber-700 dark:text-amber-400" role="status">
+      ویرایش داخل پیش‌نمایش وصل نشد؛ جابه‌جایی و تنظیمات از پنل کار می‌کند.
     </p>
   }
 </div>

@@ -1,47 +1,51 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PreviewBridgeService } from '../preview-bridge/preview-bridge';
+import { PreviewRefreshService } from '../preview-refresh';
 
+import { PreviewState } from './preview-state';
 import { SitePreview } from './site-preview';
 
-describe('SitePreview', () => {
+describe('SitePreview (BO-UI-04)', () => {
   let fixture: ComponentFixture<SitePreview>;
   let component: SitePreview;
+  let state: PreviewState;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [SitePreview] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [SitePreview],
+      providers: [PreviewState],
+    }).compileComponents();
+
     fixture = TestBed.createComponent(SitePreview);
     fixture.componentRef.setInput('baseUrl', 'https://site.test');
     component = fixture.componentInstance;
+    state = TestBed.inject(PreviewState);
     fixture.detectChanges();
   });
 
-  afterEach(() => {
-    fixture.destroy();
-  });
+  afterEach(() => fixture.destroy());
 
-  it('builds the src from the page and the refresh key', () => {
+  it('builds the src from the shared page state and the refresh version', () => {
     expect(component.src()).toBe('https://site.test/?v=0&preview=1');
 
-    fixture.componentRef.setInput('refreshKey', 2);
+    state.setPage('/products');
+    TestBed.inject(PreviewRefreshService).refresh();
     fixture.detectChanges();
-    expect(component.src()).toBe('https://site.test/?v=2&preview=1');
 
-    component.onPageChange('/products');
-    fixture.detectChanges();
-    expect(component.src()).toBe('https://site.test/products?v=2');
+    expect(component.src()).toBe('https://site.test/products?v=1');
   });
 
-  it('changes the frame width with the device', () => {
-    component.onDeviceChange('mobile');
+  it('changes the frame width with the shared device state', () => {
+    state.setDevice('mobile');
     fixture.detectChanges();
     expect(component.frameClass()).toContain('w-[390px]');
 
-    component.onDeviceChange('tablet');
+    state.setDevice('tablet');
     fixture.detectChanges();
     expect(component.frameClass()).toContain('w-[768px]');
 
-    component.onDeviceChange('desktop');
+    state.setDevice('desktop');
     fixture.detectChanges();
     expect(component.frameClass()).toContain('w-full');
   });
@@ -55,12 +59,6 @@ describe('SitePreview', () => {
 
     expect(component.loading()).toBe(false);
     expect(fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
-  });
-
-  it('keeps the refresh control reachable on a phone', () => {
-    const refresh = fixture.nativeElement.querySelector('button');
-
-    expect(refresh.className).toContain('max-sm:min-h-11');
   });
 
   it('points the bridge at the frame and says hello on load', () => {
@@ -122,28 +120,5 @@ describe('SitePreview', () => {
     expect(fixture.nativeElement.textContent).toContain('ویرایش داخل پیش‌نمایش وصل نشد');
 
     vi.useRealTimers();
-  });
-
-  it('emits the full-screen toggle from the toolbar', () => {
-    const emitted = vi.fn();
-    component.fullscreenToggle.subscribe(emitted);
-
-    const button = fixture.nativeElement.querySelector(
-      '[data-toggle-fullscreen]',
-    ) as HTMLButtonElement;
-    button.click();
-
-    expect(emitted).toHaveBeenCalledTimes(1);
-    expect(button.getAttribute('aria-pressed')).toBe('false');
-  });
-
-  it('lets the frame fill its host in full screen', () => {
-    fixture.componentRef.setInput('fullscreen', true);
-    fixture.detectChanges();
-
-    const frame = fixture.nativeElement.querySelector('iframe') as HTMLIFrameElement;
-
-    expect(component.frameClass()).toContain('flex-1');
-    expect(frame.className).toContain('h-full');
   });
 });

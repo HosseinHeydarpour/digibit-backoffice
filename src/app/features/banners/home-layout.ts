@@ -38,11 +38,11 @@ export function sectionTitleMax(section: Pick<HomeSection, 'type'>): number {
 }
 
 /**
- * Sets one row's title, trimmed and clamped to its own limit.
- *
- * An empty title is a real value for a fixed section — it means "use the
- * partial's default heading" — but a custom carousel must keep 1..60, so an
- * empty answer returns the array unchanged and the caller restores the input.
+ * Sets one row's title, clamped to its own limit. The raw text is kept (not
+ * trimmed) so a space between words can be typed; validation and the payload
+ * trim. An empty value is `null` for both kinds — a fixed section then means
+ * "the partial's default", while a custom carousel is simply invalid until a
+ * title is typed, which is what disables save instead of fighting the input.
  */
 export function setSectionTitle(
   rows: readonly HomeSection[],
@@ -55,34 +55,89 @@ export function setSectionTitle(
     return rows;
   }
 
-  const trimmed = title.trim().slice(0, sectionTitleMax(target));
+  const clamped = title.slice(0, sectionTitleMax(target));
+  const next = clamped.trim() === '' ? null : clamped;
 
-  if (trimmed === '' && isCustomSection(target)) {
-    return rows;
-  }
+  return rows.map((row) => (row.id === id ? { ...row, title: next } : row));
+}
 
-  return rows.map((row) =>
-    row.id === id ? { ...row, title: trimmed === '' ? null : trimmed } : row,
-  );
+/** Replaces one row's config; the caller passes the whole object or null. */
+export function setSectionConfig(
+  rows: readonly HomeSection[],
+  id: HomeSection['id'],
+  config: HomeSectionConfig | null,
+): readonly HomeSection[] {
+  return rows.map((row) => (row.id === id ? { ...row, config } : row));
+}
+
+export interface SectionIssue {
+  readonly field: 'title' | 'config' | 'source' | 'category' | 'brand' | 'count';
+  readonly message: string;
 }
 
 /**
- * A copy of a carousel with a fresh local id and a title that still fits the
- * server's 60-character limit. The config is copied, not shared, so editing the
- * copy cannot rewrite the original.
+ * The first reason a row cannot be saved, or `null`. This is the one validator
+ * the store uses for `canSave` and the settings panel uses for its messages.
  */
-export function duplicateSection(section: HomeSection, order: number): HomeSection {
-  const suffix = ' (کپی)';
-  const base = section.title?.trim() || 'کاروسل';
-  const title = base.slice(0, 60 - suffix.length) + suffix;
+export function sectionIssue(section: HomeSection): SectionIssue | null {
+  const title = section.title?.trim() ?? '';
 
-  return {
-    ...section,
-    id: newSectionId(),
-    title,
-    order,
-    config: section.config === null ? null : { ...section.config },
-  };
+  if (isCustomSection(section)) {
+    if (title.length === 0) {
+      return { field: 'title', message: 'عنوان کاروسل الزامی است.' };
+    }
+
+    if (title.length > CUSTOM_TITLE_MAX) {
+      return {
+        field: 'title',
+        message: `عنوان حداکثر ${CUSTOM_TITLE_MAX} کاراکتر است.`,
+      };
+    }
+
+    const config = section.config;
+
+    if (config === null) {
+      return { field: 'config', message: 'تنظیمات کاروسل کامل نیست.' };
+    }
+
+    if (config.collectionId) {
+      return null;
+    }
+
+    if (!['newest', 'popular', 'category', 'brand'].includes(config.source ?? '')) {
+      return { field: 'source', message: 'منبع کاروسل را انتخاب کن.' };
+    }
+
+    if (config.source === 'category' && !config.categoryId) {
+      return { field: 'category', message: 'دستهٔ منبع را انتخاب کن.' };
+    }
+
+    if (config.source === 'brand' && !config.brandId) {
+      return { field: 'brand', message: 'برند منبع را انتخاب کن.' };
+    }
+
+    const count = config.count ?? 0;
+
+    if (!Number.isInteger(count) || count < 4 || count > 12) {
+      return { field: 'count', message: 'تعداد باید بین ۴ تا ۱۲ باشد.' };
+    }
+
+    return null;
+  }
+
+  if (title.length > FIXED_TITLE_MAX) {
+    return { field: 'title', message: `عنوان حداکثر ${FIXED_TITLE_MAX} کاراکتر است.` };
+  }
+
+  if (section.config !== null && !supportsCollection(section.type)) {
+    return { field: 'config', message: 'این سکشن تنظیمات ندارد.' };
+  }
+
+  return null;
+}
+
+export function isSectionValid(section: HomeSection): boolean {
+  return sectionIssue(section) === null;
 }
 
 /**
@@ -126,27 +181,6 @@ export function removeSection(
   }
 
   return rows.filter((row) => row.id !== id);
-}
-
-/**
- * Points a fixed product section at one collection, or clears it back to the
- * partial's own source with `null` (BO-FX-01). Only the four product types are
- * accepted; a banner slot has no product source to replace.
- */
-export function setFixedCollection(
-  rows: readonly HomeSection[],
-  id: HomeSection['id'],
-  collectionId: HomeSection['id'] | null,
-): readonly HomeSection[] {
-  const target = rows.find((row) => row.id === id);
-
-  if (target === undefined || isCustomSection(target) || !supportsCollection(target.type)) {
-    return rows;
-  }
-
-  const config: HomeSectionConfig | null = collectionId === null ? null : { collectionId };
-
-  return rows.map((row) => (row.id === id ? { ...row, config } : row));
 }
 
 /** The config a save sends: a custom carousel's whole object, or one id. */

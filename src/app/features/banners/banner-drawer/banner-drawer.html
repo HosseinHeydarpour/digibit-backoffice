@@ -1,0 +1,14 @@
+<p-drawer
+  [visible]="visible()"
+  (visibleChange)="visibleChange.emit($event)"
+  position="left"
+  appendTo="body"
+  [modal]="true"
+  [blockScroll]="true"
+  [style]="{ width: 'min(95vw, 44rem)' }"
+  header="اسلایدهای سکشن"
+>
+  @if (visible()) {
+    <app-banner-grid />
+  }
+</p-drawer>

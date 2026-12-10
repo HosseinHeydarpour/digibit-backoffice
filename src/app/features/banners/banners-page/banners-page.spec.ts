@@ -1,57 +1,126 @@
-import { signal } from '@angular/core';
+import { signal, type WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
-import { provideRouter, Router } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
-import { of } from 'rxjs';
+import { ApiError } from '@shared/models';
+import { NEVER, Observable, of, throwError } from 'rxjs';
 
 import type { HomeSection } from '../models/home-section.model';
-import { PreviewRefreshService } from '../preview-refresh';
 import { BannersService } from '../services/banners.service';
 import { HomeLayoutService } from '../services/home-layout.service';
-import { SitePreview } from '../site-preview/site-preview';
 
 import { BannersPage } from './banners-page';
 
-const SECTION: HomeSection = {
-  id: 'section-1',
-  type: 'slider',
-  title: null,
-  isVisible: true,
-  order: 1,
-  config: null,
-};
+function section(overrides: Partial<HomeSection> = {}): HomeSection {
+  return {
+    id: '1',
+    type: 'slider',
+    title: null,
+    isVisible: true,
+    order: 1,
+    config: null,
+    ...overrides,
+  };
+}
 
-const LAYOUT = { sections: [SECTION] };
+const CUSTOM = section({
+  id: 'c1',
+  type: 'product-carousel',
+  title: 'ویژه',
+  order: 2,
+  config: { source: 'newest', count: 8 },
+});
 
-describe('BannersPage (BO-L18)', () => {
+const LAYOUT = { sections: [section(), CUSTOM] };
+
+class LayoutStub {
+  rows: readonly HomeSection[] = LAYOUT.sections;
+
+  hang = false;
+
+  fail = false;
+
+  saveError: unknown = null;
+
+  saveCalls: { sections: readonly unknown[] }[] = [];
+
+  resetCalls = 0;
+
+  get(): Observable<{ sections: readonly HomeSection[] }> {
+    if (this.hang) {
+      return NEVER;
+    }
+
+    return this.fail ? throwError(() => new Error('offline')) : of({ sections: this.rows });
+  }
+
+  save(input: { sections: readonly unknown[] }) {
+    this.saveCalls.push(input);
+
+    if (this.saveError !== null) {
+      return throwError(() => this.saveError);
+    }
+
+    this.rows = (input.sections as HomeSection[]).map((row, index) => ({
+      ...row,
+      id: row.id ?? `new-${index}`,
+      order: index + 1,
+    }));
+
+    return of({ sections: this.rows });
+  }
+
+  reset() {
+    this.resetCalls++;
+    this.rows = [section()];
+    return of({ sections: this.rows });
+  }
+}
+
+describe('BannersPage (BO-UI-03..07)', () => {
   let fixture: ComponentFixture<BannersPage>;
+  let layout: LayoutStub;
+  let toast: {
+    success: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+    warning: ReturnType<typeof vi.fn>;
+  };
+  let confirm: { confirm: ReturnType<typeof vi.fn> };
+  let permissions: WritableSignal<readonly string[]>;
 
   beforeEach(async () => {
+    layout = new LayoutStub();
+    toast = { success: vi.fn(), info: vi.fn(), warning: vi.fn() };
+    confirm = { confirm: vi.fn().mockResolvedValue(true) };
+    permissions = signal(['content.view', 'content.manage']);
+
     await TestBed.configureTestingModule({
       imports: [BannersPage],
       providers: [
-        provideRouter([]),
-        { provide: BannersService, useValue: { list: () => of([]) } },
+        { provide: HomeLayoutService, useValue: layout },
         {
-          provide: HomeLayoutService,
+          provide: BannersService,
           useValue: {
-            get: () => of(LAYOUT),
-            save: () => of(LAYOUT),
-            reset: () => of(LAYOUT),
+            list: () => of([]),
+            get: () => of(null),
+            remove: () => of(void 0),
+            reorder: () => of(),
+            setStatus: () => of(null),
+            upload: () => of({ url: '' }),
+            create: () => of(null),
+            update: () => of(null),
           },
         },
-        { provide: ToastService, useValue: { success: vi.fn(), warning: vi.fn() } },
-        { provide: ConfirmService, useValue: { confirm: vi.fn().mockResolvedValue(false) } },
-        { provide: PERMISSIONS, useValue: signal(['content.view', 'content.manage']) },
+        { provide: ToastService, useValue: toast },
+        { provide: ConfirmService, useValue: confirm },
+        { provide: PERMISSIONS, useValue: permissions },
       ],
     }).compileComponents();
   });
 
   afterEach(() => {
-    fixture.destroy();
+    fixture?.destroy();
     document.body.style.overflow = '';
   });
 
@@ -60,143 +129,202 @@ describe('BannersPage (BO-L18)', () => {
     fixture.detectChanges();
   }
 
-  it('renders the header and both tabs, with sections active by default', () => {
-    mount();
-    const element: HTMLElement = fixture.nativeElement;
-
-    expect(element.textContent).toContain('چیدمان سایت');
-    expect(element.textContent).toContain('سکشن‌ها');
-    expect(element.textContent).toContain('بنرها');
-    expect(element.querySelector('#panel-sections')?.hasAttribute('hidden')).toBe(false);
-    expect(element.querySelector('#panel-banners')?.hasAttribute('hidden')).toBe(true);
-  });
-
-  it('switches to the banner grid and marks the tab selected', () => {
-    mount();
-    const element = fixture.nativeElement as HTMLElement;
-    const tabs = element.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-
-    tabs[1].click();
-    fixture.detectChanges();
-
-    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
-    expect(tabs[0].getAttribute('aria-selected')).toBe('false');
-    expect(element.querySelector('#panel-banners')?.hasAttribute('hidden')).toBe(false);
-    expect(element.querySelector('#panel-sections')?.hasAttribute('hidden')).toBe(true);
-  });
-
-  it('offers the create action only to a manager on the banners tab', () => {
+  it('renders the three regions without the old header or tabs', () => {
     mount();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelector('[data-create-banner]')).toBeNull();
-
-    element.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
-    fixture.detectChanges();
-
-    expect(element.querySelector('[data-create-banner]')).not.toBeNull();
+    expect(element.querySelector('[data-editor-topbar]')).not.toBeNull();
+    expect(element.querySelector('app-home-section-list')).not.toBeNull();
+    expect(element.querySelector('app-site-preview')).not.toBeNull();
+    expect(element.querySelector('app-page-header')).toBeNull();
+    expect(element.querySelector('[role="tablist"]')).toBeNull();
+    expect(element.textContent).not.toContain('بنرها');
   });
 
-  it('opens the tab named in the URL and mirrors later query changes', async () => {
-    const router = TestBed.inject(Router);
-    fixture = TestBed.createComponent(BannersPage);
-    fixture.detectChanges();
-
-    await router.navigate([], { queryParams: { tab: 'banners' } });
-    fixture.detectChanges();
-    expect(fixture.componentInstance.activeTab()).toBe('banners');
-
-    await router.navigate([], { queryParams: { tab: 'sections' } });
-    fixture.detectChanges();
-    expect(fixture.componentInstance.activeTab()).toBe('sections');
-  });
-
-  it('writes the tab with replaceUrl and merge', () => {
-    const router = TestBed.inject(Router);
-    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+  it('changes the iframe page and device from the topbar', () => {
     mount();
+    const state = fixture.componentInstance.preview;
+    const frame = () => fixture.nativeElement.querySelector('iframe') as HTMLIFrameElement;
 
-    fixture.componentInstance.selectTab('banners');
+    fixture.componentInstance.setPage('/products');
+    fixture.detectChanges();
+    expect(state.page()).toBe('/products');
+    expect(frame().getAttribute('src')).toContain('/products');
 
-    expect(navigate).toHaveBeenCalledWith(
-      [],
-      expect.objectContaining({
-        queryParams: { tab: 'banners' },
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      }),
+    fixture.componentInstance.setDevice('tablet');
+    fixture.detectChanges();
+    const site = fixture.debugElement.query(
+      (debugElement) => debugElement.name === 'app-site-preview',
+    );
+
+    expect(state.device()).toBe('tablet');
+    expect((site.componentInstance as { frameClass: () => string }).frameClass()).toContain(
+      'w-[768px]',
     );
   });
 
-  it('uses the sticky desktop layout and toggles the preview on a phone', () => {
+  it('refreshes the frame with a new cache buster', () => {
     mount();
-    const element = fixture.nativeElement as HTMLElement;
-    const wrapper = element.querySelector('.grid') as HTMLElement;
-    const aside = element.querySelector('#site-preview-panel') as HTMLElement;
-    const toggle = element.querySelector(
-      '[aria-controls="site-preview-panel"]',
-    ) as HTMLButtonElement;
+    const before = (
+      fixture.nativeElement.querySelector('iframe') as HTMLIFrameElement
+    ).getAttribute('src');
 
-    expect(wrapper.className).toContain('xl:grid-cols-[minmax(0,1fr)_420px]');
-    expect(aside.className).toContain('xl:sticky');
-    expect(aside.className).toContain('hidden');
-    expect(toggle.className).toContain('max-sm:min-h-11');
-
-    toggle.click();
+    fixture.componentInstance.reloadPreview();
     fixture.detectChanges();
 
-    expect(aside.className).not.toContain('hidden');
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-  });
-
-  it('passes the refresh version to the preview', () => {
-    mount();
-    const preview = TestBed.inject(PreviewRefreshService);
-    const site = fixture.debugElement.query(By.directive(SitePreview))
-      .componentInstance as SitePreview;
-
-    preview.refresh();
-    fixture.detectChanges();
-
-    expect(site.refreshKey()).toBe(1);
-  });
-
-  it('delegates unsaved layout changes and marks the sections tab', () => {
-    mount();
-    const element = fixture.nativeElement as HTMLElement;
-    const list = fixture.componentInstance.sections();
-
-    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
-    expect(element.textContent).not.toContain('ذخیره‌نشده');
-
-    list?.setVisible(SECTION, false);
-    fixture.detectChanges();
-
-    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
-    expect(element.textContent).toContain('ذخیره‌نشده');
-  });
-
-  it('toggles the full-screen preview, locks the body and exits on Escape', () => {
-    mount();
-    const element = fixture.nativeElement as HTMLElement;
-    const aside = element.querySelector('#site-preview-panel') as HTMLElement;
-    const toggle = element.querySelector('[data-toggle-fullscreen]') as HTMLButtonElement;
-
-    toggle.click();
-    fixture.detectChanges();
-
-    expect(aside.classList).toContain('fixed');
-    expect(aside.classList).toContain('inset-0');
-    expect(aside.classList).toContain('z-50');
-    expect((element.querySelector('app-site-preview') as HTMLElement).classList).toContain(
-      'flex-1',
+    const after = (fixture.nativeElement.querySelector('iframe') as HTMLIFrameElement).getAttribute(
+      'src',
     );
+
+    expect(after).not.toBe(before);
+  });
+
+  it('keeps save disabled on a clean layout and enables it after a draft change', () => {
+    mount();
+    const element = fixture.nativeElement as HTMLElement;
+    const save = element.querySelector('[data-save-layout]') as HTMLButtonElement;
+
+    expect(save.disabled).toBe(true);
+
+    const list = fixture.debugElement.query(
+      (debugElement) => debugElement.name === 'app-home-section-list',
+    ).componentInstance as { store: { toggle(id: string): void } };
+
+    list.store.toggle('1');
+    fixture.detectChanges();
+
+    expect(save.disabled).toBe(false);
+    expect(element.querySelector('[data-dirty-badge]')).not.toBeNull();
+  });
+
+  it('saves from the topbar and shows the success toast', () => {
+    mount();
+    const page = fixture.componentInstance;
+
+    page.store.toggle('1');
+    page.save();
+    fixture.detectChanges();
+
+    expect(layout.saveCalls).toHaveLength(1);
+    expect(toast.success).toHaveBeenCalledWith('چیدمان صفحه اصلی ذخیره شد.');
+  });
+
+  it('shows a 422 message above the editor and keeps the draft', () => {
+    layout.saveError = new ApiError('VALIDATION', 'چیدمان معتبر نیست.', 422, {
+      'sections[0].title': ['عنوان کاروسل باید بین ۱ تا ۶۰ کاراکتر باشد.'],
+    });
+    mount();
+    const page = fixture.componentInstance;
+
+    page.store.toggle('1');
+    page.save();
+    fixture.detectChanges();
+
+    const banner = fixture.nativeElement.querySelector('[data-save-error]') as HTMLElement;
+    expect(banner.textContent).toContain('عنوان کاروسل باید بین ۱ تا ۶۰ کاراکتر باشد.');
+    expect(page.store.dirty()).toBe(true);
+  });
+
+  it('resets only after the confirmation', async () => {
+    mount();
+    const page = fixture.componentInstance;
+    page.store.toggle('1');
+
+    confirm.confirm.mockResolvedValue(false);
+    await page.resetLayout();
+    expect(confirm.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining('کاروسل‌های سفارشی') }),
+    );
+    expect(layout.resetCalls).toBe(0);
+
+    confirm.confirm.mockResolvedValue(true);
+    await page.resetLayout();
+    expect(layout.resetCalls).toBe(1);
+  });
+
+  it('opens the sections in a drawer on a phone', () => {
+    mount();
+    const element = fixture.nativeElement as HTMLElement;
+
+    (element.querySelector('[data-open-sections]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.sectionsOpen()).toBe(true);
+    expect(element.querySelector('[data-sections-drawer]')).not.toBeNull();
+  });
+
+  it('opens the banner drawer from the slider settings without touching the draft', () => {
+    mount();
+    const page = fixture.componentInstance;
+    page.store.toggle('1');
+    page.store.select('1');
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('[data-manage-slides]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(page.slidesOpen()).toBe(true);
+    expect(document.body.querySelector('app-banner-grid')).not.toBeNull();
+    expect(page.store.dirty()).toBe(true);
+
+    page.slidesOpen.set(false);
+    fixture.detectChanges();
+
+    expect(document.body.querySelector('app-banner-grid')).toBeNull();
+    expect(page.store.dirty()).toBe(true);
+  });
+
+  it('toggles full screen, locks the body and exits with Escape', () => {
+    mount();
+    const element = fixture.nativeElement as HTMLElement;
+
+    (element.querySelector('[data-toggle-fullscreen]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.fullscreen()).toBe(true);
+    expect(element.querySelector('[data-editor-shell]')?.classList).toContain('fixed');
     expect(document.body.style.overflow).toBe('hidden');
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
 
-    expect(aside.classList).not.toContain('fixed');
+    expect(fixture.componentInstance.fullscreen()).toBe(false);
     expect(document.body.style.overflow).toBe('');
+  });
+
+  it('hides every write control without content.manage', () => {
+    permissions.set(['content.view']);
+    mount();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('[data-save-layout]')).toBeNull();
+    expect(element.querySelector('[data-reset-layout]')).toBeNull();
+    expect(element.querySelector('[data-open-sections]')).not.toBeNull();
+  });
+
+  it('shows the list loading state until the answer', () => {
+    layout.hang = true;
+    fixture = TestBed.createComponent(BannersPage);
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="در حال بارگذاری چیدمان"]'),
+    ).not.toBeNull();
+  });
+
+  it('asks before leaving with a draft and lets a clean page go', () => {
+    mount();
+    const page = fixture.componentInstance;
+    const event = new Event('beforeunload', { cancelable: true });
+
+    page.store.toggle('1');
+    page.onBeforeUnload(event as BeforeUnloadEvent);
+    expect(event.defaultPrevented).toBe(true);
+
+    page.store.reset();
+    fixture.detectChanges();
+    const clean = new Event('beforeunload', { cancelable: true });
+    page.onBeforeUnload(clean as BeforeUnloadEvent);
+    expect(clean.defaultPrevented).toBe(false);
   });
 });

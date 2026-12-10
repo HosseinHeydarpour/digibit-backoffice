@@ -1,370 +1,241 @@
-@switch (viewState()) {
-  @case ('loading') {
+<div class="flex h-full min-h-0 flex-col">
+  @if (selected(); as section) {
+    <app-home-section-settings
+      [section]="section"
+      [editable]="editable()"
+      (back)="store.clearSelection()"
+      (manageSlides)="manageSlides.emit()"
+    />
+  } @else {
     <div
-      class="rounded-xl border border-gray-200 bg-white p-4 shadow-md dark:border-gray-700 dark:bg-gray-800"
-      role="status"
-      aria-busy="true"
-      aria-label="در حال بارگذاری چیدمان صفحه اصلی"
+      class="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200 p-3 dark:border-gray-700"
     >
-      <div class="mb-4 h-5 w-48 animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-      @for (i of [1, 2, 3, 4, 5]; track i) {
-        <div
-          class="flex items-center gap-3 border-t border-gray-100 py-3 first:border-0 dark:border-gray-700"
-        >
-          <div class="h-9 w-9 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700"></div>
-          <div class="h-4 w-1/3 animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-          <div
-            class="ms-auto h-6 w-10 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"
-          ></div>
-        </div>
-      }
-    </div>
-  }
-
-  @case ('error') {
-    <div
-      class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
-    >
-      <app-error-state [title]="listError()!" (retry)="retry()" />
-    </div>
-  }
-
-  @case ('empty') {
-    <div
-      class="rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
-    >
-      <app-empty-state
-        icon="pi pi-th-large"
-        title="سکشنی برای صفحهٔ اصلی پیدا نشد"
-        [description]="
-          canManage() ? 'چیدمان پیش‌فرض را برگردان تا یازده سکشن اولیه ساخته شوند.' : undefined
-        "
-        [actionLabel]="canManage() ? 'بازگردانی پیش‌فرض' : null"
-        (action)="reset()"
-      />
-    </div>
-  }
-
-  @default {
-    <section
-      class="rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
-      aria-label="سکشن‌های صفحه اصلی"
-    >
-      <div
-        class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 p-4 dark:border-gray-700"
-      >
-        <div class="min-w-0">
-          <h2 class="text-base font-bold text-gray-900 dark:text-white">سکشن‌های صفحه اصلی</h2>
-          <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-            با دستهٔ ردیف جابه‌جا کن؛ سکشن‌های ثابت فقط مخفی می‌شوند.
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <span
-            class="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300"
-          >
-            {{ sections().length | persianDigits }} سکشن · {{ hiddenCount() | persianDigits }} مخفی
-          </span>
-          @if (canManage()) {
-            <button pButton type="button" class="min-h-9" (click)="openCreate()" data-add-section>
-              <i class="pi pi-plus text-xs" aria-hidden="true"></i>
-              افزودن سکشن
-            </button>
-          }
-        </div>
+      <div class="min-w-0">
+        <h2 class="text-sm font-bold text-gray-900 dark:text-white">سکشن‌های صفحه اصلی</h2>
+        <p class="text-[11px] text-gray-500 dark:text-gray-400">
+          {{ store.sections().length | persianDigits }} سکشن ·
+          {{ store.hiddenCount() | persianDigits }} مخفی
+        </p>
       </div>
 
-      @if (!canManage()) {
-        <p
-          class="border-b border-gray-200 bg-gray-50 px-4 py-2 text-xs text-gray-500 dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-400"
+      @if (editable()) {
+        <button
+          pButton
+          type="button"
+          (click)="openCreate()"
+          class="max-sm:min-h-11"
+          data-add-section
         >
-          برای تغییر چیدمان به مجوز content.manage نیاز داری. ترتیب و وضعیت را می‌توانی ببینی.
-        </p>
+          <i class="pi pi-plus text-xs" aria-hidden="true"></i>
+          افزودن
+        </button>
       }
+    </div>
 
-      @if (collectionsFailed()) {
-        <p
-          class="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300"
-        >
-          لیست کالکشن‌ها دریافت نشد؛ انتخاب کالکشن برای سکشن‌های ثابت فعلاً کار نمی‌کند.
-          <button type="button" class="font-bold underline" (click)="loadCollections()">
-            تلاش دوباره
-          </button>
-        </p>
-      }
-
-      @if (saveError()) {
-        <p
-          role="alert"
-          class="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300"
-        >
-          {{ saveError() }}
-        </p>
-      }
-
-      <div
-        cdkDropList
-        [cdkDropListDisabled]="!canManage()"
-        (cdkDropListDropped)="drop($event)"
-        class="divide-y divide-gray-100 dark:divide-gray-700"
+    @if (store.saveError(); as message) {
+      <p
+        role="alert"
+        class="shrink-0 border-b border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300"
       >
-        @for (section of sections(); track section.id; let i = $index) {
+        {{ message }}
+      </p>
+    }
+
+    @if (!editable()) {
+      <p
+        class="shrink-0 border-b border-gray-200 bg-gray-50 px-3 py-2 text-[11px] text-gray-500 dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-400"
+      >
+        برای تغییر چیدمان به مجوز content.manage نیاز داری.
+      </p>
+    }
+
+    <div class="min-h-0 flex-1 overflow-y-auto">
+      @switch (viewState()) {
+        @case ('loading') {
           <div
-            cdkDrag
-            [attr.data-section-type]="section.type"
-            [attr.data-section-id]="section.id"
-            [attr.aria-current]="selectedId() === section.id ? 'true' : null"
-            (click)="selectRow(section)"
-            (keydown.enter)="selectRow(section)"
-            (keydown.space)="selectRow(section); $event.preventDefault()"
-            tabindex="0"
-            class="flex items-center gap-3 border-s-4 px-4 py-3 transition"
-            [class]="
-              selectedId() === section.id
-                ? 'border-primary bg-primary/5'
-                : 'border-transparent bg-white dark:bg-gray-800'
-            "
+            class="space-y-3 p-3"
+            role="status"
+            aria-busy="true"
+            aria-label="در حال بارگذاری چیدمان"
           >
-            @if (canManage()) {
-              <button
-                cdkDragHandle
-                type="button"
-                [attr.aria-label]="'جابه‌جایی ' + label(section)"
-                class="hidden h-9 w-9 shrink-0 cursor-grab items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex dark:hover:bg-gray-700"
-              >
-                <i class="pi pi-bars text-xs" aria-hidden="true"></i>
-              </button>
-            }
-
-            <span
-              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
-              aria-hidden="true"
-            >
-              <i [class]="icon(section)"></i>
-            </span>
-
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="truncate text-sm font-medium text-gray-900 dark:text-white">
-                  {{ label(section) }}
-                </span>
-                @if (isCustom(section)) {
-                  <span
-                    class="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary"
-                  >
-                    سفارشی
-                  </span>
-                }
-                <span class="text-[11px] text-gray-400 dark:text-gray-500">
-                  ترتیب {{ i + 1 | persianDigits }}
-                </span>
+            @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+              <div class="flex items-center gap-2">
+                <span class="size-4 animate-pulse rounded bg-gray-200 dark:bg-gray-700"></span>
+                <span class="size-9 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700"></span>
+                <span class="h-4 flex-1 animate-pulse rounded bg-gray-200 dark:bg-gray-700"></span>
+                <span class="size-6 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></span>
               </div>
-
-              @if (canManage()) {
-                <input
-                  pInputText
-                  type="text"
-                  class="mt-1 w-full max-w-sm !py-1.5 text-xs"
-                  [value]="section.title ?? ''"
-                  [attr.maxlength]="titleMax(section)"
-                  [placeholder]="label(section)"
-                  [attr.aria-label]="'تیتر ' + label(section)"
-                  [attr.data-title-section]="section.id"
-                  (click)="$event.stopPropagation()"
-                  (change)="onTitleChange(section, $event)"
-                />
-                <p class="mt-0.5 text-[11px] text-gray-400 dark:text-gray-500">
-                  خالی یعنی تیتر پیش‌فرض
-                </p>
-
-                @if (supportsCollection(section)) {
-                  <div class="mt-2 flex items-center gap-2">
-                    <label
-                      [for]="'section-collection-' + section.id"
-                      class="shrink-0 text-[11px] text-gray-500 dark:text-gray-400"
-                    >
-                      کالکشن
-                    </label>
-                    <p-select
-                      [inputId]="'section-collection-' + section.id"
-                      [ngModel]="section.config?.collectionId ?? null"
-                      (onChange)="setCollection(section, $event.value)"
-                      [options]="collectionOptions()"
-                      optionLabel="label"
-                      optionValue="value"
-                      [filter]="true"
-                      filterBy="label"
-                      appendTo="body"
-                      placeholder="پیش‌فرض"
-                      class="w-full max-w-xs"
-                      styleClass="w-full"
-                      [attr.data-collection-section]="section.id"
-                    />
-                  </div>
-                }
-              } @else {
-                <p class="truncate text-xs text-gray-500 dark:text-gray-400">
-                  {{ section.title || (isCustom(section) ? 'بدون عنوان' : 'تیتر پیش‌فرض') }}
-                </p>
-              }
-            </div>
-
-            @if (canManage()) {
-              <label
-                [for]="'section-visible-' + section.id"
-                class="inline-flex shrink-0 items-center justify-center max-sm:size-11"
-              >
-                <p-toggleswitch
-                  [inputId]="'section-visible-' + section.id"
-                  [ngModel]="section.isVisible"
-                  (click)="$event.preventDefault()"
-                  (onChange)="setVisible(section, !section.isVisible)"
-                  [pt]="{ slider: { style: { borderColor: 'var(--p-text-muted-color)' } } }"
-                  [ariaLabel]="'نمایش ' + label(section)"
-                  [attr.data-toggle-section]="section.id"
-                />
-              </label>
-
-              <div class="hidden items-center gap-1 sm:flex">
-                <button
-                  type="button"
-                  (click)="move(i, -1)"
-                  [disabled]="i === 0"
-                  [attr.aria-label]="'انتقال ' + label(section) + ' به بالا'"
-                  [attr.data-up-section]="section.id"
-                  class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
-                >
-                  <i class="pi pi-arrow-up text-xs" aria-hidden="true"></i>
-                </button>
-                <button
-                  type="button"
-                  (click)="move(i, 1)"
-                  [disabled]="i === sections().length - 1"
-                  [attr.aria-label]="'انتقال ' + label(section) + ' به پایین'"
-                  [attr.data-down-section]="section.id"
-                  class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-700"
-                >
-                  <i class="pi pi-arrow-down text-xs" aria-hidden="true"></i>
-                </button>
-                @if (isCustom(section)) {
-                  <button
-                    type="button"
-                    (click)="openEdit(section)"
-                    [attr.aria-label]="'ویرایش ' + label(section)"
-                    [attr.data-edit-section]="section.id"
-                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-gray-400 dark:hover:bg-gray-700"
-                  >
-                    <i class="pi pi-pencil text-xs" aria-hidden="true"></i>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="duplicate(section)"
-                    [attr.aria-label]="'کپی ' + label(section)"
-                    [attr.data-copy-section]="section.id"
-                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-gray-400 dark:hover:bg-gray-700"
-                  >
-                    <i class="pi pi-copy text-xs" aria-hidden="true"></i>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="remove(section)"
-                    [attr.aria-label]="'حذف ' + label(section)"
-                    [attr.data-delete-section]="section.id"
-                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-red-600 transition hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:text-red-400 dark:hover:bg-red-900/20"
-                  >
-                    <i class="pi pi-trash text-xs" aria-hidden="true"></i>
-                  </button>
-                }
-              </div>
-
-              <button
-                type="button"
-                (click)="menu.toggle($event)"
-                [attr.aria-label]="'اقدام‌های ' + label(section)"
-                class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:hidden dark:text-gray-400 dark:hover:bg-gray-700"
-              >
-                <i class="pi pi-ellipsis-v text-sm" aria-hidden="true"></i>
-              </button>
-              <p-menu #menu [popup]="true" appendTo="body" [model]="rowMenu(section, i)" />
-            } @else {
-              <span
-                class="inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
-                [class]="
-                  section.isVisible
-                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                    : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
-                "
-              >
-                {{ section.isVisible ? 'نمایان' : 'مخفی' }}
-              </span>
             }
           </div>
         }
-      </div>
 
-      @if (canManage()) {
-        <div
-          class="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-gray-200 bg-white/95 p-3 backdrop-blur dark:border-gray-700 dark:bg-gray-800/95"
-        >
-          <span
-            class="inline-flex items-center gap-1.5 text-xs"
-            [class]="
-              dirty() ? 'text-amber-600 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400'
-            "
-            [attr.data-dirty]="dirty()"
-          >
-            <span
-              class="size-1.5 rounded-full"
-              [class]="dirty() ? 'bg-amber-500' : 'bg-green-500'"
-              aria-hidden="true"
-            ></span>
-            {{ dirty() ? 'تغییرات ذخیره‌نشده' : 'همه‌چیز ذخیره شده' }}
-          </span>
+        @case ('error') {
+          <div class="p-4">
+            <app-error-state
+              [title]="store.loadError() ?? 'دریافت چیدمان ناموفق بود'"
+              (retry)="store.retry()"
+            />
+          </div>
+        }
 
-          <span class="flex-1"></span>
+        @case ('empty') {
+          <div class="p-4">
+            <app-empty-state
+              icon="pi pi-th-large"
+              title="سکشنی برای صفحهٔ اصلی پیدا نشد"
+              [description]="
+                editable() ? 'چیدمان پیش‌فرض را برگردان تا یازده سکشن اولیه ساخته شوند.' : undefined
+              "
+              [actionLabel]="editable() ? 'بازگردانی پیش‌فرض' : null"
+              (action)="resetLayout()"
+            />
+          </div>
+        }
 
-          <!-- [loading] + [disabled], not pLoading: that directive writes the native
-               disabled from its own input and would re-enable a clean save button. -->
-          <button
-            pButton
-            type="button"
-            severity="secondary"
-            [outlined]="true"
-            [loading]="resetting()"
-            [disabled]="saving() || resetting()"
-            (click)="reset()"
-            data-reset-layout
+        @default {
+          <div
+            cdkDropList
+            [cdkDropListDisabled]="!editable()"
+            (cdkDropListDropped)="drop($event)"
+            class="divide-y divide-gray-100 dark:divide-gray-700"
+            role="list"
+            aria-label="سکشن‌های صفحه اصلی"
+            data-section-list
           >
-            بازگردانی پیش‌فرض
-          </button>
-          <button
-            pButton
-            type="button"
-            [loading]="saving()"
-            [disabled]="!dirty() || saving() || resetting()"
-            (click)="save()"
-            data-save-layout
-          >
-            ذخیره چیدمان
-          </button>
-        </div>
+            @for (section of store.sections(); track section.id; let i = $index) {
+              <div
+                cdkDrag
+                (cdkDragStarted)="onDragStarted()"
+                (cdkDragEnded)="onDragEnded()"
+                class="flex items-center gap-1 px-2 py-1 transition-colors"
+                [class.opacity-60]="!section.isVisible"
+                [attr.data-section-type]="section.type"
+                [attr.data-section-id]="section.id"
+                role="listitem"
+              >
+                @if (editable()) {
+                  <button
+                    cdkDragHandle
+                    type="button"
+                    class="flex h-9 w-9 shrink-0 cursor-grab items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary max-sm:h-11 max-sm:w-11 dark:hover:bg-gray-700"
+                    [attr.aria-label]="'جابه‌جایی ' + label(section)"
+                    data-drag-handle
+                  >
+                    <i class="pi pi-bars text-xs" aria-hidden="true"></i>
+                  </button>
+                }
+
+                <button
+                  type="button"
+                  (click)="select(section)"
+                  [attr.aria-pressed]="store.selectedId() === section.id"
+                  class="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-start transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-gray-700/50"
+                  [attr.data-select-section]="section.id"
+                >
+                  <span
+                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                    aria-hidden="true"
+                  >
+                    <i [class]="icon(section)"></i>
+                  </span>
+
+                  <span class="min-w-0 flex-1">
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <span class="truncate text-sm font-medium text-gray-900 dark:text-white">
+                        {{ label(section) }}
+                      </span>
+                      <span
+                        class="shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold"
+                        [class]="
+                          section.type === 'product-carousel'
+                            ? 'bg-primary/10 text-primary'
+                            : 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400'
+                        "
+                      >
+                        {{ section.type === 'product-carousel' ? 'سفارشی' : 'ثابت' }}
+                      </span>
+                    </span>
+                    <span class="block truncate text-[11px] text-gray-500 dark:text-gray-400">
+                      {{ section.title || 'تیتر پیش‌فرض' }}
+                    </span>
+                  </span>
+                </button>
+
+                <div class="flex shrink-0 items-center">
+                  <button
+                    type="button"
+                    class="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 max-sm:h-11 max-sm:w-11 dark:text-gray-400 dark:hover:bg-gray-700"
+                    [disabled]="!editable()"
+                    [attr.aria-pressed]="section.isVisible"
+                    [attr.aria-label]="
+                      (section.isVisible ? 'مخفی‌کردن ' : 'نمایش ') + label(section)
+                    "
+                    (click)="toggle(section)"
+                    pTooltip="نمایش/مخفی"
+                    tooltipPosition="top"
+                    [attr.data-toggle-section]="section.id"
+                  >
+                    <i
+                      class="pi text-xs"
+                      [class.pi-eye]="section.isVisible"
+                      [class.pi-eye-slash]="!section.isVisible"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="hidden h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 sm:flex dark:text-gray-400 dark:hover:bg-gray-700"
+                    [disabled]="!editable() || i === 0"
+                    [attr.aria-label]="'انتقال ' + label(section) + ' به بالا'"
+                    (click)="move(i, -1)"
+                    [attr.data-up-section]="section.id"
+                  >
+                    <i class="pi pi-arrow-up text-xs" aria-hidden="true"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="hidden h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 sm:flex dark:text-gray-400 dark:hover:bg-gray-700"
+                    [disabled]="!editable() || i === store.sections().length - 1"
+                    [attr.aria-label]="'انتقال ' + label(section) + ' به پایین'"
+                    (click)="move(i, 1)"
+                    [attr.data-down-section]="section.id"
+                  >
+                    <i class="pi pi-arrow-down text-xs" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
       }
-    </section>
+    </div>
+
+    @if (store.dirty() && invalid()) {
+      <p
+        class="shrink-0 border-t border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300"
+        role="status"
+      >
+        یک سکشن مقدار نامعتبر دارد؛ برای فعال‌شدن ذخیره، تنظیماتش را کامل کن.
+      </p>
+    }
   }
-}
+</div>
 
 <p-dialog
   [visible]="dialogOpen()"
   (visibleChange)="onDialogVisibility($event)"
   [modal]="true"
   [draggable]="false"
+  appendTo="body"
   [style]="{ width: '34rem' }"
   [breakpoints]="{ '640px': '95vw' }"
-  [header]="editing() ? 'ویرایش کاروسل' : 'افزودن کاروسل'"
+  header="افزودن کاروسل"
 >
   @if (dialogOpen()) {
     <app-home-section-dialog
-      [section]="editing()"
+      [section]="null"
       (saved)="onSectionSaved($event)"
       (cancelled)="closeDialog()"
     />
