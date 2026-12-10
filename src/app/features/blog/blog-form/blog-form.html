@@ -1,4 +1,4 @@
-﻿@if (editError(); as message) {
+@if (editError(); as message) {
   <app-page-header title="ویرایش مقاله" />
   <div
     class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
@@ -177,6 +177,20 @@
               ></textarea>
             </app-form-field>
           </div>
+        </div>
+
+        <div
+          class="rounded-xl border border-gray-200 bg-white p-4 shadow-md sm:p-6 dark:border-gray-700 dark:bg-gray-800"
+        >
+          <h2 class="mb-3 text-sm font-bold text-gray-800 dark:text-white">مقالات مرتبط</h2>
+          <app-blog-related-posts
+            [selected]="relatedPosts()"
+            [suggestions]="relatedSuggestions()"
+            (searchPosts)="searchRelated($event)"
+            (addPost)="addRelated($event)"
+            (removePost)="removeRelated($event)"
+            (movePost)="moveRelated($event)"
+          />
         </div>
       </div>
 

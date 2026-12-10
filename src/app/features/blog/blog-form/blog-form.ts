@@ -37,9 +37,15 @@ import { InputText } from 'primeng/inputtext';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 
-import type { BlogCategory, BlogMediaAsset, BlogPost, BlogPostStatus } from '../models/blog.model';
+import type {
+  BlogCategory,
+  BlogMediaAsset,
+  BlogPost,
+  BlogPostStatus,
+  BlogRelatedPost,
+} from '../models/blog.model';
 import { BlogService } from '../services/blog.service';
 
 import {
@@ -54,6 +60,7 @@ import {
   publishBlocker,
 } from './blog-form.validators';
 import type { BlogPostEditResult } from './blog-post.resolver';
+import { BlogRelatedPosts } from './blog-related-posts';
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
@@ -96,6 +103,7 @@ interface QuillEditor {
     ReactiveFormsModule,
     RouterLink,
     AssetUrlPipe,
+    BlogRelatedPosts,
     FormField,
     JalaliDatepicker,
     LoadingDirective,
@@ -169,6 +177,12 @@ export class BlogForm implements OnChanges {
 
   readonly post = signal<BlogPost | null>(null);
 
+  readonly relatedPosts = signal<BlogRelatedPost[]>([]);
+
+  readonly relatedSuggestions = signal<BlogRelatedPost[]>([]);
+
+  private readonly relatedSearch$ = new Subject<string>();
+
   readonly scheduleError = signal<string | null>(null);
 
   @ViewChild('inlineImage') private inlineImage?: ElementRef<HTMLInputElement>;
@@ -230,6 +244,7 @@ export class BlogForm implements OnChanges {
       nonNullable: true,
       validators: [Validators.maxLength(BLOG_SEO_DESCRIPTION_MAX)],
     }),
+    relatedPostIds: new FormControl<string[]>([], { nonNullable: true }),
   });
 
   readonly isEdit = computed(() => this.post() !== null);
@@ -309,6 +324,31 @@ export class BlogForm implements OnChanges {
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.loadMedia());
 
+    this.relatedSearch$
+      .pipe(
+        debounceTime(250),
+        switchMap((query) => this.blog.list({ q: query.trim(), page: 1, pageSize: 20 })),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (page) => {
+          const selfId = this.post()?.id;
+          const chosen = new Set(this.relatedPosts().map((item) => item.id));
+
+          this.relatedSuggestions.set(
+            page.items
+              .filter((item) => item.id !== selfId && !chosen.has(item.id))
+              .map((item) => ({
+                id: item.id,
+                title: item.title,
+                slug: item.slug,
+                status: item.status,
+              })),
+          );
+        },
+        error: () => this.relatedSuggestions.set([]),
+      });
+
     this.loadCategories();
     this.loadFromInput();
 
@@ -356,6 +396,45 @@ export class BlogForm implements OnChanges {
     }
 
     return null;
+  }
+
+  searchRelated(query: string): void {
+    this.relatedSearch$.next(query);
+  }
+
+  addRelated(post: BlogRelatedPost): void {
+    if (
+      post.id === this.post()?.id ||
+      this.relatedPosts().length >= 6 ||
+      this.relatedPosts().some((item) => item.id === post.id)
+    ) {
+      return;
+    }
+
+    this.relatedPosts.update((list) => [...list, post]);
+    this.syncRelatedPostIds();
+  }
+
+  removeRelated(id: string): void {
+    this.relatedPosts.update((list) => list.filter((post) => post.id !== id));
+    this.syncRelatedPostIds();
+  }
+
+  moveRelated(event: { index: number; direction: -1 | 1 }): void {
+    const list = [...this.relatedPosts()];
+    const target = event.index + event.direction;
+
+    if (target < 0 || target >= list.length) {
+      return;
+    }
+
+    [list[event.index], list[target]] = [list[target], list[event.index]];
+    this.relatedPosts.set(list);
+    this.syncRelatedPostIds();
+  }
+
+  private syncRelatedPostIds(): void {
+    this.form.controls.relatedPostIds.setValue(this.relatedPosts().map((post) => post.id));
   }
 
   categoryFieldError(name: string): string | null {
@@ -675,6 +754,7 @@ export class BlogForm implements OnChanges {
               (current?.publishedAtUtc ? new Date(current.publishedAtUtc).toISOString() : null))
             : null,
       rowVersion: current?.rowVersion,
+      relatedPostIds: value.relatedPostIds,
     };
 
     this.saving.set(true);
@@ -761,6 +841,7 @@ export class BlogForm implements OnChanges {
   private hydrate(post: BlogPost): void {
     this.slugEdited = true;
     this.post.set(post);
+    this.relatedPosts.set([...(post.relatedPosts ?? [])]);
     this.form.reset({
       title: post.title,
       slug: post.slug,
@@ -769,6 +850,7 @@ export class BlogForm implements OnChanges {
       categoryId: post.categoryId,
       seoTitle: post.seoTitle,
       seoDescription: post.seoDescription,
+      relatedPostIds: (post.relatedPosts ?? []).map((item) => item.id),
     });
     this.coverMediaAssetId.set(post.coverMediaAssetId);
     this.coverImageUrl.set(post.coverImageUrl ?? '');

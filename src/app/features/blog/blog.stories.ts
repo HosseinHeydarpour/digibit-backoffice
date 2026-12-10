@@ -77,6 +77,7 @@ const DETAIL: BlogPost = {
   seoDescription: 'نکات مهم خرید لپ‌تاپ',
   readingMinutes: 4,
   rowVersion: '42',
+  relatedPosts: [{ id: DRAFT.id, title: DRAFT.title, slug: DRAFT.slug, status: DRAFT.status }],
 };
 
 const COMMENT: BlogComment = {

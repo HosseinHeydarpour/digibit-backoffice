@@ -47,6 +47,7 @@ function mapPost(raw: PostRaw): BlogPost {
     coverMediaAssetId: raw.coverMediaAssetId ?? null,
     seoTitle: raw.seoTitle ?? '',
     seoDescription: raw.seoDescription ?? '',
+    relatedPosts: raw.relatedPosts ?? [],
     publishedAtUtc: optionalMillis(raw.publishedAtUtc),
     createdAt: millis(raw.createdAt),
     updatedAt: optionalMillis(raw.updatedAt),
@@ -61,6 +62,7 @@ function mapListRow(raw: PostRaw): BlogPostListItem {
     rowVersion: '',
     categoryId: '',
     readingMinutes: 0,
+    relatedPosts: [],
   });
 
   return {

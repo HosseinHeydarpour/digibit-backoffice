@@ -1,0 +1,87 @@
+<div class="space-y-2">
+  <label
+    for="related-posts-search"
+    class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+  >
+    افزودن مقالهٔ مرتبط
+  </label>
+
+  <p-autoComplete
+    inputId="related-posts-search"
+    [formControl]="picker"
+    [suggestions]="available()"
+    (completeMethod)="onSearch($event)"
+    (onSelect)="onSelect($event)"
+    optionLabel="title"
+    [dropdown]="true"
+    [forceSelection]="true"
+    [completeOnFocus]="true"
+    [minLength]="0"
+    [delay]="0"
+    [appendTo]="'body'"
+    placeholder="جستجوی عنوان مقاله…"
+    ariaLabel="جستجوی مقاله برای افزودن"
+    dropdownAriaLabel="نمایش مقاله‌ها"
+    emptyMessage="مقاله‌ای پیدا نشد."
+    styleClass="w-full"
+    inputStyleClass="w-full"
+    [disabled]="!canAdd()"
+  />
+
+  <p class="text-xs text-gray-500 dark:text-gray-400">
+    حداکثر {{ maxLabel() }} مقاله؛ ترتیب همین فهرست، ترتیب نمایش است.
+  </p>
+
+  @if (selected().length > 0) {
+    <ul class="space-y-2">
+      @for (post of selected(); track post.id; let i = $index; let last = $last) {
+        <li
+          class="flex items-center gap-1 rounded-lg border border-gray-200 p-2 dark:border-gray-700"
+        >
+          <span class="w-5 shrink-0 text-xs text-gray-400">{{ i + 1 | persianDigits }}</span>
+          <span class="min-w-0 flex-1 truncate text-sm">{{ post.title }}</span>
+          <span class="hidden shrink-0 text-[11px] text-gray-500 sm:inline">{{
+            statusLabel(post.status)
+          }}</span>
+          <button
+            type="button"
+            pButton
+            severity="secondary"
+            [text]="true"
+            [disabled]="i === 0"
+            (click)="onMove(i, -1)"
+            [attr.aria-label]="'جابه‌جایی ' + post.title + ' به بالا'"
+            class="max-sm:min-h-11 max-sm:min-w-11"
+          >
+            <i class="pi pi-arrow-up text-xs" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            pButton
+            severity="secondary"
+            [text]="true"
+            [disabled]="last"
+            (click)="onMove(i, 1)"
+            [attr.aria-label]="'جابه‌جایی ' + post.title + ' به پایین'"
+            class="max-sm:min-h-11 max-sm:min-w-11"
+          >
+            <i class="pi pi-arrow-down text-xs" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            pButton
+            severity="danger"
+            [text]="true"
+            (click)="onRemove(post.id)"
+            [attr.aria-label]="'حذف ' + post.title"
+            class="max-sm:min-h-11 max-sm:min-w-11"
+          >
+            <i class="pi pi-times text-xs" aria-hidden="true"></i>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="text-xs text-gray-500 dark:text-gray-400">هنوز مقاله‌ای لینک نشده است.</p>
+  }
+</div>

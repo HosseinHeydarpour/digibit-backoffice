@@ -19,6 +19,14 @@ export interface BlogCategoryRef {
   readonly slug: string;
 }
 
+/** One curated related article, in display order. */
+export interface BlogRelatedPost {
+  readonly id: EntityId;
+  readonly title: string;
+  readonly slug: string;
+  readonly status: BlogPostStatus;
+}
+
 export interface BlogPostListItem {
   readonly id: EntityId;
   readonly title: string;
@@ -44,6 +52,8 @@ export interface BlogPost extends BlogPostListItem {
   readonly seoDescription: string;
   readonly readingMinutes: number;
   readonly rowVersion: string;
+  /** Curated links, already in display order. */
+  readonly relatedPosts: readonly BlogRelatedPost[];
 }
 
 export interface BlogPostQuery {
@@ -67,6 +77,8 @@ export interface BlogPostInput {
   readonly status: BlogPostStatus;
   readonly publishedAtUtc: string | null;
   readonly rowVersion?: string;
+  /** Always sent, even empty, so an edit can clear the links. */
+  readonly relatedPostIds: readonly string[];
 }
 
 export interface BlogMediaAsset {

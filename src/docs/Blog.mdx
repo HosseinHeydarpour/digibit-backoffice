@@ -78,6 +78,20 @@ work actually happens.
 - **A category can be created inline.** The button under the select needs
   `blog.manage`; the new category is appended to the list and selected on the article,
   and the form stays dirty until the article is saved.
+- **مقالات مرتبط از خود فرم انتخاب می‌شوند.** جستجو ۲۰ نتیجه از API می‌گیرد؛
+  خود مقاله و مقاله‌های انتخاب‌شده از گزینه‌ها حذف می‌شوند. حداکثر ۶ لینک، بدون
+  تکرار، و ترتیب فهرست همان ترتیب نمایش است. فرم همیشه `relatedPostIds` را
+  می‌فرستد؛ آرایهٔ خالی لینک‌های قبلی را پاک می‌کند.
+- **Related posts are picked in the form.** The search asks the API for 20 rows,
+  drops the article itself and everything already selected, caps the list at six
+  with no duplicates, and preserves the order shown. The form always sends
+  `relatedPostIds`; an empty array clears the stored links.
+- **مدل و سرویس.** `BlogPost.relatedPosts` آرایه‌ای از `{ id, title, slug, status }`
+  به ترتیب نمایش است و `BlogPostInput.relatedPostIds` همیشه آرایه است. سرویس این
+  فیلد را در `mapPost` نگاشت می‌کند و فرم تنها نویسندهٔ آن است.
+- **Model and service.** `BlogPost.relatedPosts` is `{ id, title, slug, status }[]`
+  in display order, and `BlogPostInput.relatedPostIds` is always an array. The
+  service maps the field in `mapPost`; the form is its only writer.
 - **ترک فرم می‌پرسد.** `unsavedChangesGuard` هر خروج درون‌برنامه‌ای را می‌گیرد و
   `beforeunload` رفرش/بستن تب را؛ بعد از ذخیرهٔ موفق هیچ‌کدام مزاحم نمی‌شوند.
 - **Leaving asks first.** The route guard covers in-app exits and `beforeunload`

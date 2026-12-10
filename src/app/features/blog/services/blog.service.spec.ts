@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '@env/environment';
 
-import type { BlogCategory } from '../models/blog.model';
+import type { BlogCategory, BlogRelatedPost } from '../models/blog.model';
 
 import { BlogService } from './blog.service';
 
@@ -28,6 +28,7 @@ const RAW_POST = {
   seoDescription: 'توضیح',
   readingMinutes: 3,
   rowVersion: '123',
+  relatedPosts: [],
 };
 
 describe('BlogService (BO-L09..L13)', () => {
@@ -87,6 +88,37 @@ describe('BlogService (BO-L09..L13)', () => {
       isActive: true,
       postCount: 0,
     });
+  });
+
+  it('sends relatedPostIds and maps the related posts in the detail', () => {
+    let related: readonly BlogRelatedPost[] = [];
+
+    service
+      .create({
+        title: RAW_POST.title,
+        slug: RAW_POST.slug,
+        summary: RAW_POST.summary,
+        contentHtml: RAW_POST.contentHtml,
+        categoryId: 'c1',
+        coverMediaAssetId: 'm1',
+        seoTitle: RAW_POST.seoTitle,
+        seoDescription: RAW_POST.seoDescription,
+        status: 'draft',
+        publishedAtUtc: null,
+        relatedPostIds: ['p2'],
+      })
+      .subscribe((created) => (related = created.relatedPosts));
+
+    const request = httpMock.expectOne(`${environment.API_BASE_URL}/admin/blog/posts`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body.relatedPostIds).toEqual(['p2']);
+
+    request.flush({
+      ...RAW_POST,
+      relatedPosts: [{ id: 'p2', title: 'مرتبط', slug: 'related', status: 'published' }],
+    });
+
+    expect(related).toEqual([{ id: 'p2', title: 'مرتبط', slug: 'related', status: 'published' }]);
   });
 
   it('maps a detail row and keeps the row version for optimistic concurrency', () => {

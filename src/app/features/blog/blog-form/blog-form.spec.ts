@@ -7,7 +7,13 @@ import type { Page } from '@shared/models';
 import { resolveAssetUrl } from '@shared/pipes/asset-url.pipe';
 import { Observable, of } from 'rxjs';
 
-import type { BlogCategory, BlogMediaAsset, BlogPost } from '../models/blog.model';
+import type {
+  BlogCategory,
+  BlogMediaAsset,
+  BlogPost,
+  BlogPostListItem,
+  BlogRelatedPost,
+} from '../models/blog.model';
 import { BlogService } from '../services/blog.service';
 
 import { BlogForm } from './blog-form';
@@ -23,6 +29,11 @@ const CATEGORY: BlogCategory = {
   isActive: true,
   postCount: 0,
 };
+
+const RELATED: BlogRelatedPost[] = [
+  { id: 'p2', title: 'مقالهٔ مرتبط', slug: 'related', status: 'published' },
+  { id: 'p3', title: 'مقالهٔ دیگر', slug: 'other', status: 'draft' },
+];
 
 const MEDIA: BlogMediaAsset = {
   id: 'm1',
@@ -57,6 +68,7 @@ function post(overrides: Partial<BlogPost> = {}): BlogPost {
     seoDescription: '',
     readingMinutes: 1,
     rowVersion: '1',
+    relatedPosts: [],
     ...overrides,
   };
 }
@@ -70,6 +82,15 @@ class BlogServiceStub {
 
   categories(): Observable<BlogCategory[]> {
     return of([CATEGORY]);
+  }
+
+  list(): Observable<Page<BlogPostListItem>> {
+    return of({
+      items: [post({ id: 'p1' }), post({ id: 'p2' })],
+      total: 2,
+      page: 1,
+      pageSize: 20,
+    });
   }
 
   createCategory(input: unknown): Observable<BlogCategory> {
@@ -162,6 +183,7 @@ describe('BlogForm (BO-L10/L11)', () => {
       categoryId: 'c1',
       seoTitle: '',
       seoDescription: '',
+      relatedPostIds: [],
     });
 
     expect(component.publishBlockerMessage()).toContain('کاور');
@@ -179,11 +201,13 @@ describe('BlogForm (BO-L10/L11)', () => {
       categoryId: 'c1',
       seoTitle: '',
       seoDescription: '',
+      relatedPostIds: [],
     });
 
     component.saveDraft();
 
     expect((service.created[0] as { status: string }).status).toBe('draft');
+    expect((service.created[0] as { relatedPostIds: string[] }).relatedPostIds).toEqual([]);
   });
 
   it('keeps a published article published when saving the form', async () => {
@@ -249,6 +273,62 @@ describe('BlogForm (BO-L10/L11)', () => {
     ) as HTMLImageElement | undefined;
 
     expect(thumb?.getAttribute('src')).toBe(resolveAssetUrl('/media/cover.jpg'));
+  });
+
+  it('hydrates related posts in edit mode', async () => {
+    await mount({ post: post({ relatedPosts: RELATED }) });
+
+    expect(component.relatedPosts()).toEqual(RELATED);
+    expect(component.form.controls.relatedPostIds.value).toEqual(['p2', 'p3']);
+  });
+
+  it('caps related posts at six and ignores duplicates and the article itself', async () => {
+    await mount({ post: post({ id: 'p1' }) });
+
+    const posts = Array.from({ length: 7 }, (_, index) => ({
+      id: `r${index}`,
+      title: `مرتبط ${index}`,
+      slug: `related-${index}`,
+      status: 'draft' as const,
+    }));
+
+    posts.forEach((item) => component.addRelated(item));
+    expect(component.relatedPosts()).toHaveLength(6);
+
+    component.addRelated(posts[0]);
+    component.addRelated({ id: 'p1', title: 'خودش', slug: 'self', status: 'draft' });
+
+    expect(component.relatedPosts()).toHaveLength(6);
+    expect(component.form.controls.relatedPostIds.value).toEqual(
+      posts.slice(0, 6).map((item) => item.id),
+    );
+  });
+
+  it('reorders and removes related posts and keeps the ids in step', async () => {
+    await mount();
+    RELATED.forEach((item) => component.addRelated(item));
+    component.addRelated({ id: 'p4', title: 'مقالهٔ چهارم', slug: 'fourth', status: 'draft' });
+
+    component.moveRelated({ index: 0, direction: 1 });
+    expect(component.relatedPosts().map((item) => item.id)).toEqual(['p3', 'p2', 'p4']);
+
+    component.removeRelated('p3');
+    expect(component.relatedPosts().map((item) => item.id)).toEqual(['p2', 'p4']);
+    expect(component.form.controls.relatedPostIds.value).toEqual(['p2', 'p4']);
+  });
+
+  it('never suggests the article itself when searching', async () => {
+    await mount({ post: post({ id: 'p1' }) });
+    vi.useFakeTimers();
+
+    try {
+      component.searchRelated('');
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(component.relatedSuggestions().map((item) => item.id)).toEqual(['p2']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('creates a category inline and selects it on the article', async () => {
