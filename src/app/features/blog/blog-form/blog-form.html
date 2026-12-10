@@ -1,0 +1,485 @@
+﻿@if (editError(); as message) {
+  <app-page-header title="ویرایش مقاله" />
+  <div
+    class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+  >
+    <app-error-state [title]="message" (retry)="retryLoad()" />
+  </div>
+} @else {
+  <app-page-header
+    [title]="isEdit() ? 'ویرایش مقاله' : 'مقالهٔ جدید'"
+    description="عنوان، محتوا، دسته و تصویر کاور مقاله را مدیریت کنید"
+  >
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      [text]="true"
+      routerLink="/blog"
+      page-header-actions
+      class="min-h-10 max-sm:min-h-11"
+    >
+      بازگشت به فهرست
+    </button>
+  </app-page-header>
+
+  @if (loading()) {
+    <div
+      class="rounded-xl border border-gray-200 bg-white p-10 dark:border-gray-700 dark:bg-gray-800"
+    >
+      <p-progressspinner />
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="saveDraft()" class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+      <div class="space-y-4 xl:col-span-2">
+        <div
+          class="rounded-xl border border-gray-200 bg-white p-4 shadow-md sm:p-6 dark:border-gray-700 dark:bg-gray-800"
+        >
+          <div class="space-y-4">
+            <app-form-field
+              controlName="title"
+              label="عنوان مقاله"
+              inputId="blog-title"
+              [hint]="
+                'بین ' + titleMin + ' و ' + titleMax + ' کاراکتر · ' + titleCount() + ' وارد شده'
+              "
+              [error]="fieldError('title')"
+            >
+              <input pInputText id="blog-title" formControlName="title" class="w-full" />
+            </app-form-field>
+
+            <app-form-field
+              controlName="slug"
+              label="اسلاگ (آدرس)"
+              inputId="blog-slug"
+              hint="فقط حروف انگلیسی کوچک، عدد و خط تیره؛ خودکار از عنوان ساخته می‌شود"
+              [error]="fieldError('slug')"
+            >
+              <div class="flex items-center gap-1">
+                <span class="text-sm text-gray-400" dir="ltr">/blog/</span>
+                <input pInputText id="blog-slug" formControlName="slug" class="w-full" dir="ltr" />
+              </div>
+            </app-form-field>
+
+            <app-form-field
+              controlName="summary"
+              label="خلاصه"
+              inputId="blog-summary"
+              [hint]="summaryCount() + ' از ' + summaryMax + ' کاراکتر'"
+              [error]="fieldError('summary')"
+            >
+              <textarea
+                id="blog-summary"
+                rows="3"
+                pTextarea
+                formControlName="summary"
+                class="w-full"
+              ></textarea>
+            </app-form-field>
+
+            <app-form-field
+              controlName="contentHtml"
+              label="متن مقاله"
+              inputId="blog-content"
+              [hint]="'عناوین H2 فهرست مطالب می‌سازند · ' + contentCount() + ' کاراکتر'"
+              [error]="fieldError('contentHtml')"
+            >
+              <p-editor
+                inputId="blog-content"
+                formControlName="contentHtml"
+                [style]="{ height: '22rem' }"
+                placeholder="متن مقاله را اینجا بنویسید…"
+              >
+                <ng-template pTemplate="header">
+                  <span class="ql-formats">
+                    <select class="ql-header">
+                      <option value="2"></option>
+                      <option value="3"></option>
+                      <option selected></option>
+                    </select>
+                  </span>
+                  <span class="ql-formats">
+                    <button class="ql-bold" type="button" aria-label="درشت"></button>
+                    <button class="ql-italic" type="button" aria-label="ایتالیک"></button>
+                    <button class="ql-underline" type="button" aria-label="زیرخط"></button>
+                  </span>
+                  <span class="ql-formats">
+                    <button
+                      class="ql-list"
+                      value="ordered"
+                      type="button"
+                      aria-label="فهرست شماره‌دار"
+                    ></button>
+                    <button
+                      class="ql-list"
+                      value="bullet"
+                      type="button"
+                      aria-label="فهرست نقطه‌ای"
+                    ></button>
+                    <button class="ql-blockquote" type="button" aria-label="نقل قول"></button>
+                  </span>
+                  <span class="ql-formats">
+                    <button class="ql-link" type="button" aria-label="پیوند"></button>
+                    <button class="ql-image" type="button" aria-label="تصویر"></button>
+                  </span>
+                </ng-template>
+              </p-editor>
+            </app-form-field>
+          </div>
+        </div>
+
+        <div
+          class="rounded-xl border border-gray-200 bg-white p-4 shadow-md sm:p-6 dark:border-gray-700 dark:bg-gray-800"
+        >
+          <h2 class="mb-4 text-sm font-bold text-gray-800 dark:text-white">سئو</h2>
+          <div class="space-y-4">
+            <app-form-field
+              controlName="seoTitle"
+              label="عنوان متا"
+              inputId="blog-seo-title"
+              [hint]="seoTitleCount() + ' از ' + seoTitleMax + ' کاراکتر'"
+              [error]="fieldError('seoTitle')"
+            >
+              <input pInputText id="blog-seo-title" formControlName="seoTitle" class="w-full" />
+            </app-form-field>
+
+            <app-form-field
+              controlName="seoDescription"
+              label="توضیحات متا"
+              inputId="blog-seo-description"
+              [hint]="seoDescriptionCount() + ' از ' + seoDescriptionMax + ' کاراکتر'"
+              [error]="fieldError('seoDescription')"
+            >
+              <textarea
+                id="blog-seo-description"
+                rows="3"
+                pTextarea
+                formControlName="seoDescription"
+                class="w-full"
+              ></textarea>
+            </app-form-field>
+          </div>
+        </div>
+      </div>
+
+      <aside class="space-y-4">
+        <div
+          class="rounded-xl border border-gray-200 bg-white p-4 shadow-md dark:border-gray-700 dark:bg-gray-800"
+        >
+          <h2 class="mb-3 text-sm font-bold text-gray-800 dark:text-white">دسته‌بندی</h2>
+          <p-select
+            inputId="blog-category"
+            formControlName="categoryId"
+            [options]="categoryOptions()"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            [filter]="true"
+            filterBy="label"
+            placeholder="انتخاب دسته…"
+            class="w-full"
+            styleClass="w-full"
+          />
+          @if (fieldError('categoryId')) {
+            <p class="mt-1 text-xs text-red-600">{{ fieldError('categoryId') }}</p>
+          }
+          @if (categories().length === 0) {
+            <p class="mt-2 text-xs text-amber-600">
+              هنوز دسته‌ای ساخته نشده؛ از «دسته‌بندی‌ها» یکی بسازید.
+            </p>
+          }
+        </div>
+
+        <div
+          class="rounded-xl border border-gray-200 bg-white p-4 shadow-md dark:border-gray-700 dark:bg-gray-800"
+        >
+          <h2 class="mb-3 text-sm font-bold text-gray-800 dark:text-white">تصویر کاور</h2>
+          @if (coverImageUrl()) {
+            <img
+              [src]="coverImageUrl()"
+              alt="کاور مقاله"
+              class="mb-3 w-full rounded-lg border border-gray-200 object-cover dark:border-gray-700"
+              style="aspect-ratio: 16 / 9"
+            />
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                pButton
+                severity="secondary"
+                [text]="true"
+                (click)="openMedia()"
+                class="min-h-10"
+              >
+                تغییر تصویر
+              </button>
+              <button
+                type="button"
+                pButton
+                severity="danger"
+                [text]="true"
+                (click)="removeCover()"
+                class="min-h-10"
+              >
+                حذف
+              </button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              (click)="openMedia()"
+              class="flex w-full flex-col items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 p-6 text-sm text-gray-500 transition hover:border-primary hover:text-primary dark:border-gray-600 dark:text-gray-400"
+            >
+              <i class="pi pi-image text-2xl" aria-hidden="true"></i>
+              انتخاب از کتابخانه رسانه
+            </button>
+          }
+          <label
+            class="mt-3 inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm text-primary"
+          >
+            <i class="pi pi-upload text-xs" aria-hidden="true"></i>
+            بارگذاری تصویر تازه
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              class="sr-only"
+              (change)="uploadCover($event)"
+              [disabled]="uploading()"
+            />
+          </label>
+          @if (uploading()) {
+            <p class="mt-2 text-xs text-gray-500">در حال بارگذاری…</p>
+          }
+          @if (uploadError(); as error) {
+            <p class="mt-2 text-xs text-red-600">{{ error }}</p>
+          }
+        </div>
+
+        <div
+          class="rounded-xl border border-gray-200 bg-white p-4 shadow-md dark:border-gray-700 dark:bg-gray-800"
+        >
+          <h2 class="mb-3 text-sm font-bold text-gray-800 dark:text-white">انتشار</h2>
+          @if (post(); as article) {
+            <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">
+              وضعیت فعلی:
+              {{
+                article.effectiveStatus === 'published'
+                  ? 'منتشرشده'
+                  : article.effectiveStatus === 'scheduled'
+                    ? 'زمان‌بندی‌شده'
+                    : 'پیش‌نویس'
+              }}
+              @if (article.publishedAtUtc) {
+                · {{ article.publishedAtUtc | persianDate }}
+              }
+            </p>
+          } @else {
+            <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">
+              مقالهٔ تازه به‌صورت پیش‌نویس ذخیره می‌شود.
+            </p>
+          }
+
+          @if (publishBlockerMessage(); as blocker) {
+            <p
+              class="mb-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+            >
+              {{ blocker }}
+            </p>
+          }
+
+          <div class="space-y-2">
+            <button
+              type="submit"
+              pButton
+              pLoading
+              [loading]="saving()"
+              [disabled]="saving()"
+              class="w-full min-h-11"
+            >
+              <i class="pi pi-save text-xs" aria-hidden="true"></i>
+              ذخیره
+            </button>
+            @if (canPublish()) {
+              <button
+                type="button"
+                pButton
+                severity="success"
+                pLoading
+                [loading]="saving()"
+                [disabled]="saving() || publishBlocked()"
+                (click)="publishNow()"
+                class="w-full min-h-11"
+              >
+                <i class="pi pi-send text-xs" aria-hidden="true"></i>
+                انتشار همین حالا
+              </button>
+              <button
+                type="button"
+                pButton
+                severity="secondary"
+                [outlined]="true"
+                [disabled]="saving() || publishBlocked()"
+                (click)="openSchedule()"
+                class="w-full min-h-11"
+              >
+                <i class="pi pi-calendar text-xs" aria-hidden="true"></i>
+                زمان‌بندی انتشار
+              </button>
+            }
+          </div>
+        </div>
+
+        <button
+          type="button"
+          pButton
+          severity="secondary"
+          [outlined]="true"
+          (click)="openPreview()"
+          class="w-full min-h-11"
+        >
+          <i class="pi pi-eye text-xs" aria-hidden="true"></i>
+          پیش‌نمایش مقاله
+        </button>
+      </aside>
+
+      @if (saveError(); as message) {
+        <p
+          role="alert"
+          class="xl:col-span-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-900/20 dark:text-red-300"
+        >
+          {{ message }}
+        </p>
+      }
+    </form>
+  }
+}
+
+<p-dialog
+  header="پیش‌نمایش مقاله"
+  [visible]="previewOpen()"
+  (visibleChange)="previewOpen.set($event)"
+  [modal]="true"
+  [style]="{ width: '46rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+  [dismissableMask]="true"
+>
+  <article class="space-y-4">
+    @if (coverImageUrl()) {
+      <img
+        [src]="coverImageUrl()"
+        alt=""
+        class="w-full rounded-lg object-cover"
+        style="aspect-ratio: 16 / 9"
+      />
+    }
+    <h3 class="text-xl font-black text-gray-900 dark:text-white">
+      {{ form.controls.title.value || 'بدون عنوان' }}
+    </h3>
+    @if (form.controls.summary.value) {
+      <p
+        class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-700/40 dark:text-gray-300"
+      >
+        {{ form.controls.summary.value }}
+      </p>
+    }
+    <div
+      class="blog-preview text-sm leading-7 text-gray-700 dark:text-gray-300"
+      [innerHTML]="form.controls.contentHtml.value"
+    ></div>
+  </article>
+</p-dialog>
+
+<p-dialog
+  header="کتابخانه رسانه"
+  [visible]="mediaOpen()"
+  (visibleChange)="mediaOpen.set($event)"
+  [modal]="true"
+  [style]="{ width: '52rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <div class="space-y-4">
+    <input
+      pInputText
+      [formControl]="mediaSearch"
+      placeholder="جستجوی نام فایل…"
+      aria-label="جستجوی رسانه"
+      class="w-full"
+    />
+    @if (mediaLoading()) {
+      <div class="flex justify-center p-6"><p-progressspinner /></div>
+    } @else if (mediaAssets().length === 0) {
+      <p class="p-6 text-center text-sm text-gray-500">
+        تصویری پیدا نشد؛ یک تصویر تازه بارگذاری کنید.
+      </p>
+    } @else {
+      <div class="grid max-h-96 grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-4">
+        @for (asset of mediaAssets(); track asset.id) {
+          <button
+            type="button"
+            (click)="selectMedia(asset)"
+            class="overflow-hidden rounded-lg border-2 border-transparent text-start transition hover:border-primary"
+            [title]="asset.alt ?? asset.fileName"
+          >
+            <img
+              [src]="asset.url"
+              [alt]="asset.alt ?? asset.fileName"
+              class="w-full bg-gray-100 object-cover dark:bg-gray-700"
+              style="aspect-ratio: 1"
+              loading="lazy"
+            />
+            <span class="mt-1 block truncate text-xs text-gray-500">{{
+              asset.alt || asset.fileName
+            }}</span>
+          </button>
+        }
+      </div>
+    }
+  </div>
+</p-dialog>
+
+<p-dialog
+  header="زمان‌بندی انتشار"
+  [visible]="scheduleOpen()"
+  (visibleChange)="scheduleOpen.set($event)"
+  [modal]="true"
+  [style]="{ width: '28rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <div class="space-y-4">
+    <app-form-field
+      label="تاریخ انتشار"
+      [control]="scheduleDate"
+      inputId="schedule-date"
+      [error]="scheduleError()"
+    >
+      <app-jalali-datepicker
+        [control]="scheduleDate"
+        inputId="schedule-date"
+        placeholder="انتخاب تاریخ"
+      />
+    </app-form-field>
+    <div>
+      <label for="schedule-time" class="mb-1.5 block text-sm font-medium dark:text-white"
+        >ساعت</label
+      >
+      <input
+        id="schedule-time"
+        type="time"
+        [formControl]="scheduleTime"
+        class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+      />
+    </div>
+    <p class="text-xs text-gray-500">اگر تاریخ گذشته باشد، مقاله بلافاصله منتشر می‌شود.</p>
+    <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <button
+        type="button"
+        pButton
+        severity="secondary"
+        [text]="true"
+        (click)="scheduleOpen.set(false)"
+      >
+        انصراف
+      </button>
+      <button type="button" pButton (click)="confirmSchedule()">ثبت زمان انتشار</button>
+    </div>
+  </div>
+</p-dialog>

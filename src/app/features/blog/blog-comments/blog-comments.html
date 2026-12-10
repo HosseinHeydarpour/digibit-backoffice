@@ -1,0 +1,378 @@
+<app-page-header
+  title="دیدگاه‌های وبلاگ"
+  [description]="'صف تأیید دیدگاه‌ها · ' + (total() | persianDigits) + ' دیدگاه'"
+>
+  <a
+    pButton
+    severity="secondary"
+    [text]="true"
+    routerLink="/blog"
+    page-header-actions
+    class="min-h-10 max-sm:min-h-11"
+  >
+    بازگشت به مقالات
+  </a>
+</app-page-header>
+
+@if (error(); as message) {
+  <div
+    class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+  >
+    <app-error-state [title]="message" (retry)="retry()" />
+  </div>
+} @else {
+  <div
+    class="rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
+  >
+    <div
+      class="flex flex-col gap-3 border-b border-gray-200 p-4 dark:border-gray-700 lg:flex-row lg:items-center"
+    >
+      <p-iconfield class="w-full lg:max-w-sm">
+        <p-inputicon class="pi pi-search" />
+        <input
+          pInputText
+          [formControl]="queryControl"
+          class="w-full"
+          placeholder="جستجو در متن یا نام دیدگاه‌دهنده"
+          aria-label="جستجوی دیدگاه‌ها"
+        />
+      </p-iconfield>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-1">
+        <p-select
+          inputId="blog-comment-status"
+          [ngModel]="status()"
+          (onChange)="onStatusChange($event.value)"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          class="w-full"
+          styleClass="w-full"
+          ariaLabel="فیلتر وضعیت دیدگاه"
+        />
+        <p-select
+          inputId="blog-comment-post"
+          [ngModel]="postId()"
+          (onChange)="onPostChange($event.value)"
+          [options]="postOptions()"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          [filter]="true"
+          filterBy="label"
+          class="w-full"
+          styleClass="w-full"
+          ariaLabel="فیلتر مقاله"
+        />
+      </div>
+
+      @if (hasFilters()) {
+        <button
+          type="button"
+          pButton
+          severity="secondary"
+          [text]="true"
+          (click)="clearFilters()"
+          class="min-h-10 shrink-0 max-sm:min-h-11"
+        >
+          <i class="pi pi-filter-slash text-xs" aria-hidden="true"></i>
+          پاک کردن فیلترها
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <div
+        class="space-y-3 p-4"
+        role="status"
+        aria-busy="true"
+        aria-label="در حال بارگذاری دیدگاه‌ها"
+      >
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="h-16 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700"></div>
+        }
+      </div>
+    } @else if (items().length === 0) {
+      @if (hasFilters()) {
+        <app-empty-state
+          icon="pi pi-filter"
+          title="دیدگاهی با این فیلترها پیدا نشد"
+          description="فیلترها را تغییر بده یا پاکشان کن."
+          actionLabel="پاک کردن فیلترها"
+          (action)="clearFilters()"
+        />
+      } @else {
+        <app-empty-state
+          icon="pi pi-comments"
+          title="هنوز دیدگاهی ثبت نشده"
+          description="دیدگاه‌های تازه پس از ارسال در این صف می‌آیند."
+        />
+      }
+    } @else {
+      <div class="hidden overflow-x-auto sm:block">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <thead class="bg-gray-50 dark:bg-gray-900/40">
+            <tr>
+              <th
+                scope="col"
+                class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400"
+              >
+                دیدگاه‌دهنده
+              </th>
+              <th
+                scope="col"
+                class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400"
+              >
+                متن دیدگاه
+              </th>
+              <th
+                scope="col"
+                class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400"
+              >
+                مقاله
+              </th>
+              <th
+                scope="col"
+                class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400"
+              >
+                وضعیت
+              </th>
+              <th
+                scope="col"
+                class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400"
+              >
+                عملیات
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            @for (comment of items(); track comment.id) {
+              <tr class="align-top transition hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                <td class="max-w-44 px-4 py-3">
+                  <span class="block truncate text-sm font-medium text-gray-900 dark:text-white">{{
+                    comment.authorName
+                  }}</span>
+                  <span class="block truncate text-xs text-gray-400" dir="ltr">{{
+                    comment.authorEmail
+                  }}</span>
+                  <span class="mt-1 block text-xs text-gray-400">{{
+                    comment.createdAt | persianDate
+                  }}</span>
+                </td>
+                <td class="max-w-md px-4 py-3">
+                  <p class="whitespace-pre-line text-sm leading-7 text-gray-700 dark:text-gray-300">
+                    {{ comment.body }}
+                  </p>
+                  @if (comment.adminReply) {
+                    <p
+                      class="mt-2 rounded-lg border-s-2 border-primary bg-primary/5 p-2 text-xs text-gray-600 dark:bg-primary/10 dark:text-gray-300"
+                    >
+                      پاسخ شما: {{ comment.adminReply }}
+                    </p>
+                  }
+                </td>
+                <td class="max-w-44 px-4 py-3">
+                  @if (comment.post) {
+                    <a
+                      [routerLink]="['/blog']"
+                      [queryParams]="{ q: comment.post.title }"
+                      class="block truncate text-sm text-primary"
+                      [title]="comment.post.title"
+                    >
+                      {{ comment.post.title }}
+                    </a>
+                  } @else {
+                    <span class="text-sm text-gray-400">مقاله حذف‌شده</span>
+                  }
+                </td>
+                <td class="whitespace-nowrap px-4 py-3">
+                  <p-tag
+                    [value]="statusMeta(comment.status).label"
+                    [severity]="statusMeta(comment.status).severity"
+                  />
+                </td>
+                <td class="whitespace-nowrap px-4 py-3">
+                  @if (canManage()) {
+                    <div class="flex items-center gap-1">
+                      @if (comment.status !== 'approved') {
+                        <button
+                          type="button"
+                          (click)="approve(comment)"
+                          aria-label="تأیید دیدگاه"
+                          title="تأیید"
+                          class="inline-flex size-9 items-center justify-center rounded-lg text-green-600 transition hover:bg-green-50 max-sm:size-11 dark:hover:bg-green-900/20"
+                        >
+                          <i class="pi pi-check" aria-hidden="true"></i>
+                        </button>
+                      }
+                      @if (comment.status !== 'rejected') {
+                        <button
+                          type="button"
+                          (click)="reject(comment)"
+                          aria-label="رد دیدگاه"
+                          title="رد"
+                          class="inline-flex size-9 items-center justify-center rounded-lg text-red-600 transition hover:bg-red-50 max-sm:size-11 dark:hover:bg-red-900/20"
+                        >
+                          <i class="pi pi-times" aria-hidden="true"></i>
+                        </button>
+                      }
+                      @if (comment.status === 'approved') {
+                        <button
+                          type="button"
+                          (click)="openReply(comment)"
+                          aria-label="پاسخ به دیدگاه"
+                          title="پاسخ"
+                          class="inline-flex size-9 items-center justify-center rounded-lg text-primary transition hover:bg-primary/10 max-sm:size-11"
+                        >
+                          <i class="pi pi-reply" aria-hidden="true"></i>
+                        </button>
+                      }
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="divide-y divide-gray-200 sm:hidden dark:divide-gray-700">
+        @for (comment of items(); track comment.id) {
+          <li class="space-y-3 p-4">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <b class="block truncate text-sm dark:text-white">{{ comment.authorName }}</b>
+                <span class="block truncate text-xs text-gray-400" dir="ltr">{{
+                  comment.authorEmail
+                }}</span>
+              </div>
+              <p-tag
+                [value]="statusMeta(comment.status).label"
+                [severity]="statusMeta(comment.status).severity"
+              />
+            </div>
+            <p class="whitespace-pre-line text-sm leading-7 text-gray-700 dark:text-gray-300">
+              {{ comment.body }}
+            </p>
+            @if (comment.post) {
+              <p class="text-xs text-gray-500">مقاله: {{ comment.post.title }}</p>
+            }
+            @if (canManage()) {
+              <div class="flex flex-wrap gap-2">
+                @if (comment.status !== 'approved') {
+                  <button
+                    pButton
+                    type="button"
+                    severity="success"
+                    [outlined]="true"
+                    (click)="approve(comment)"
+                    class="min-h-11"
+                  >
+                    تأیید
+                  </button>
+                }
+                @if (comment.status !== 'rejected') {
+                  <button
+                    pButton
+                    type="button"
+                    severity="danger"
+                    [outlined]="true"
+                    (click)="reject(comment)"
+                    class="min-h-11"
+                  >
+                    رد
+                  </button>
+                }
+                @if (comment.status === 'approved') {
+                  <button pButton type="button" (click)="openReply(comment)" class="min-h-11">
+                    پاسخ
+                  </button>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (totalPages() > 1) {
+        <div
+          class="flex items-center justify-between gap-2 border-t border-gray-200 p-4 dark:border-gray-700"
+        >
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            [text]="true"
+            [disabled]="pageNumber() === 1"
+            (click)="goToPage(pageNumber() - 1)"
+            class="min-h-11"
+          >
+            قبلی
+          </button>
+          <span class="text-sm text-gray-500"
+            >صفحهٔ {{ pageNumber() | persianDigits }} از {{ totalPages() | persianDigits }}</span
+          >
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            [text]="true"
+            [disabled]="pageNumber() === totalPages()"
+            (click)="goToPage(pageNumber() + 1)"
+            class="min-h-11"
+          >
+            بعدی
+          </button>
+        </div>
+      }
+    }
+  </div>
+}
+
+<p-dialog
+  [visible]="replying() !== null"
+  (visibleChange)="onReplyVisibility($event)"
+  [modal]="true"
+  header="پاسخ به دیدگاه"
+  [style]="{ width: '34rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  @if (replying(); as comment) {
+    <div class="space-y-3">
+      <p
+        class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-700/40 dark:text-gray-300"
+      >
+        {{ comment.body }}
+      </p>
+      <label for="blog-reply" class="block text-sm font-medium dark:text-white">متن پاسخ</label>
+      <textarea
+        id="blog-reply"
+        rows="4"
+        pTextarea
+        [formControl]="replyText"
+        class="w-full"
+        maxlength="2000"
+      ></textarea>
+      <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+        <button
+          type="button"
+          pButton
+          severity="secondary"
+          [text]="true"
+          (click)="replying.set(null)"
+        >
+          انصراف
+        </button>
+        <button
+          type="button"
+          pButton
+          [disabled]="replyText.value.trim().length === 0"
+          (click)="saveReply()"
+        >
+          ثبت پاسخ
+        </button>
+      </div>
+    </div>
+  }
+</p-dialog>

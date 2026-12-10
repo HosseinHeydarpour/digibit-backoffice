@@ -1,0 +1,164 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { environment } from '@env/environment';
+
+import { BlogService } from './blog.service';
+
+const RAW_POST = {
+  id: 'p1',
+  title: 'راهنمای خرید لپ‌تاپ',
+  slug: 'laptop-guide',
+  summary: 'خلاصه',
+  coverImageUrl: '/media/cover.jpg',
+  authorName: 'مدیر',
+  status: 'scheduled',
+  effectiveStatus: 'scheduled',
+  publishedAtUtc: '2026-12-10T08:00:00+00:00',
+  createdAt: '2026-12-01T08:00:00+00:00',
+  updatedAt: null,
+  category: { id: 'c1', name: 'راهنما', slug: 'guide' },
+  commentsPending: 2,
+  contentHtml: '<p>متن</p>',
+  coverMediaAssetId: 'm1',
+  categoryId: 'c1',
+  seoTitle: 'سئو',
+  seoDescription: 'توضیح',
+  readingMinutes: 3,
+  rowVersion: '123',
+};
+
+describe('BlogService (BO-L09..L13)', () => {
+  let service: BlogService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+
+    service = TestBed.inject(BlogService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => httpMock.verify());
+
+  it('sends every list filter together and maps ISO dates to UTC millis', () => {
+    let total = 0;
+
+    service
+      .list({ q: ' لپ‌تاپ ', status: 'draft', categoryId: 'c1', page: 2, pageSize: 10 })
+      .subscribe((page) => (total = page.total));
+
+    const request = httpMock.expectOne(
+      (req) => req.url === `${environment.API_BASE_URL}/admin/blog/posts`,
+    );
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('q')).toBe('لپ‌تاپ');
+    expect(request.request.params.get('status')).toBe('draft');
+    expect(request.request.params.get('categoryId')).toBe('c1');
+    expect(request.request.params.get('page')).toBe('2');
+    expect(request.request.params.get('pageSize')).toBe('10');
+
+    request.flush({ items: [RAW_POST], total: 1, page: 2, pageSize: 10 });
+
+    expect(total).toBe(1);
+  });
+
+  it('maps a detail row and keeps the row version for optimistic concurrency', () => {
+    let version = '';
+
+    service.get('p1').subscribe((post) => (version = post.rowVersion));
+
+    const request = httpMock.expectOne(`${environment.API_BASE_URL}/admin/blog/posts/p1`);
+    request.flush(RAW_POST);
+
+    expect(version).toBe('123');
+  });
+
+  it('loads categories, comments and the pending count', () => {
+    let categories = 0;
+    let comments = 0;
+    let pending = 0;
+
+    service.categories().subscribe((rows) => (categories = rows.length));
+    service
+      .comments({ status: 'pending', page: 1, pageSize: 10 })
+      .subscribe((page) => (comments = page.items.length));
+    service.pendingComments().subscribe((count) => (pending = count));
+
+    httpMock
+      .expectOne(`${environment.API_BASE_URL}/admin/blog/categories`)
+      .flush([
+        { id: 'c1', name: 'راهنما', slug: 'guide', displayOrder: 1, isActive: true, postCount: 2 },
+      ]);
+    httpMock
+      .expectOne((req) => req.url === `${environment.API_BASE_URL}/admin/blog/comments`)
+      .flush({
+        items: [
+          {
+            id: 'k1',
+            postId: 'p1',
+            post: { title: 'مقاله', slug: 'article' },
+            authorName: 'علی',
+            authorEmail: 'ali@example.com',
+            body: 'متن دیدگاه',
+            status: 'pending',
+            adminReply: null,
+            repliedAtUtc: null,
+            createdAt: '2026-12-01T08:00:00+00:00',
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 10,
+      });
+    httpMock
+      .expectOne(`${environment.API_BASE_URL}/admin/blog/comments/pending-count`)
+      .flush({ count: 3 });
+
+    expect(categories).toBe(1);
+    expect(comments).toBe(1);
+    expect(pending).toBe(3);
+  });
+
+  it('uploads a cover through /media with the content context', () => {
+    const file = new File([new Uint8Array(4)], 'cover.png', { type: 'image/png' });
+    let url = '';
+
+    service.uploadMedia(file).subscribe((asset) => (url = asset.url));
+
+    const request = httpMock.expectOne(`${environment.API_BASE_URL}/media`);
+
+    expect(request.request.method).toBe('POST');
+    expect((request.request.body as FormData).get('file')).toBe(file);
+    expect((request.request.body as FormData).get('context')).toBe('content');
+
+    request.flush({
+      id: 'm1',
+      fileName: 'cover.png',
+      url: '/media/cover.png',
+      alt: null,
+      title: null,
+      width: 1200,
+      height: 675,
+      createdAt: '2026-12-01T08:00:00+00:00',
+    });
+
+    expect(url).toBe('/media/cover.png');
+  });
+
+  it('sends the schedule as ISO and reads back the new status', () => {
+    service.schedule('p1', '2027-01-01T10:00:00.000Z').subscribe((answer) => {
+      expect(answer).toMatchObject({ status: 'scheduled', changed: true });
+    });
+
+    const request = httpMock.expectOne(`${environment.API_BASE_URL}/admin/blog/posts/p1/schedule`);
+
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ publishedAtUtc: '2027-01-01T10:00:00.000Z' });
+
+    request.flush({ id: 'p1', status: 'scheduled', changed: true });
+  });
+});

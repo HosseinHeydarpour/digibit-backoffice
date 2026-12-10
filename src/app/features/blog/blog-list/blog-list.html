@@ -1,0 +1,365 @@
+<app-page-header
+  title="وبلاگ"
+  [description]="'مدیریت مقالات و محتوای وبلاگ · ' + (total() | persianDigits) + ' مقاله'"
+>
+  @if (canManage()) {
+    <button
+      pButton
+      type="button"
+      [routerLink]="['/blog/new']"
+      page-header-actions
+      class="min-h-10 max-sm:min-h-11"
+    >
+      <i class="pi pi-plus text-xs" aria-hidden="true"></i>
+      مقالهٔ جدید
+    </button>
+  }
+</app-page-header>
+
+<div class="mb-4 flex flex-wrap items-center gap-2">
+  <a
+    routerLink="/blog/categories"
+    class="inline-flex min-h-10 items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-700 transition hover:border-primary hover:text-primary max-sm:min-h-11 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+  >
+    <i class="pi pi-sitemap text-xs" aria-hidden="true"></i>
+    دسته‌بندی‌ها
+  </a>
+  <a
+    routerLink="/blog/comments"
+    class="inline-flex min-h-10 items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-700 transition hover:border-primary hover:text-primary max-sm:min-h-11 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+  >
+    <i class="pi pi-comments text-xs" aria-hidden="true"></i>
+    دیدگاه‌ها
+  </a>
+</div>
+
+@if (error(); as message) {
+  <div
+    class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+  >
+    <app-error-state [title]="message" (retry)="retry()" />
+  </div>
+} @else {
+  <div
+    class="rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
+  >
+    <div
+      class="flex flex-col gap-3 border-b border-gray-200 p-4 dark:border-gray-700 lg:flex-row lg:items-center"
+    >
+      <p-iconfield class="w-full lg:max-w-sm">
+        <p-inputicon class="pi pi-search" />
+        <input
+          pInputText
+          [formControl]="queryControl"
+          class="w-full"
+          placeholder="جستجو در عنوان یا خلاصه"
+          aria-label="جستجوی مقالات"
+        />
+      </p-iconfield>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-1">
+        <p-select
+          inputId="blog-status"
+          [ngModel]="state().status"
+          (onChange)="onStatusChange($event.value)"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          class="w-full"
+          styleClass="w-full"
+          ariaLabel="فیلتر وضعیت مقاله"
+        />
+
+        <p-select
+          inputId="blog-category"
+          [ngModel]="state().categoryId"
+          (onChange)="onCategoryChange($event.value)"
+          [options]="categoryOptions()"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          [filter]="true"
+          filterBy="label"
+          class="w-full"
+          styleClass="w-full"
+          ariaLabel="فیلتر دسته مقاله"
+        />
+      </div>
+
+      @if (hasFilters()) {
+        <button
+          type="button"
+          pButton
+          severity="secondary"
+          [text]="true"
+          (click)="clearFilters()"
+          class="min-h-10 shrink-0 max-sm:min-h-11"
+        >
+          <i class="pi pi-filter-slash text-xs" aria-hidden="true"></i>
+          پاک کردن فیلترها
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="space-y-3 p-4" role="status" aria-busy="true" aria-label="در حال بارگذاری مقالات">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <div class="h-14 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700"></div>
+        }
+      </div>
+    } @else if (items().length === 0) {
+      @if (hasFilters()) {
+        <app-empty-state
+          icon="pi pi-filter"
+          title="مقاله‌ای با این فیلترها پیدا نشد"
+          description="فیلترها را تغییر بده یا پاکشان کن."
+          actionLabel="پاک کردن فیلترها"
+          (action)="clearFilters()"
+        />
+      } @else {
+        <app-empty-state
+          icon="pi pi-pen-to-square"
+          title="هنوز مقاله‌ای ثبت نشده"
+          description="اولین مقالهٔ وبلاگ را بنویسید."
+          [actionLabel]="canManage() ? 'مقالهٔ جدید' : null"
+          (action)="newArticle()"
+        />
+      }
+    } @else {
+      <!-- Desktop table -->
+      <div class="hidden overflow-x-auto sm:block">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <thead class="bg-gray-50 dark:bg-gray-900/40">
+            <tr>
+              <th
+                scope="col"
+                class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400"
+              >
+                عنوان
+              </th>
+              <th
+                scope="col"
+                class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400"
+              >
+                دسته
+              </th>
+              <th
+                scope="col"
+                class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400"
+              >
+                وضعیت
+              </th>
+              <th
+                scope="col"
+                class="hidden px-4 py-3 text-start text-xs font-medium text-gray-500 lg:table-cell dark:text-gray-400"
+              >
+                انتشار
+              </th>
+              <th
+                scope="col"
+                class="hidden px-4 py-3 text-start text-xs font-medium text-gray-500 xl:table-cell dark:text-gray-400"
+              >
+                نویسنده
+              </th>
+              <th
+                scope="col"
+                class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400"
+              >
+                عملیات
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            @for (post of items(); track post.id) {
+              <tr class="transition hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                <td class="max-w-72 px-4 py-3">
+                  <a
+                    [routerLink]="['/blog', post.id, 'edit']"
+                    class="block truncate text-sm font-medium text-gray-900 hover:text-primary dark:text-white"
+                    [title]="post.title"
+                  >
+                    {{ post.title }}
+                  </a>
+                  <span class="block truncate font-mono text-xs text-gray-400" dir="ltr"
+                    >/{{ post.slug }}</span
+                  >
+                </td>
+                <td class="whitespace-nowrap px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
+                  {{ post.category?.name ?? '—' }}
+                </td>
+                <td class="whitespace-nowrap px-4 py-3">
+                  <p-tag
+                    [value]="statusMeta(post.effectiveStatus).label"
+                    [severity]="statusMeta(post.effectiveStatus).severity"
+                  />
+                  @if (post.commentsPending > 0) {
+                    <span
+                      class="ms-2 inline-flex min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-[11px] font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                      [attr.aria-label]="post.commentsPending + ' دیدگاه در انتظار'"
+                    >
+                      {{ post.commentsPending | persianDigits }}
+                    </span>
+                  }
+                </td>
+                <td
+                  class="hidden whitespace-nowrap px-4 py-3 text-sm text-gray-500 lg:table-cell dark:text-gray-400"
+                >
+                  {{ post.publishedAtUtc ? (post.publishedAtUtc | persianDate) : '—' }}
+                </td>
+                <td
+                  class="hidden max-w-40 truncate whitespace-nowrap px-4 py-3 text-sm text-gray-500 xl:table-cell dark:text-gray-400"
+                >
+                  {{ post.authorName }}
+                </td>
+                <td class="whitespace-nowrap px-4 py-3">
+                  <div class="flex items-center gap-1">
+                    <button
+                      type="button"
+                      (click)="togglePublish(post)"
+                      [disabled]="!canPublish()"
+                      [attr.aria-label]="
+                        post.effectiveStatus === 'published'
+                          ? 'لغو انتشار ' + post.title
+                          : 'انتشار ' + post.title
+                      "
+                      [title]="post.effectiveStatus === 'published' ? 'لغو انتشار' : 'انتشار'"
+                      class="inline-flex size-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <i
+                        class="pi"
+                        [class.pi-send]="post.effectiveStatus !== 'published'"
+                        [class.pi-times-circle]="post.effectiveStatus === 'published'"
+                        aria-hidden="true"
+                      ></i>
+                    </button>
+                    @if (post.effectiveStatus === 'published') {
+                      <button
+                        type="button"
+                        (click)="openPreview(post)"
+                        aria-label="پیش‌نمایش مقاله"
+                        title="پیش‌نمایش در سایت"
+                        class="inline-flex size-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-primary/10 hover:text-primary"
+                      >
+                        <i class="pi pi-external-link" aria-hidden="true"></i>
+                      </button>
+                    }
+                    @if (canManage()) {
+                      <a
+                        [routerLink]="['/blog', post.id, 'edit']"
+                        aria-label="ویرایش مقاله"
+                        title="ویرایش"
+                        class="inline-flex size-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-primary/10 hover:text-primary"
+                      >
+                        <i class="pi pi-pencil" aria-hidden="true"></i>
+                      </a>
+                      <button
+                        type="button"
+                        (click)="remove(post)"
+                        aria-label="حذف مقاله"
+                        title="حذف"
+                        class="inline-flex size-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-red-50 hover:text-red-600 max-sm:size-11 dark:hover:bg-red-900/20"
+                      >
+                        <i class="pi pi-trash" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Phone cards (BO-L09 tc 10) -->
+      <ul class="divide-y divide-gray-200 sm:hidden dark:divide-gray-700">
+        @for (post of items(); track post.id) {
+          <li class="space-y-3 p-4">
+            <div class="flex items-start justify-between gap-3">
+              <a
+                [routerLink]="['/blog', post.id, 'edit']"
+                class="line-clamp-2 text-sm font-bold text-gray-900 dark:text-white"
+              >
+                {{ post.title }}
+              </a>
+              <p-tag
+                [value]="statusMeta(post.effectiveStatus).label"
+                [severity]="statusMeta(post.effectiveStatus).severity"
+              />
+            </div>
+            <p
+              class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400"
+            >
+              <span>{{ post.category?.name ?? 'بدون دسته' }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{
+                post.publishedAtUtc ? (post.publishedAtUtc | persianDate) : 'منتشر نشده'
+              }}</span>
+              @if (post.commentsPending > 0) {
+                <span
+                  class="rounded-full bg-amber-100 px-2 py-0.5 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                >
+                  {{ post.commentsPending | persianDigits }} دیدگاه در انتظار
+                </span>
+              }
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              @if (post.effectiveStatus === 'published') {
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [outlined]="true"
+                  (click)="openPreview(post)"
+                  class="min-h-11"
+                >
+                  <i class="pi pi-external-link text-xs" aria-hidden="true"></i>
+                  پیش‌نمایش
+                </button>
+              }
+              @if (canPublish()) {
+                <button
+                  type="button"
+                  pButton
+                  [outlined]="true"
+                  (click)="togglePublish(post)"
+                  class="min-h-11"
+                >
+                  {{ post.effectiveStatus === 'published' ? 'لغو انتشار' : 'انتشار' }}
+                </button>
+              }
+              @if (canManage()) {
+                <a pButton [routerLink]="['/blog', post.id, 'edit']" class="min-h-11">
+                  <i class="pi pi-pencil text-xs" aria-hidden="true"></i>
+                  ویرایش
+                </a>
+                <button
+                  type="button"
+                  pButton
+                  severity="danger"
+                  [text]="true"
+                  (click)="remove(post)"
+                  class="min-h-11"
+                >
+                  حذف
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (total() > 0) {
+        <p-paginator
+          [first]="first()"
+          [rows]="state().size"
+          [totalRecords]="total()"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="صفحهٔ {currentPage} از {totalPages}"
+          (onPageChange)="onPageChange($event)"
+        />
+      }
+    }
+  </div>
+}
