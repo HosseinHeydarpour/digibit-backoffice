@@ -37,6 +37,7 @@ export default {
         'coupons',
         'shipping',
         'banners',
+        'blog',
         'settings',
         'comments',
         'tickets',
