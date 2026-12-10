@@ -61,14 +61,16 @@ work actually happens.
 - **ادیتور همان Quill است، نه TinyMCE.** نوار ابزار فقط قالب‌هایی را نشان می‌دهد که
   سنیتایزر سرور نگه می‌دارد: عنوان ۲ تا ۴، درشت، ایتالیک، زیرخط، خط‌خورده، کد
   درون‌خطی، فهرست، نقل قول، بلوک کد، پیوند و تصویر. هر دکمه‌ای که خروجی‌اش در ذخیره
-  حذف شود، در نوار ابزار نمی‌آید؛ برای همین رنگ، تراز و فونت دیده نمی‌شوند.
+  حذف شود، در نوار ابزار نمی‌آید؛ برای همین رنگ، تراز و فونت دیده نمی‌شوند. ادیتور
+  داخل یک کادر جدا و بلندتر با همان سطح کارت نشسته است.
 - **تصویر درون متن آپلود می‌شود، نه base64.** دکمهٔ تصویر فایل را به `POST /media`
   می‌فرستد و آدرس برگشتی را در HTML می‌گذارد؛ سنیتایزر `data:` را قبول نمی‌کند و
   تصویر base64 بعد از ذخیره ناپدید می‌شد.
 - **The editor is Quill, not TinyMCE.** The toolbar lists only the formats the API
   sanitizer keeps: headings 2-4, bold, italic, underline, strike, inline code, lists,
   blockquote, code block, link and image. A button whose output is stripped on save is
-  not offered, which is why colour, alignment and font are absent.
+  not offered, which is why colour, alignment and font are absent. The editor
+  sits in its own taller box on the same card surface.
 - **Inline images upload, they are not base64.** The image button sends the file to
   `POST /media` and writes the returned URL into the HTML; the sanitizer rejects `data:`
   URIs, so a base64 image disappeared on save.

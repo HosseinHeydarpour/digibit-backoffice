@@ -39,6 +39,28 @@ export const DIGIBIT_PRESET = definePreset(Aura, {
         formField: {
           background: '#334155',
         },
+        // Aura paints every content surface (tables, the editor) and every
+        // overlay.select panel (select, autocomplete) with zinc-900. The
+        // project's cards are slate-800, so the editor sat as a near-black box
+        // inside its own card and the dropdowns did not match the theme.
+        content: {
+          background: '#1e293b',
+          hoverBackground: '#334155',
+          borderColor: '#334155',
+          color: '#f8fafc',
+          hoverColor: '#ffffff',
+        },
+        list: {
+          option: {
+            focusBackground: '#334155',
+            selectedBackground: '#334155',
+            selectedFocusBackground: '#334155',
+            color: '#f8fafc',
+            focusColor: '#ffffff',
+            selectedColor: '#f8fafc',
+            selectedFocusColor: '#ffffff',
+          },
+        },
         // Aura's modal surface is zinc-900 (#18181b), which reads as a near-black
         // box floating over the project's slate shell. Every p-dialog and
         // p-confirmDialog sits on the card colour instead, with the same border
@@ -47,6 +69,11 @@ export const DIGIBIT_PRESET = definePreset(Aura, {
           modal: {
             background: '#1e293b',
             borderColor: '#334155',
+            color: '#f8fafc',
+          },
+          select: {
+            background: '#1e293b',
+            borderColor: '#475569',
             color: '#f8fafc',
           },
         },
