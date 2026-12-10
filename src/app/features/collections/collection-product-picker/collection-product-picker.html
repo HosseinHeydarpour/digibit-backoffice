@@ -80,10 +80,6 @@
             {{ product.name }}
           </span>
 
-          <span class="shrink-0 text-xs text-gray-500 tabular-nums dark:text-gray-400">
-            {{ product.price | toman }}
-          </span>
-
           @if (canManage()) {
             <div class="flex shrink-0 items-center">
               <button

@@ -77,11 +77,11 @@ describe('collection conditions (BO-CL-07)', () => {
     expect(conditionError(group)).toContain('پایان بازه باید بعد از شروع باشد');
   });
 
-  it('converts a numeric field to a number and keeps others as strings', () => {
+  it('converts every condition value to the string the API expects', () => {
     const price = createConditionGroup({ field: 'stock', operator: 'is', value: 4 });
     const name = createConditionGroup({ field: 'name', operator: 'contains', value: 'سونی' });
 
-    expect(toCondition(price)).toEqual({ field: 'stock', operator: 'is', value: 4 });
+    expect(toCondition(price)).toEqual({ field: 'stock', operator: 'is', value: '4' });
     expect(toCondition(name)).toEqual({ field: 'name', operator: 'contains', value: 'سونی' });
   });
 

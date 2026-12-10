@@ -14,7 +14,6 @@ import { FormsModule } from '@angular/forms';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import type { EntityId, SelectOption } from '@shared/models';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
-import { TomanPipe } from '@shared/pipes/toman.pipe';
 import { Select } from 'primeng/select';
 
 import type { CollectionProduct } from '../models/collection.model';
@@ -32,7 +31,7 @@ const MAX_ITEMS = 100;
  */
 @Component({
   selector: 'app-collection-product-picker',
-  imports: [DragDropModule, FormsModule, EmptyState, PersianDigitsPipe, Select, TomanPipe],
+  imports: [DragDropModule, FormsModule, EmptyState, PersianDigitsPipe, Select],
   templateUrl: './collection-product-picker.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

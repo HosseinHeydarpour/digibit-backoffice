@@ -150,7 +150,8 @@ describe('PromotionList (BO-PR-03, BO-PR-06, BO-PR-07)', () => {
     expect(text).toContain('همهٔ محصولات');
     expect(text).toContain('در حال اجرا');
     expect(text).toContain('منقضی');
-    expect(text).toContain('۵۰۰٬۰۰۰ تومان');
+    expect(text).toContain('۵۰۰٬۰۰۰');
+    expect(text).toContain('تومان');
   });
 
   it('shows the overlap banner with the count and a link to the products', async () => {

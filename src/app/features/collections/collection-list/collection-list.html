@@ -3,7 +3,7 @@
   description="گروه‌بندی محصولات برای کاروسل‌ها و تخفیف‌های خودکار"
 >
   @if (canManage()) {
-    <button pButton type="button" (click)="openCreate()" data-create-collection>
+    <button pButton type="button" page-header-actions (click)="openCreate()" data-create-collection>
       <i class="pi pi-plus text-xs" aria-hidden="true"></i>
       کالکشن تازه
     </button>

@@ -104,7 +104,7 @@ describe('CollectionsService (BO-CL-01)', () => {
     await promise;
   });
 
-  it('previews conditions without writing', async () => {
+  it('previews conditions without writing and reads product cards', async () => {
     const promise = firstValueFrom(
       service.preview([{ field: 'brand', operator: 'is', value: 'b1' }], 'all'),
     );
@@ -116,9 +116,14 @@ describe('CollectionsService (BO-CL-01)', () => {
       match: 'all',
     });
 
-    request.flush({ data: { count: 12, products: [{ id: 'p1', name: 'هدفون' }] } });
+    request.flush({
+      count: 12,
+      items: [{ id: 'p1', name: 'هدفون', minPrice: 3200000 }],
+    });
 
-    expect((await promise).count).toBe(12);
+    const answer = await promise;
+    expect(answer.count).toBe(12);
+    expect(answer.products[0]).toMatchObject({ id: 'p1', name: 'هدفون', price: 3200000 });
   });
 
   it('asks the catalogue for published products only', async () => {

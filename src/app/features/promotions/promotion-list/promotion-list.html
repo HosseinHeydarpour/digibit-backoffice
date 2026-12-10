@@ -3,7 +3,7 @@
   description="تخفیف درصدی یا مبلغی، مستقل از کالکشن و کوپن"
 >
   @if (canManage()) {
-    <button pButton type="button" (click)="openCreate()" data-create-promotion>
+    <button pButton type="button" page-header-actions (click)="openCreate()" data-create-promotion>
       <i class="pi pi-plus text-xs" aria-hidden="true"></i>
       تخفیف تازه
     </button>

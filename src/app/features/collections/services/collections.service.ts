@@ -76,7 +76,24 @@ export class CollectionsService {
     conditions: readonly CollectionCondition[],
     match: CollectionMatch,
   ): Observable<CollectionPreview> {
-    return this.api.post<CollectionPreview>(`${COLLECTIONS_PATH}/preview`, { conditions, match });
+    return this.api
+      .post<{
+        count: number;
+        items: readonly { id: EntityId; name: string; minPrice?: number }[];
+      }>(`${COLLECTIONS_PATH}/preview`, { conditions, match })
+      .pipe(
+        map((answer) => ({
+          count: answer.count,
+          // The backend answers product cards (`minPrice`); the panel only
+          // needs the name and a price for the sample chips.
+          products: answer.items.map((item) => ({
+            id: item.id,
+            name: item.name,
+            price: item.minPrice ?? 0,
+            status: 'published',
+          })),
+        })),
+      );
   }
 
   /**

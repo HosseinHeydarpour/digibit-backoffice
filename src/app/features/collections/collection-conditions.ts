@@ -160,18 +160,16 @@ export function hasConditionError(array: FormArray<ConditionForm>): boolean {
 }
 
 /**
- * One row of the wire body. A numeric field travels as a number; everything
- * else (an id, a status, an ISO date) travels as the string the control holds.
- * `value2` is sent only for `between`.
+ * One row of the wire body. The backend's `CollectionConditionInput` types both
+ * values as strings — it parses them by field — so the control's text travels
+ * unchanged. `value2` is sent only for `between`.
  */
 export function toCondition(group: ConditionForm): CollectionCondition {
   const field = group.controls.field.value;
-  const meta = CONDITION_FIELDS[field];
   const raw = group.controls.value.value?.trim() ?? '';
-  const value: string | number = meta.kind === 'number' ? Number(raw) : raw;
 
   if (group.controls.operator.value !== 'between') {
-    return { field, operator: group.controls.operator.value, value };
+    return { field, operator: group.controls.operator.value, value: raw };
   }
 
   const raw2 = group.controls.value2.value?.trim() ?? '';
@@ -179,8 +177,8 @@ export function toCondition(group: ConditionForm): CollectionCondition {
   return {
     field,
     operator: 'between',
-    value,
-    value2: meta.kind === 'number' ? Number(raw2) : raw2,
+    value: raw,
+    value2: raw2,
   };
 }
 

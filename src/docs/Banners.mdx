@@ -102,6 +102,42 @@ For a single banner, use the card's form; this page is about layout and the resu
 
 <Canvas of={SitePreviewStories.Fullscreen} />
 
+## پل پیش‌نمایش و پیش‌نویس / Preview bridge and draft
+
+**کاربرد / Use case.** وقتی می‌خواهی داخل خود پیش‌نمایش سکشن را انتخاب یا جابه‌جا کنی،
+یا تیترش را همان‌جا بنویسی. برای کارهایی که در پنل راحت‌ترند (افزودن کاروسل، بازگردانی
+پیش‌فرض) از ستون چپ استفاده کن؛ این پل فقط انتخاب، ترتیب و تیتر را جابه‌جا می‌کند.
+
+**Use case.** Use it to select or drag a section inside the preview itself, or to type
+its title there. Adding a carousel or resetting the layout stays in the left column; the
+bridge only moves selection, order and title.
+
+**نحوهٔ استفاده / How to use.** روی یک سکشن داخل پیش‌نمایش کلیک کن تا ردیفش در پنل هم
+انتخاب شود؛ برعکسش هم کار می‌کند. تغییرات فقط پیش‌نویس‌اند تا «ذخیره چیدمان» زده شود.
+اگر پیش‌نمایش جواب نداد، پنل با همان درگ و دکمه‌های بالا/پایین کار می‌کند و یک خط راهنما
+زیر قاب نشان داده می‌شود.
+
+**How to use.** Click a section inside the preview and its row is selected in the panel;
+the reverse works too. Edits stay a draft until «ذخیره چیدمان». If the preview never
+answers, the panel keeps working with drag and the up/down buttons and a hint appears
+below the frame.
+
+**منطق / Logic.** پیام‌ها با `postMessage` رد و بدل می‌شوند و هر دو طرف origin را چک
+می‌کنند: پنل فقط پیام‌هایی را می‌پذیرد که از `SITE_URL` و همان window قاب آمده باشند.
+`ready` دست‌دادن است؛ `layout` لیست سکشن‌ها، انتخاب و وضعیت editable را می‌برد؛
+`select`، `reorder` و `title` تغییر را برمی‌گردانند. پل هیچ توکن ادمینی ندارد و هیچ
+نوشتنی روی سرور انجام نمی‌دهد؛ ذخیره همان `PUT /home/layout` پنل است. اسکریپت فقط در
+حالت `?preview=1` تزریق می‌شود.
+
+**Logic.** Messages travel over `postMessage` and both sides check the origin: the panel
+accepts only messages from `SITE_URL` and the frame's own window. `ready` is the
+handshake; `layout` carries the sections, the selection and the editable flag; `select`,
+`reorder` and `title` send a change back. The bridge holds no admin token and never
+writes to the server; the panel's `PUT /home/layout` is the only save. The script is
+injected only in `?preview=1`.
+
+<Canvas of={SitePreviewStories.EditorConnected} />
+
 ## سکشن‌ها / Sections
 
 **کاربرد / Use case.** وقتی می‌خواهی ترتیب بلوک‌های صفحهٔ اصلی را عوض کنی یا یکی را

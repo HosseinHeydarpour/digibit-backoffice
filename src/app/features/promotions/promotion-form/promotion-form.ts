@@ -310,7 +310,7 @@ export class PromotionForm {
         continue;
       }
 
-      if (field === 'collectionIds') {
+      if (field === 'collections' || field === 'collectionIds') {
         this.collectionsError.set(message);
         continue;
       }

@@ -8,6 +8,20 @@ import { PromotionsService } from './promotions.service';
 
 const BASE = `${environment.API_BASE_URL}/admin/promotions`;
 
+const API_ROW = {
+  id: 'p1',
+  name: 'بهاره',
+  kind: 'percentage',
+  value: 15,
+  appliesTo: 'all',
+  startsAt: '2026-05-01T00:00:00+00:00',
+  endsAt: null,
+  isActive: true,
+  collectionCount: 0,
+  createdAt: '2026-04-01T10:00:00+00:00',
+  updatedAt: '2026-04-02T10:00:00+00:00',
+};
+
 describe('PromotionsService (BO-PR-01)', () => {
   let service: PromotionsService;
   let http: HttpTestingController;
@@ -37,49 +51,86 @@ describe('PromotionsService (BO-PR-01)', () => {
     );
     expect(request.request.method).toBe('GET');
 
-    request.flush({
-      data: [{ id: '1', name: 'بهاره', value: 10 }],
-      meta: { page: 2, pageSize: 10, total: 11 },
-    });
+    request.flush({ items: [API_ROW], total: 11, page: 2, pageSize: 10 });
 
     const page = await promise;
     expect(page.total).toBe(11);
     expect(page.items[0].name).toBe('بهاره');
+    expect(page.items[0].startsAt).toBe(Date.parse('2026-05-01T00:00:00+00:00'));
   });
 
-  it('reads one promotion with its collections', async () => {
+  it('reads one promotion and flattens its target collections', async () => {
     const promise = firstValueFrom(service.get('p1'));
 
     const request = http.expectOne(`${BASE}/p1`);
-    request.flush({ data: { id: 'p1', name: 'بهاره', collectionIds: ['c1'] } });
+    request.flush({
+      ...API_ROW,
+      collections: [{ collectionId: 'c1', name: 'ویژه', type: 'manual' }],
+    });
 
-    expect((await promise).collectionIds).toEqual(['c1']);
+    const promotion = await promise;
+    expect(promotion.collectionIds).toEqual(['c1']);
+    expect(promotion.endsAt).toBeNull();
   });
 
-  it('creates and updates with the same body', async () => {
-    const input = {
+  it('creates with ISO dates and the nested collections shape', async () => {
+    const promise = firstValueFrom(
+      service.create({
+        name: 'بهاره',
+        kind: 'percentage',
+        value: 15,
+        appliesTo: 'collections',
+        startsAt: new Date(2026, 4, 1).getTime(),
+        endsAt: new Date(2026, 4, 31, 23, 59, 59, 999).getTime(),
+        isActive: true,
+        collectionIds: ['c1'],
+      }),
+    );
+
+    const request = http.expectOne(BASE);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toMatchObject({
       name: 'بهاره',
-      kind: 'percentage' as const,
+      kind: 'percentage',
       value: 15,
-      appliesTo: 'collections' as const,
-      startsAt: null,
-      endsAt: null,
+      appliesTo: 'collections',
       isActive: true,
-      collectionIds: ['c1'],
-    };
+      collections: [{ collectionId: 'c1' }],
+    });
+    expect(request.request.body.startsAt).toBe(new Date(2026, 4, 1).toISOString());
+    expect(request.request.body.endsAt).toBe(new Date(2026, 4, 31, 23, 59, 59, 999).toISOString());
 
-    const created = firstValueFrom(service.create(input));
-    const post = http.expectOne(BASE);
-    expect(post.request.method).toBe('POST');
-    expect(post.request.body).toEqual(input);
-    post.flush({ data: { id: 'p1', name: 'بهاره' } });
-    await created;
+    request.flush({
+      promotion: { ...API_ROW, collections: [{ collectionId: 'c1' }] },
+      overlaps: 2,
+    });
 
-    const updated = firstValueFrom(service.update('p1', input));
-    const put = http.expectOne(`${BASE}/p1`);
-    expect(put.request.method).toBe('PUT');
-    put.flush({ data: { id: 'p1', name: 'بهاره' } });
-    await updated;
+    const written = await promise;
+    expect(written.overlapCount).toBe(2);
+    expect(written.collectionIds).toEqual(['c1']);
+  });
+
+  it('updates through the same mapper and keeps the overlap count', async () => {
+    const promise = firstValueFrom(
+      service.update('p1', {
+        name: 'بهاره',
+        kind: 'percentage',
+        value: 10,
+        appliesTo: 'all',
+        startsAt: null,
+        endsAt: null,
+        isActive: true,
+        collectionIds: [],
+      }),
+    );
+
+    const request = http.expectOne(`${BASE}/p1`);
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toMatchObject({ collections: [], startsAt: null });
+
+    request.flush({ promotion: API_ROW, overlaps: 0 });
+
+    expect((await promise).overlapCount).toBe(0);
   });
 
   it('deletes a promotion', async () => {
@@ -92,19 +143,25 @@ describe('PromotionsService (BO-PR-01)', () => {
     await expect(promise).resolves.toBeNull();
   });
 
-  it('reads the overlap report', async () => {
+  it('maps the overlap report from total/items to count/products', async () => {
     const promise = firstValueFrom(service.overlaps());
 
     const request = http.expectOne(`${BASE}/overlaps`);
     expect(request.request.method).toBe('GET');
     request.flush({
-      data: {
-        count: 1,
-        products: [{ id: 'pr1', name: 'هدفون', promotions: [{ id: 'p1', name: 'بهاره' }] }],
-      },
+      total: 1,
+      items: [
+        {
+          productId: 'pr1',
+          productName: 'هدفون',
+          promotions: [{ id: 'p1', name: 'بهاره' }],
+        },
+      ],
     });
 
-    expect((await promise).products[0].name).toBe('هدفون');
+    const answer = await promise;
+    expect(answer.count).toBe(1);
+    expect(answer.products[0]).toMatchObject({ id: 'pr1', name: 'هدفون' });
   });
 
   it('asks only for active collections in the scope picker', async () => {
@@ -117,10 +174,7 @@ describe('PromotionsService (BO-PR-01)', () => {
         candidate.params.get('pageSize') === '100',
     );
 
-    request.flush({
-      data: [{ id: 'c1', name: 'ویژه', type: 'manual' }],
-      meta: { page: 1, pageSize: 100, total: 1 },
-    });
+    request.flush({ items: [{ id: 'c1', name: 'ویژه', type: 'manual' }], total: 1 });
 
     expect((await promise)[0].name).toBe('ویژه');
   });
