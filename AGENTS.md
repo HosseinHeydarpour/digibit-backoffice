@@ -147,9 +147,10 @@ Rejected:
 
 ### Finishing a task
 
-A task is finished when its acceptance criteria are met and `npm run build` is green.
-Then **merge it into `main` and delete the feature branch** — a finished task must not
-leave its branch behind, locally or on the origin:
+A task is finished when its acceptance criteria are met, its documentation and Storybook
+entry are updated, and `npm run build` is green. Then **merge it into `main` and delete
+the feature branch** — a finished task must not leave its branch behind, locally or on
+the origin:
 
 ```powershell
 git checkout main
@@ -171,6 +172,33 @@ git push origin --delete feat/BO-<id>-<slug>
 - If a merge or rebase produces a conflict, stop. Do not resolve it automatically, do
   not guess, and do not force-push. Report the conflicting files and the two sides to
   the user and wait for a decision.
+
+## Documentation and Storybook are part of done
+
+Every task, without exception, ships with documentation. Green code with no docs is an
+unfinished task, and QA returns `CHANGES` for it.
+
+- **Write in plain, fluent Persian.** Short sentences, everyday words, one idea per
+  sentence. The reader is a developer who joins tomorrow and has never seen the feature.
+  No machine translation, and no English word where a familiar Persian one exists. Keep
+  the English half of an existing bilingual page, per the docs standard below.
+- **Document the use case, the usage, and the reason.** Every entry follows the
+  three-part standard in "The docs standard" below, including when NOT to use the thing.
+- **Every added or changed component gets a Storybook story.** That covers shared
+  components, layout pieces, and feature pages. The story carries `tags: ['autodocs']`,
+  covers the empty, loading and error states the component actually has, and gets an MDX
+  page when prose is needed.
+- **Every added or changed service, guard, interceptor, token or model gets an MDX
+  page** under `src/docs/core/`, following the directive/pipe pattern (`Meta title`
+  matching the catalogue, no `autodocs`).
+- **A task that changes no component or building block still changes documentation.**
+  Update the page of the feature or shared piece it touches, so the reader of that page
+  learns the new behaviour. Say in the task report which file carries it; "no docs
+  needed" is not an answer.
+- **Touching Storybook means building it.** `npm run build-storybook` must pass, and the
+  changed story must render under `npm run storybook`.
+- **Docs travel in the same branch as the code.** The task report lists the files that
+  were updated and what each one teaches.
 
 ## Styling
 
