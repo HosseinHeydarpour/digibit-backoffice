@@ -1,0 +1,87 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as BlogStories from '../app/features/blog/blog.stories';
+
+<Meta title="Features/Blog" />
+
+# وبلاگ / Blog
+
+مدیریت مقالات وبلاگ (BO-L09 تا BO-L13): فهرست با فیلتر و صفحه‌بندی در URL، یک فرم
+مشترک برای ساخت و ویرایش، دسته‌بندی‌های مرتب و صف تأیید دیدگاه‌ها.
+
+Article management (BO-L09..L13): a URL-driven list, one shared create/edit form,
+ordered categories and a comment moderation queue.
+
+## کاربرد / Use case
+
+وقتی می‌خواهید مقاله بنویسید، زمان‌بندی کنید یا دیدگاه‌ها را تأیید کنید، از `/blog`
+شروع کنید. سه صفحهٔ فرزند تنها مقصدهای لازم را دارند: `/blog/new` و
+`/blog/:id/edit` برای فرم، `/blog/categories` برای دسته‌ها و `/blog/comments` برای
+صف دیدگاه. فهرست برای وقتی است که می‌خواهید وضعیت چند مقاله را با هم ببینید؛ برای
+نوشتن متن، فرم جای بهتری است.
+
+Use it when an article must be written, scheduled or moderated. The list answers
+"what is the state of the blog"; the form and the two queues are the places where
+work actually happens.
+
+## رفتار / Behaviour
+
+- **فیلترها همان URL هستند.** `?q=&status=&category=&page=&size=` تنها منبع حالت
+  فهرست است؛ لینک قابل اشتراک می‌ماند و Back/Forward همان مسیری است که کاربر رفته.
+  جستجو ۳۰۰ms تأخیر دارد و هر فیلتر به صفحهٔ اول برمی‌گردد.
+- **فیلترها همان URL هستند** in English: the query string is the only list state,
+  so a filtered list is shareable and the browser history stays honest. Search is
+  debounced 300 ms and every filter resets to page 1.
+- **یک فرم، دو حالت.** روت ویرایش مقاله را با resolver می‌آورد، پس اولین رندر
+  فرمِ پر است نه یک قالب خالی که بعد پر می‌شود. اسلاگ تا وقتی دستی تغییر نکرده از
+  عنوان ساخته می‌شود.
+- **One form, two modes.** The edit route resolves the article before the first
+  paint; the slug follows the title until somebody edits it by hand.
+- **ذخیره، انتشار را خراب نمی‌کند.** دکمهٔ «ذخیره» وضعیت فعلی مقاله را نگه می‌دارد؛
+  مقالهٔ منتشرشده با ذخیره به پیش‌نویس برنمی‌گردد. «انتشار همین حالا» تاریخ یک
+  زمان‌بندی آینده را به «اکنون» می‌آورد.
+- **Saving never silently unpublishes.** The save button keeps the stored status;
+  publishing now moves a future schedule date to the present.
+- **انتشار سه شرط دارد.** متن، دستهٔ فعال و تصویر کاور؛ بدون آن‌ها دکمه غیرفعال و
+  دلیلش کنارش نوشته می‌شود. مجوز `blog.publish` جدا از `blog.manage` است تا نویسنده
+  نتواند بدون اجازه منتشر کند.
+- **Publishing needs a body, an active category and a cover.** The button explains
+  the missing piece, `blog.publish` is separate from `blog.manage`, and the server
+  repeats every rule.
+- **کاور از کتابخانهٔ رسانه می‌آید.** انتخاب تصویر یا بارگذاری تازه، هر دو
+  `coverMediaAssetId` را پر می‌کنند؛ فایل تازه همان لحظه در کتابخانه ذخیره می‌شود.
+- **The cover comes from the media library.** Picking an existing asset or uploading
+  a new one both fill `coverMediaAssetId`; the upload lands in the library at once.
+- **ترک فرم می‌پرسد.** `unsavedChangesGuard` هر خروج درون‌برنامه‌ای را می‌گیرد و
+  `beforeunload` رفرش/بستن تب را؛ بعد از ذخیرهٔ موفق هیچ‌کدام مزاحم نمی‌شوند.
+- **Leaving asks first.** The route guard covers in-app exits and `beforeunload`
+  covers refresh/close; a successful save turns both off.
+- **دیدگاه‌ها optimistic تأیید می‌شوند.** بج قبل از پاسخ عوض می‌شود، خطا آن را
+  برمی‌گرداند و موفقیت فهرست را دوباره می‌خواند. متن دیدگاه همیشه به‌صورت متن
+  نمایش داده می‌شود، نه HTML.
+- **Comment moderation is optimistic.** The badge flips before the answer, a
+  failure rolls it back, and the body is always plain text.
+- **دستهٔ دارای مقاله حذف نمی‌شود.** دکمه در UI غیرفعال است و سرور هم `409`
+  می‌دهد. جابه‌جایی با دو `displayOrder` جابه‌جا می‌شود، نه با یک شمارهٔ دستی.
+- **A category with articles cannot be deleted.** The UI disables the action and
+  the server answers 409; reordering swaps two `displayOrder` values.
+- **مجوزها.** دیدن `blog.view`، نوشتن `blog.manage`، انتشار `blog.publish`.
+  `blog.manage` در UI به‌صورت خودکار `blog.view` را هم می‌دهد.
+- **Permissions.** `blog.view` to read, `blog.manage` to write, `blog.publish` to
+  go live. The UI expands `blog.manage` to include `blog.view`.
+
+## پیش‌نمایش / Preview
+
+<Canvas of={BlogStories.List} />
+
+<Canvas of={BlogStories.ListLoading} />
+
+<Canvas of={BlogStories.ListEmpty} />
+
+<Canvas of={BlogStories.FormCreate} />
+
+<Canvas of={BlogStories.FormEdit} />
+
+<Canvas of={BlogStories.Categories} />
+
+<Canvas of={BlogStories.Comments} />
