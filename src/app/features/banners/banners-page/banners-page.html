@@ -53,9 +53,25 @@
         <app-banner-grid />
       </div>
     }
+
+    <button
+      type="button"
+      (click)="togglePreview()"
+      [attr.aria-expanded]="previewOpen()"
+      aria-controls="site-preview-panel"
+      class="mb-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary xl:hidden max-sm:min-h-11 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+    >
+      <i
+        class="pi"
+        [class.pi-eye]="!previewOpen()"
+        [class.pi-eye-slash]="previewOpen()"
+        aria-hidden="true"
+      ></i>
+      {{ previewOpen() ? 'بستن پیش‌نمایش' : 'نمایش پیش‌نمایش' }}
+    </button>
   </div>
 
-  <aside class="min-w-0 xl:sticky xl:top-4">
+  <aside id="site-preview-panel" [class]="asideClass()">
     <app-site-preview />
   </aside>
 </div>

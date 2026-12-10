@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
@@ -29,6 +36,14 @@ export class BannersPage {
 
   readonly activeTab = signal<BannersTab>('sections');
 
+  readonly previewOpen = signal(false);
+
+  readonly asideClass = computed(() =>
+    this.previewOpen()
+      ? 'min-w-0 xl:sticky xl:top-4'
+      : 'hidden min-w-0 xl:sticky xl:top-4 xl:block',
+  );
+
   readonly grid = viewChild(BannerGrid);
 
   readonly tabs: { id: BannersTab; label: string; icon: string }[] = [
@@ -58,6 +73,10 @@ export class BannersPage {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  togglePreview(): void {
+    this.previewOpen.update((open) => !open);
   }
 
   openCreate(): void {

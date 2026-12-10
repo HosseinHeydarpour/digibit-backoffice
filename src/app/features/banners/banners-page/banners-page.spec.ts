@@ -102,4 +102,25 @@ describe('BannersPage (BO-L18)', () => {
       }),
     );
   });
+
+  it('uses the sticky desktop layout and toggles the preview on a phone', () => {
+    mount();
+    const element = fixture.nativeElement as HTMLElement;
+    const wrapper = element.querySelector('.grid') as HTMLElement;
+    const aside = element.querySelector('#site-preview-panel') as HTMLElement;
+    const toggle = element.querySelector(
+      '[aria-controls="site-preview-panel"]',
+    ) as HTMLButtonElement;
+
+    expect(wrapper.className).toContain('xl:grid-cols-[minmax(0,1fr)_420px]');
+    expect(aside.className).toContain('xl:sticky');
+    expect(aside.className).toContain('hidden');
+    expect(toggle.className).toContain('max-sm:min-h-11');
+
+    toggle.click();
+    fixture.detectChanges();
+
+    expect(aside.className).not.toContain('hidden');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
 });
