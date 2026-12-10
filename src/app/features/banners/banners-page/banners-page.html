@@ -1,6 +1,6 @@
 <app-page-header title="چیدمان سایت" description="چیدمان صفحهٔ اصلی و بنرهای فروشگاه">
   @if (activeTab() === 'banners' && grid()?.canManage()) {
-    <button page-header-actions pButton type="button" (click)="openCreate()">
+    <button page-header-actions pButton type="button" (click)="openCreate()" data-create-banner>
       <i class="pi pi-plus text-xs" aria-hidden="true"></i>
       افزودن بنر
     </button>
@@ -31,28 +31,34 @@
         >
           <i [class]="tab.icon" aria-hidden="true"></i>
           {{ tab.label }}
+          @if (tab.id === 'sections' && sectionsDirty()) {
+            <span
+              class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary"
+            >
+              ذخیره‌نشده
+            </span>
+          }
         </button>
       }
     </div>
 
-    @if (activeTab() === 'sections') {
-      <div
-        id="panel-sections"
-        role="tabpanel"
-        aria-labelledby="tab-sections"
-        class="rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
-      >
-        <app-empty-state
-          icon="pi pi-th-large"
-          title="سکشن‌ها در فاز بعد"
-          description="در فاز ۲ می‌توانی سکشن‌ها را مخفی و جابه‌جا کنی."
-        />
-      </div>
-    } @else {
-      <div id="panel-banners" role="tabpanel" aria-labelledby="tab-banners">
-        <app-banner-grid />
-      </div>
-    }
+    <div
+      id="panel-sections"
+      role="tabpanel"
+      aria-labelledby="tab-sections"
+      [hidden]="activeTab() !== 'sections'"
+    >
+      <app-home-section-list />
+    </div>
+
+    <div
+      id="panel-banners"
+      role="tabpanel"
+      aria-labelledby="tab-banners"
+      [hidden]="activeTab() !== 'banners'"
+    >
+      <app-banner-grid />
+    </div>
 
     <button
       type="button"

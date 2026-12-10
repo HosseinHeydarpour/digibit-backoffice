@@ -1,4 +1,5 @@
 import { permissionGuard } from '@core/guards/permission.guard';
+import { unsavedChangesGuard } from '@core/guards/unsaved-changes.guard';
 
 import { BANNERS_ROUTES } from './banners.routes';
 
@@ -9,6 +10,10 @@ describe('BANNERS_ROUTES (BO-L01)', () => {
 
   it('guards the route', () => {
     expect(BANNERS_ROUTES[0].canActivate).toContain(permissionGuard);
+  });
+
+  it('asks before leaving unsaved layout changes', () => {
+    expect(BANNERS_ROUTES[0].canDeactivate).toContain(unsavedChangesGuard);
   });
 
   it('carries a title and a breadcrumb label', () => {

@@ -7,11 +7,24 @@ import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
 import { of } from 'rxjs';
 
+import type { HomeSection } from '../models/home-section.model';
 import { PreviewRefreshService } from '../preview-refresh';
 import { BannersService } from '../services/banners.service';
+import { HomeLayoutService } from '../services/home-layout.service';
 import { SitePreview } from '../site-preview/site-preview';
 
 import { BannersPage } from './banners-page';
+
+const SECTION: HomeSection = {
+  id: 'section-1',
+  type: 'slider',
+  title: null,
+  isVisible: true,
+  order: 1,
+  config: null,
+};
+
+const LAYOUT = { sections: [SECTION] };
 
 describe('BannersPage (BO-L18)', () => {
   let fixture: ComponentFixture<BannersPage>;
@@ -22,6 +35,14 @@ describe('BannersPage (BO-L18)', () => {
       providers: [
         provideRouter([]),
         { provide: BannersService, useValue: { list: () => of([]) } },
+        {
+          provide: HomeLayoutService,
+          useValue: {
+            get: () => of(LAYOUT),
+            save: () => of(LAYOUT),
+            reset: () => of(LAYOUT),
+          },
+        },
         { provide: ToastService, useValue: { success: vi.fn(), warning: vi.fn() } },
         { provide: ConfirmService, useValue: { confirm: vi.fn().mockResolvedValue(false) } },
         { provide: PERMISSIONS, useValue: signal(['content.view', 'content.manage']) },
@@ -45,8 +66,8 @@ describe('BannersPage (BO-L18)', () => {
     expect(element.textContent).toContain('چیدمان سایت');
     expect(element.textContent).toContain('سکشن‌ها');
     expect(element.textContent).toContain('بنرها');
-    expect(element.querySelector('#panel-sections')).not.toBeNull();
-    expect(element.querySelector('#panel-banners')).toBeNull();
+    expect(element.querySelector('#panel-sections')?.hasAttribute('hidden')).toBe(false);
+    expect(element.querySelector('#panel-banners')?.hasAttribute('hidden')).toBe(true);
   });
 
   it('switches to the banner grid and marks the tab selected', () => {
@@ -59,20 +80,20 @@ describe('BannersPage (BO-L18)', () => {
 
     expect(tabs[1].getAttribute('aria-selected')).toBe('true');
     expect(tabs[0].getAttribute('aria-selected')).toBe('false');
-    expect(element.querySelector('#panel-banners')).not.toBeNull();
-    expect(element.querySelector('#panel-sections')).toBeNull();
+    expect(element.querySelector('#panel-banners')?.hasAttribute('hidden')).toBe(false);
+    expect(element.querySelector('#panel-sections')?.hasAttribute('hidden')).toBe(true);
   });
 
   it('offers the create action only to a manager on the banners tab', () => {
     mount();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.textContent).not.toContain('افزودن بنر');
+    expect(element.querySelector('[data-create-banner]')).toBeNull();
 
     element.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
     fixture.detectChanges();
 
-    expect(element.textContent).toContain('افزودن بنر');
+    expect(element.querySelector('[data-create-banner]')).not.toBeNull();
   });
 
   it('opens the tab named in the URL and mirrors later query changes', async () => {
@@ -137,5 +158,20 @@ describe('BannersPage (BO-L18)', () => {
     fixture.detectChanges();
 
     expect(site.refreshKey()).toBe(1);
+  });
+
+  it('delegates unsaved layout changes and marks the sections tab', () => {
+    mount();
+    const element = fixture.nativeElement as HTMLElement;
+    const list = fixture.componentInstance.sections();
+
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+    expect(element.textContent).not.toContain('ذخیره‌نشده');
+
+    list?.setVisible(SECTION, false);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+    expect(element.textContent).toContain('ذخیره‌نشده');
   });
 });
