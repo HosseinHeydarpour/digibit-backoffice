@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
@@ -16,6 +17,7 @@ describe('BannersPage (BO-L18)', () => {
     await TestBed.configureTestingModule({
       imports: [BannersPage],
       providers: [
+        provideRouter([]),
         { provide: BannersService, useValue: { list: () => of([]) } },
         { provide: ToastService, useValue: { success: vi.fn(), warning: vi.fn() } },
         { provide: ConfirmService, useValue: { confirm: vi.fn().mockResolvedValue(false) } },
@@ -68,5 +70,36 @@ describe('BannersPage (BO-L18)', () => {
     fixture.detectChanges();
 
     expect(element.textContent).toContain('افزودن بنر');
+  });
+
+  it('opens the tab named in the URL and mirrors later query changes', async () => {
+    const router = TestBed.inject(Router);
+    fixture = TestBed.createComponent(BannersPage);
+    fixture.detectChanges();
+
+    await router.navigate([], { queryParams: { tab: 'banners' } });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.activeTab()).toBe('banners');
+
+    await router.navigate([], { queryParams: { tab: 'sections' } });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.activeTab()).toBe('sections');
+  });
+
+  it('writes the tab with replaceUrl and merge', () => {
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    mount();
+
+    fixture.componentInstance.selectTab('banners');
+
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({
+        queryParams: { tab: 'banners' },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      }),
+    );
   });
 });

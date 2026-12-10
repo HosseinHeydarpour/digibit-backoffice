@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { ButtonDirective } from 'primeng/button';
@@ -6,11 +8,13 @@ import { ButtonDirective } from 'primeng/button';
 import { BannerGrid } from '../banner-grid/banner-grid';
 import { SitePreview } from '../site-preview/site-preview';
 
-export type BannersTab = 'sections' | 'banners';
+import { tabFromParams, type BannersTab } from './tab-state';
 
 /**
  * «چیدمان سایت»: the sections placeholder and the banner grid share one page,
- * with the live site beside them. The URL stays `/banners` so old links work.
+ * with the live site beside them. The active tab lives in `?tab=`, so a link
+ * opens the same tab and Back/Forward mirrors the URL. The path stays
+ * `/banners` so old links work.
  */
 @Component({
   selector: 'app-banners-page',
@@ -19,6 +23,10 @@ export type BannersTab = 'sections' | 'banners';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BannersPage {
+  private readonly router = inject(Router);
+
+  private readonly route = inject(ActivatedRoute);
+
   readonly activeTab = signal<BannersTab>('sections');
 
   readonly grid = viewChild(BannerGrid);
@@ -28,8 +36,28 @@ export class BannersPage {
     { id: 'banners', label: 'بنرها', icon: 'pi pi-images' },
   ];
 
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const tab = tabFromParams(params);
+
+      if (tab !== this.activeTab()) {
+        this.activeTab.set(tab);
+      }
+    });
+  }
+
   selectTab(tab: BannersTab): void {
+    if (tab === this.activeTab()) {
+      return;
+    }
+
     this.activeTab.set(tab);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   openCreate(): void {
