@@ -58,3 +58,19 @@ export function homeSectionIcon(type: HomeSectionType): string {
 export function isFixedSectionType(type: HomeSectionType): boolean {
   return HOME_SECTION_META[type].fixed;
 }
+
+/**
+ * The four fixed sections that may draw from one collection (BO-FX-01). The
+ * rest are not product carousels: a banner slot or the category strip has no
+ * product source to replace.
+ */
+export const COLLECTION_SECTION_TYPES: readonly HomeSectionType[] = [
+  'amazing',
+  'newest',
+  'product-list',
+  'popular',
+];
+
+export function supportsCollection(type: HomeSectionType): boolean {
+  return COLLECTION_SECTION_TYPES.includes(type);
+}

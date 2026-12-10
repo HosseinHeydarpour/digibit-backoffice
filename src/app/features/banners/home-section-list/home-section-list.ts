@@ -15,6 +15,7 @@ import { ToastService } from '@core/services/toast';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { ApiError } from '@shared/models';
+import type { EntityId, SelectOption } from '@shared/models';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { isOnline, OFFLINE_MESSAGE } from '@shared/utils/connectivity';
 import { MenuItem } from 'primeng/api';
@@ -22,6 +23,7 @@ import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { Menu } from 'primeng/menu';
+import { Select } from 'primeng/select';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { BehaviorSubject } from 'rxjs';
 
@@ -33,16 +35,18 @@ import {
   moveSection,
   removeSection,
   sectionTitleMax,
+  setFixedCollection,
   setSectionTitle,
   setSectionVisibility,
   toSavePayload,
 } from '../home-layout';
 import { HomeSectionDialog } from '../home-section-dialog/home-section-dialog';
-import { homeSectionIcon, homeSectionLabel } from '../home-section-meta';
+import { homeSectionIcon, homeSectionLabel, supportsCollection } from '../home-section-meta';
 import type { HomeSection } from '../models/home-section.model';
 import { PreviewBridgeService } from '../preview-bridge/preview-bridge';
 import { PreviewRefreshService } from '../preview-refresh';
 import { HomeLayoutService } from '../services/home-layout.service';
+import { SectionLookupService } from '../services/section-lookup.service';
 
 type SectionsView = 'loading' | 'error' | 'empty' | 'data';
 
@@ -73,6 +77,7 @@ type SectionsView = 'loading' | 'error' | 'empty' | 'data';
     HomeSectionDialog,
     InputText,
     PersianDigitsPipe,
+    Select,
   ],
   templateUrl: './home-section-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,6 +93,8 @@ export class HomeSectionList {
 
   private readonly bridge = inject(PreviewBridgeService);
 
+  private readonly lookup = inject(SectionLookupService);
+
   private readonly permissions = inject(PERMISSIONS);
 
   private readonly reload$ = new BehaviorSubject<void>(undefined);
@@ -100,6 +107,15 @@ export class HomeSectionList {
 
   /** The row highlighted in the panel and inside the preview. */
   readonly selectedId = signal<HomeSection['id'] | null>(null);
+
+  readonly collections = signal<SelectOption<EntityId>[]>([]);
+
+  readonly collectionsFailed = signal(false);
+
+  readonly collectionOptions = computed<SelectOption<EntityId | null>[]>(() => [
+    { label: 'پیش‌فرض', value: null },
+    ...this.collections(),
+  ]);
 
   private blockedNoticeShown = false;
 
@@ -135,6 +151,7 @@ export class HomeSectionList {
 
   constructor() {
     this.reload$.pipe(takeUntilDestroyed()).subscribe(() => this.load());
+    this.loadCollections();
 
     effect(() => {
       const message = this.bridge.incoming();
@@ -192,6 +209,37 @@ export class HomeSectionList {
   /** The row's own limit, used by the inline title input's `maxlength`. */
   titleMax(section: HomeSection): number {
     return sectionTitleMax(section);
+  }
+
+  /** True for the four fixed product sections that may use a collection. */
+  supportsCollection(section: HomeSection): boolean {
+    return supportsCollection(section.type);
+  }
+
+  /** A local config change; the save bar is still the one write. */
+  setCollection(section: HomeSection, collectionId: EntityId | null): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    this.sections.set(setFixedCollection(this.sections(), section.id, collectionId));
+  }
+
+  /** The picker's source; retried from the header hint when it fails. */
+  loadCollections(): void {
+    this.collectionsFailed.set(false);
+
+    this.lookup.activeCollections().subscribe({
+      next: (rows) => {
+        this.collections.set(
+          rows.map((row) => ({
+            label: `${row.name} (${row.type === 'manual' ? 'دستی' : 'خودکار'})`,
+            value: row.id,
+          })),
+        );
+      },
+      error: () => this.collectionsFailed.set(true),
+    });
   }
 
   /**

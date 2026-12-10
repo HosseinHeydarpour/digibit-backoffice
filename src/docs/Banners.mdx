@@ -32,6 +32,8 @@ For a single banner, use the card's form; this page is about layout and the resu
   «ذخیره چیدمان» فقط در همین صفحه‌اند؛ با ترک صفحه، گارد خروج می‌پرسد.
 - هر ردیف یک فیلد «تیتر» دارد. خالی‌گذاشتن آن یعنی پارشال همان تیتر پیش‌فرض خودش را نشان
   بدهد؛ سقف ۸۰ کاراکتر برای ثابت‌ها و ۶۰ برای کاروسل سفارشی است.
+- چهار سکشن محصولی (پیشنهاد شگفت‌انگیز، جدیدترین، لیست محصولات، محبوب‌ترین) یک انتخابگر
+  کالکشن هم دارند؛ «پیش‌فرض» یعنی همان منبع همیشگی پارشال.
 - کاروسل سفارشی تنها سکشنی است که حذف می‌شود؛ سکشن ثابت فقط مخفی می‌شود.
 - تب «بنرها» همان گرید قبلی است: فیلتر موقعیت، ایجاد، ویرایش، حذف و مرتب‌سازی با درگ یا
   دکمه‌های بالا/پایین.
@@ -47,6 +49,8 @@ For a single banner, use the card's form; this page is about layout and the resu
   this page until «ذخیره چیدمان»; the leave guard asks before discarding them.
 - Every row has a «تیتر» field. An empty value means the partial keeps its own default
   heading; the limit is 80 characters for a fixed section and 60 for a custom carousel.
+- The four product sections (amazing, newest, product-list, popular) also carry a
+  collection picker; «پیش‌فرض» means the partial's own source.
 - A custom carousel is the only removable section; a fixed section is hidden, never
   deleted.
 - The banners tab is the old grid: position filter, create, edit, delete and ordering by
@@ -115,8 +119,9 @@ phone). The switch hides or shows a section. When the order is right, press «ذ
 array and the server renumbers 1..N. Every fixed type must appear exactly once, or the
 answer is 422. A fixed row may now carry a title of 1..80 characters (empty means the
 partial's default); a custom carousel keeps its required 1..60 title. Only a custom
-carousel carries `config`. Saving invalidates the `/home` cache and refreshes the
-preview. Writes need `content.manage`; without it the list is read-only.
+carousel carries the full `config`; the four product sections carry `{ collectionId }`
+and no other fixed type carries config. Saving invalidates the `/home` cache and
+refreshes the preview. Writes need `content.manage`; without it the list is read-only.
 
 <Canvas of={HomeSectionStories.Default} />
 

@@ -35,7 +35,8 @@ export interface HomeSectionConfig {
   readonly brandId?: EntityId | null;
   /** Drawn from this collection when set; the source fields are then ignored. */
   readonly collectionId?: EntityId | null;
-  readonly count: number;
+  /** Required by a custom carousel, absent from a fixed section's config. */
+  readonly count?: number;
 }
 
 /** One row as the admin layout endpoint returns it, in display order. */

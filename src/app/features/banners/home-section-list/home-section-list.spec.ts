@@ -160,7 +160,7 @@ describe('HomeSectionList (BO-L23..L33)', () => {
           useValue: {
             categories: () => of([]),
             brands: () => of([]),
-            activeCollections: () => of([]),
+            activeCollections: () => of([{ id: 'col1', name: 'ویژه', type: 'manual' }]),
           },
         },
       ],
@@ -565,5 +565,40 @@ describe('HomeSectionList (BO-L23..L33)', () => {
 
     expect(component.sections()[0].title).toBe('عنوان تازه');
     expect(bridge.sent).toContainEqual({ type: 'title', id: '1', title: 'عنوان تازه' });
+  });
+
+  it('offers a collection only on the four fixed product sections', async () => {
+    await mount();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('[data-collection-section="3"]')).not.toBeNull();
+    expect(element.querySelector('[data-collection-section="1"]')).toBeNull();
+    expect(element.querySelector('[data-collection-section="2"]')).toBeNull();
+    expect(element.querySelector('[data-collection-section="c1"]')).toBeNull();
+    expect(component.collectionOptions()[0]).toEqual({ label: 'پیش‌فرض', value: null });
+  });
+
+  it('saves a fixed section’s collection in its config and clears it again', async () => {
+    await mount();
+    const newest = component.sections().find((row) => row.id === '3') as HomeSection;
+
+    component.setCollection(newest, 'col1');
+    fixture.detectChanges();
+
+    expect(component.dirty()).toBe(true);
+
+    component.save();
+    await settle();
+
+    expect(service.saveCalls[0].sections.find((row) => row.id === '3')?.config).toEqual({
+      collectionId: 'col1',
+    });
+
+    const withCollection = component.sections().find((row) => row.id === '3') as HomeSection;
+    component.setCollection(withCollection, null);
+    component.save();
+    await settle();
+
+    expect(service.saveCalls[1].sections.find((row) => row.id === '3')?.config).toBeNull();
   });
 });

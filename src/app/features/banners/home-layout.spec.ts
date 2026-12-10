@@ -9,6 +9,7 @@ import {
   newSectionId,
   removeSection,
   sectionTitleMax,
+  setFixedCollection,
   setSectionTitle,
   setSectionVisibility,
   toSavePayload,
@@ -103,6 +104,29 @@ describe('home-layout (BO-L25)', () => {
 
     expect(setSectionTitle(list, CUSTOM.id, '   ')).toBe(list);
     expect(setSectionTitle(list, CUSTOM.id, 'ع'.repeat(100)).at(-1)?.title).toHaveLength(60);
+  });
+
+  it('points a fixed product section at a collection, and only those four', () => {
+    const newest = section({ id: 'n1', type: 'newest' });
+    const slider = section({ id: 's1', type: 'slider' });
+    const list = [slider, newest, CUSTOM];
+
+    const next = setFixedCollection(list, 'n1', 'col1');
+    expect(next[1].config).toEqual({ collectionId: 'col1' });
+
+    expect(setFixedCollection(list, 's1', 'col1')).toBe(list);
+    expect(setFixedCollection(list, CUSTOM.id, 'col1')).toBe(list);
+
+    const cleared = setFixedCollection(next, 'n1', null);
+    expect(cleared[1].config).toBeNull();
+  });
+
+  it('sends a fixed collection in config and keeps other fixed configs null', () => {
+    const newest = section({ id: 'n1', type: 'newest', config: { collectionId: 'col1' } });
+    const payload = toSavePayload([rows[0], newest]);
+
+    expect(payload[0].config).toBeNull();
+    expect(payload[1].config).toEqual({ collectionId: 'col1' });
   });
 
   it('sends a locally created row with a null id', () => {

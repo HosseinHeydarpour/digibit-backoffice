@@ -4,7 +4,8 @@
 // payload builder. Keeping these here means the component only wires signals and
 // the spec needs no TestBed (the same split the product variant editor uses).
 
-import type { HomeSection, HomeSectionInput } from './models/home-section.model';
+import { supportsCollection } from './home-section-meta';
+import type { HomeSection, HomeSectionConfig, HomeSectionInput } from './models/home-section.model';
 
 const CUSTOM_TYPE = 'product-carousel';
 
@@ -128,10 +129,43 @@ export function removeSection(
 }
 
 /**
- * The PUT body. A fixed row keeps its optional title override and sends
- * `config: null` — the server rejects config on a fixed type. A custom carousel
- * keeps its title and config; the empty title of a fixed row becomes `null`,
- * which is what makes the partial fall back to its default heading.
+ * Points a fixed product section at one collection, or clears it back to the
+ * partial's own source with `null` (BO-FX-01). Only the four product types are
+ * accepted; a banner slot has no product source to replace.
+ */
+export function setFixedCollection(
+  rows: readonly HomeSection[],
+  id: HomeSection['id'],
+  collectionId: HomeSection['id'] | null,
+): readonly HomeSection[] {
+  const target = rows.find((row) => row.id === id);
+
+  if (target === undefined || isCustomSection(target) || !supportsCollection(target.type)) {
+    return rows;
+  }
+
+  const config: HomeSectionConfig | null = collectionId === null ? null : { collectionId };
+
+  return rows.map((row) => (row.id === id ? { ...row, config } : row));
+}
+
+/** The config a save sends: a custom carousel's whole object, or one id. */
+function toConfig(row: HomeSection): HomeSectionConfig | null {
+  if (isCustomSection(row)) {
+    return row.config;
+  }
+
+  if (supportsCollection(row.type) && row.config?.collectionId) {
+    return { collectionId: row.config.collectionId };
+  }
+
+  return null;
+}
+
+/**
+ * The PUT body. A fixed row keeps its optional title override and, for the four
+ * product types, an optional `collectionId`; every other fixed row sends
+ * `config: null`. A custom carousel keeps its title and full config.
  */
 export function toSavePayload(rows: readonly HomeSection[]): HomeSectionInput[] {
   return rows.map((row) => ({
@@ -139,7 +173,7 @@ export function toSavePayload(rows: readonly HomeSection[]): HomeSectionInput[] 
     type: row.type,
     title: row.title === null ? null : row.title.trim() || null,
     isVisible: row.isVisible,
-    config: isCustomSection(row) ? row.config : null,
+    config: toConfig(row),
   }));
 }
 
