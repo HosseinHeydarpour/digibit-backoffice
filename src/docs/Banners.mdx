@@ -2,6 +2,7 @@ import { Canvas, Meta } from '@storybook/addon-docs/blocks';
 
 import * as BannerGridStories from '../app/features/banners/banner-grid/banner-grid.stories';
 import * as BannersPageStories from '../app/features/banners/banners-page/banners-page.stories';
+import * as HomeSectionStories from '../app/features/banners/home-section-list/home-section-list.stories';
 import * as SitePreviewStories from '../app/features/banners/site-preview/site-preview.stories';
 
 <Meta title="Features/Banners" />
@@ -26,6 +27,9 @@ For a single banner, use the card's form; this page is about layout and the resu
 
 - تب پیش‌فرض «سکشن‌ها» است. تب فعال در `?tab=sections|banners` می‌ماند و دکمهٔ Back/Forward
   آن را برمی‌گرداند.
+- در تب «سکشن‌ها» هر یازده سکشن ثابت را می‌توانی مخفی یا جابه‌جا کنی. تغییرات تا زدن
+  «ذخیره چیدمان» فقط در همین صفحه‌اند؛ با ترک صفحه، گارد خروج می‌پرسد.
+- کاروسل سفارشی تنها سکشنی است که حذف می‌شود؛ سکشن ثابت فقط مخفی می‌شود.
 - تب «بنرها» همان گرید قبلی است: فیلتر موقعیت، ایجاد، ویرایش، حذف و مرتب‌سازی با درگ یا
   دکمه‌های بالا/پایین.
 - پیش‌نمایش در دسکتاپ کنار محتوا می‌چسبد. در موبایل با دکمهٔ «نمایش پیش‌نمایش» باز و بسته
@@ -36,6 +40,10 @@ For a single banner, use the card's form; this page is about layout and the resu
 
 - The sections tab is the default. The active tab lives in `?tab=sections|banners`, and
   Back/Forward mirrors it.
+- On the sections tab you can hide or reorder all eleven fixed sections. Edits stay on
+  this page until «ذخیره چیدمان»; the leave guard asks before discarding them.
+- A custom carousel is the only removable section; a fixed section is hidden, never
+  deleted.
 - The banners tab is the old grid: position filter, create, edit, delete and ordering by
   drag or the up/down buttons.
 - On desktop the preview sticks beside the content. On a phone the «نمایش پیش‌نمایش» button
@@ -74,6 +82,49 @@ For a single banner, use the card's form; this page is about layout and the resu
 <Canvas of={SitePreviewStories.MobileViewport} />
 
 <Canvas of={SitePreviewStories.Loading} />
+
+## سکشن‌ها / Sections
+
+**کاربرد / Use case.** وقتی می‌خواهی ترتیب بلوک‌های صفحهٔ اصلی را عوض کنی یا یکی را
+موقتاً از سایت برداری. برای ساختن کاروسل تازه، فاز ۳ اضافه می‌شود؛ تا آن موقع فقط
+یازده سکشن ثابت و کاروسل‌های موجود قابل مدیریت‌اند.
+
+**Use case.** Use it to reorder the home page blocks or temporarily take one off the
+site. Creating a new carousel is phase 3; until then only the eleven fixed sections and
+the existing carousels are manageable.
+
+**نحوهٔ استفاده / How to use.** ردیف را از دستهٔ سمت راست بکش، یا از دکمه‌های بالا/پایین
+(در موبایل، منوی سه‌نقطه) استفاده کن. سوییچ، سکشن را مخفی یا نمایان می‌کند. وقتی همه‌چیز
+درست است، «ذخیره چیدمان» را بزن؛ «بازگردانی پیش‌فرض» ترتیب و نمایش یازده سکشن اولیه را
+برمی‌گرداند و کاروسل‌های سفارشی را حذف می‌کند.
+
+**How to use.** Drag a row by its handle, or use the up/down buttons (the kebab menu on a
+phone). The switch hides or shows a section. When the order is right, press «ذخیره
+چیدمان»; «بازگردانی پیش‌فرض» restores the eleven defaults and removes custom carousels.
+
+**منطق / Logic.** تغییرات تا ذخیره فقط محلی‌اند؛ یک `PUT /home/layout` کل آرایهٔ مرتب را
+می‌فرستد و سرور ۱..N را دوباره شماره‌گذاری می‌کند. هر یازده نوع ثابت باید دقیقاً یک بار
+حاضر باشند؛ وگرنه ۴۲۲ برمی‌گردد. ردیف ثابت `title` و `config` را `null` می‌فرستد و فقط
+کاروسل سفارشی این دو را دارد. ذخیره کش `/home` را باطل و پیش‌نمایش را تازه می‌کند.
+نوشتن به `content.manage` نیاز دارد؛ بدون آن لیست فقط‌خواندنی است.
+
+**Logic.** Edits stay local until save; one `PUT /home/layout` sends the whole ordered
+array and the server renumbers 1..N. Every fixed type must appear exactly once, or the
+answer is 422. A fixed row sends `title` and `config` as null; only a custom carousel
+carries them. Saving invalidates the `/home` cache and refreshes the preview. Writes need
+`content.manage`; without it the list is read-only.
+
+<Canvas of={HomeSectionStories.Default} />
+
+<Canvas of={HomeSectionStories.Hidden} />
+
+<Canvas of={HomeSectionStories.Loading} />
+
+<Canvas of={HomeSectionStories.RequestFailed} />
+
+<Canvas of={HomeSectionStories.Empty} />
+
+<Canvas of={HomeSectionStories.Dirty} />
 
 ## گرید بنرها / Banner grid
 
