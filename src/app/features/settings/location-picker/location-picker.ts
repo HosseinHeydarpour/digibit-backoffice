@@ -68,10 +68,9 @@ declare global {
 }
 
 /**
- * Click-to-pick Leaflet map for the store location. Leaflet is keyless and this
- * uses CARTO's OSM-based basemap instead of the OSM tile server that blocked the
- * storefront. The public contact page renders a keyless Google Maps embed from
- * the coordinates saved here.
+ * Click-to-pick Leaflet map for the store location. Leaflet is keyless and the
+ * tiles come from OpenStreetMap, the same server the public contact page uses.
+ * Esri's ArcGIS tiles were tried first, but they answer 403 here.
  */
 @Component({
   selector: 'app-location-picker',
@@ -179,14 +178,11 @@ export class LocationPicker implements AfterViewInit, OnChanges, OnDestroy {
       scrollWheelZoom: false,
     });
 
-    const tiles = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-      {
-        maxZoom: 19,
-        attribution:
-          'Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a>',
-      },
-    );
+    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    });
 
     let tileErrors = 0;
     tiles.on('tileerror', () => {
