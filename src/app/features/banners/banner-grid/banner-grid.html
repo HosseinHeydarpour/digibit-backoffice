@@ -31,6 +31,21 @@
         پاک کردن فیلتر
       </button>
     }
+
+    @if (canManage()) {
+      <div class="lg:col-start-4">
+        <button
+          pButton
+          type="button"
+          (click)="openCreate()"
+          class="w-full max-sm:min-h-11 sm:w-auto"
+          data-create-banner
+        >
+          <i class="pi pi-plus text-xs" aria-hidden="true"></i>
+          افزودن بنر
+        </button>
+      </div>
+    }
   </div>
 </div>
 

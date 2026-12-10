@@ -12,6 +12,7 @@ import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { isOnline, OFFLINE_MESSAGE } from '@shared/utils/connectivity';
+import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Select } from 'primeng/select';
 import { ToggleSwitch } from 'primeng/toggleswitch';
@@ -55,6 +56,7 @@ export interface BannerGroup {
   imports: [
     FormsModule,
     Select,
+    ButtonDirective,
     DragDropModule,
     Dialog,
     BannerForm,

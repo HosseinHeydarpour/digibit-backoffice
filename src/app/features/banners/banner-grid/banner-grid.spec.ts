@@ -262,7 +262,7 @@ describe('BannerGrid (BO-L01..L07)', () => {
   it('opens an empty form from the create button', async () => {
     await mount();
 
-    component.openCreate();
+    (fixture.nativeElement.querySelector('[data-create-banner]') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(component.dialogOpen()).toBe(true);
@@ -306,6 +306,7 @@ describe('BannerGrid (BO-L01..L07)', () => {
     await settle(restricted);
 
     expect(restricted.nativeElement.textContent).not.toContain('افزودن بنر');
+    expect(restricted.nativeElement.querySelector('[data-create-banner]')).toBeNull();
     expect(restricted.nativeElement.querySelector('[data-edit-banner]')).toBeNull();
     expect(restricted.nativeElement.querySelector('[data-toggle-banner]')).toBeNull();
   });
