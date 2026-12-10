@@ -79,6 +79,7 @@
 
   <aside id="site-preview-panel" [class]="asideClass()">
     <app-site-preview
+      [class]="previewFullscreen() ? 'flex min-h-0 flex-1 flex-col' : 'block'"
       [refreshKey]="preview.version()"
       [sections]="editorRows()"
       [selectedId]="editorSelection()"

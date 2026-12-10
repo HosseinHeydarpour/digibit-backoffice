@@ -188,6 +188,9 @@ describe('BannersPage (BO-L18)', () => {
     expect(aside.classList).toContain('fixed');
     expect(aside.classList).toContain('inset-0');
     expect(aside.classList).toContain('z-50');
+    expect((element.querySelector('app-site-preview') as HTMLElement).classList).toContain(
+      'flex-1',
+    );
     expect(document.body.style.overflow).toBe('hidden');
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
