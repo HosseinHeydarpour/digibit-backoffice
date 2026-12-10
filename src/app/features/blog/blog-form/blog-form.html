@@ -55,9 +55,15 @@
               hint="فقط حروف انگلیسی کوچک، عدد و خط تیره؛ خودکار از عنوان ساخته می‌شود"
               [error]="fieldError('slug')"
             >
-              <div class="flex items-center gap-1">
-                <span class="text-sm text-gray-400" dir="ltr">/blog/</span>
-                <input pInputText id="blog-slug" formControlName="slug" class="w-full" dir="ltr" />
+              <div class="flex items-center gap-1" dir="ltr">
+                <span class="shrink-0 text-sm text-gray-400">/blog/</span>
+                <input
+                  pInputText
+                  id="blog-slug"
+                  formControlName="slug"
+                  class="min-w-0 flex-1"
+                  dir="ltr"
+                />
               </div>
             </app-form-field>
 
