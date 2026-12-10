@@ -23,6 +23,7 @@ import { PageHeader } from '@shared/components/page-header/page-header';
 import { LoadingDirective } from '@shared/directives/loading.directive';
 import type { SelectOption } from '@shared/models';
 import { ApiError as ApiErrorClass } from '@shared/models';
+import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { resolveAssetUrl } from '@shared/pipes/asset-url.pipe';
 import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
 import { formatDigits } from '@shared/pipes/persian-digits.pipe';
@@ -94,6 +95,7 @@ interface QuillEditor {
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    AssetUrlPipe,
     FormField,
     JalaliDatepicker,
     LoadingDirective,

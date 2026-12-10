@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ToastService } from '@core/services/toast';
 import type { Page } from '@shared/models';
+import { resolveAssetUrl } from '@shared/pipes/asset-url.pipe';
 import { Observable, of } from 'rxjs';
 
 import type { BlogCategory, BlogMediaAsset, BlogPost } from '../models/blog.model';
@@ -224,6 +225,30 @@ describe('BlogForm (BO-L10/L11)', () => {
     expect(service.created).toEqual([]);
     expect(component.saveError()).toContain('اصلاح');
     expect(component.form.controls.title.value).toBe('کم');
+  });
+
+  it('resolves the cover image against the API origin', async () => {
+    await mount({ post: post() });
+
+    const cover = fixture.nativeElement.querySelector(
+      'img[alt="کاور مقاله"]',
+    ) as HTMLImageElement | null;
+
+    expect(cover).not.toBeNull();
+    expect(cover?.getAttribute('src')).toBe(resolveAssetUrl('/media/cover.jpg'));
+  });
+
+  it('resolves media-library thumbnails against the API origin', async () => {
+    await mount();
+    component.openMedia();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const thumb = [...document.querySelectorAll('.p-dialog img')].find(
+      (image) => image.getAttribute('alt') === 'کاور',
+    ) as HTMLImageElement | undefined;
+
+    expect(thumb?.getAttribute('src')).toBe(resolveAssetUrl('/media/cover.jpg'));
   });
 
   it('creates a category inline and selects it on the article', async () => {

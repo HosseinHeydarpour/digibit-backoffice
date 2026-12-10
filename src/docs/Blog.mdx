@@ -52,6 +52,12 @@ work actually happens.
   `coverMediaAssetId` را پر می‌کنند؛ فایل تازه همان لحظه در کتابخانه ذخیره می‌شود.
 - **The cover comes from the media library.** Picking an existing asset or uploading
   a new one both fill `coverMediaAssetId`; the upload lands in the library at once.
+- **مسیر تصاویر از مبدأ API می‌آید.** بک‌اند آدرس‌هایی مثل `/media/...` برمی‌گرداند؛
+  کاور و تصاویر کتابخانه با پایپ `assetUrl` به دامنهٔ API وصل می‌شوند تا در پنل لود
+  شوند. آدرس مطلق دست‌نخورده می‌ماند.
+- **Image paths resolve against the API origin.** The API returns paths such as
+  `/media/...`; the cover and library thumbnails pass them through the `assetUrl` pipe,
+  while absolute URLs are left alone.
 - **ادیتور همان Quill است، نه TinyMCE.** نوار ابزار فقط قالب‌هایی را نشان می‌دهد که
   سنیتایزر سرور نگه می‌دارد: عنوان ۲ تا ۴، درشت، ایتالیک، زیرخط، خط‌خورده، کد
   درون‌خطی، فهرست، نقل قول، بلوک کد، پیوند و تصویر. هر دکمه‌ای که خروجی‌اش در ذخیره
