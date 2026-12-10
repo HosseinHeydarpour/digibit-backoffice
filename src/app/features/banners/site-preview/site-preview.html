@@ -1,0 +1,91 @@
+<div class="flex flex-col gap-3">
+  <div class="flex flex-wrap items-end gap-2">
+    <div class="min-w-40 flex-1">
+      <label
+        for="preview-page"
+        class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+      >
+        صفحه
+      </label>
+      <p-select
+        inputId="preview-page"
+        [ngModel]="page()"
+        (onChange)="onPageChange($event.value)"
+        [options]="pageOptions"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        class="w-full"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="min-w-36">
+      <label
+        for="preview-device"
+        class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+      >
+        دستگاه
+      </label>
+      <p-select
+        inputId="preview-device"
+        [ngModel]="device()"
+        (onChange)="onDeviceChange($event.value)"
+        [options]="deviceOptions"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        class="w-full"
+        styleClass="w-full"
+      />
+    </div>
+
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      (click)="reload()"
+      aria-label="تازه‌سازی پیش‌نمایش"
+      class="max-sm:min-h-11"
+    >
+      <i class="pi pi-refresh" aria-hidden="true"></i>
+    </button>
+
+    <a
+      [href]="src()"
+      target="_blank"
+      rel="noopener"
+      class="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm text-primary transition hover:bg-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary max-sm:min-h-11"
+    >
+      بازکردن در تب جدید
+      <i class="pi pi-external-link text-xs" aria-hidden="true"></i>
+    </a>
+  </div>
+
+  <div [class]="frameClass()">
+    @if (loading()) {
+      <div
+        class="absolute inset-0 z-10 bg-white dark:bg-gray-800"
+        role="status"
+        aria-label="در حال بارگذاری پیش‌نمایش"
+      >
+        <p-skeleton height="100%" />
+      </div>
+    }
+
+    <iframe
+      [src]="iframeSrc()"
+      title="پیش‌نمایش سایت"
+      class="relative block h-[70vh] min-h-[420px] w-full"
+      loading="eager"
+      (load)="onLoad()"
+    ></iframe>
+  </div>
+
+  @if (timedOut()) {
+    <p class="text-xs text-amber-700 dark:text-amber-400">
+      پیش‌نمایش لود نشد. اگر صفحه خالی است، مقدار BackofficeOrigin و هدر X-Frame-Options را بررسی
+      کن.
+    </p>
+  }
+</div>
