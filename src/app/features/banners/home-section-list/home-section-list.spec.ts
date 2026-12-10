@@ -1,0 +1,345 @@
+import { signal, type WritableSignal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { PERMISSIONS } from '@core/auth/permissions.token';
+import { ConfirmService } from '@core/services/confirm';
+import { ToastService } from '@core/services/toast';
+import { ApiError } from '@shared/models';
+import { OFFLINE_MESSAGE } from '@shared/utils/connectivity';
+import { NEVER, Observable, of, throwError } from 'rxjs';
+
+import type { HomeLayout, HomeLayoutInput, HomeSection } from '../models/home-section.model';
+import { PreviewRefreshService } from '../preview-refresh';
+import { HomeLayoutService } from '../services/home-layout.service';
+
+import { HomeSectionList } from './home-section-list';
+
+const SLIDER: HomeSection = {
+  id: '1',
+  type: 'slider',
+  title: null,
+  isVisible: true,
+  order: 1,
+  config: null,
+};
+
+const FEATURES: HomeSection = {
+  id: '2',
+  type: 'features',
+  title: null,
+  isVisible: true,
+  order: 2,
+  config: null,
+};
+
+const NEWEST: HomeSection = {
+  id: '3',
+  type: 'newest',
+  title: null,
+  isVisible: true,
+  order: 3,
+  config: null,
+};
+
+const CUSTOM: HomeSection = {
+  id: 'c1',
+  type: 'product-carousel',
+  title: 'پیشنهادهای ویژه',
+  isVisible: true,
+  order: 4,
+  config: { source: 'category', categoryId: 'cat-1', count: 8 },
+};
+
+const DEFAULT_SECTIONS: readonly HomeSection[] = [SLIDER, FEATURES, NEWEST];
+const SECTIONS: readonly HomeSection[] = [...DEFAULT_SECTIONS, CUSTOM];
+
+class HomeLayoutServiceStub {
+  rows: readonly HomeSection[] = SECTIONS;
+
+  hang = false;
+
+  failWith: string | null = null;
+
+  saveCalls: HomeLayoutInput[] = [];
+
+  saveError: unknown = null;
+
+  resetCalls = 0;
+
+  resetError: unknown = null;
+
+  get(): Observable<HomeLayout> {
+    if (this.hang) {
+      return NEVER;
+    }
+
+    return this.failWith === null
+      ? of({ sections: this.rows })
+      : throwError(() => new Error(this.failWith ?? 'failed'));
+  }
+
+  save(input: HomeLayoutInput): Observable<HomeLayout> {
+    this.saveCalls.push(input);
+
+    if (this.saveError !== null) {
+      return throwError(() => this.saveError);
+    }
+
+    this.rows = input.sections.map((row, index) => ({
+      id: row.id ?? `new-${index}`,
+      type: row.type,
+      title: row.title,
+      isVisible: row.isVisible,
+      order: index + 1,
+      config: row.config,
+    }));
+
+    return of({ sections: this.rows });
+  }
+
+  reset(): Observable<HomeLayout> {
+    this.resetCalls++;
+
+    if (this.resetError !== null) {
+      return throwError(() => this.resetError);
+    }
+
+    this.rows = DEFAULT_SECTIONS;
+
+    return of({ sections: this.rows });
+  }
+}
+
+describe('HomeSectionList (BO-L23..L33)', () => {
+  let fixture: ComponentFixture<HomeSectionList>;
+  let component: HomeSectionList;
+  let service: HomeLayoutServiceStub;
+  let toast: {
+    success: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+    warning: ReturnType<typeof vi.fn>;
+  };
+  let confirm: { confirm: ReturnType<typeof vi.fn> };
+  let preview: { refresh: ReturnType<typeof vi.fn> };
+  let permissions: WritableSignal<readonly string[]>;
+
+  beforeEach(async () => {
+    service = new HomeLayoutServiceStub();
+    toast = { success: vi.fn(), info: vi.fn(), warning: vi.fn() };
+    confirm = { confirm: vi.fn().mockResolvedValue(true) };
+    preview = { refresh: vi.fn() };
+    permissions = signal<readonly string[]>(['content.view', 'content.manage']);
+
+    await TestBed.configureTestingModule({
+      imports: [HomeSectionList],
+      providers: [
+        { provide: HomeLayoutService, useValue: service },
+        { provide: ToastService, useValue: toast },
+        { provide: ConfirmService, useValue: confirm },
+        { provide: PreviewRefreshService, useValue: preview },
+        { provide: PERMISSIONS, useValue: permissions },
+      ],
+    }).compileComponents();
+  });
+
+  afterEach(() => {
+    fixture?.destroy();
+    vi.restoreAllMocks();
+  });
+
+  async function settle(): Promise<void> {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  async function mount(): Promise<void> {
+    fixture = TestBed.createComponent(HomeSectionList);
+    component = fixture.componentInstance;
+    await settle();
+  }
+
+  it('renders the rows, the count and the custom badge', async () => {
+    await mount();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelectorAll('[data-section-type]').length).toBe(4);
+    expect(element.textContent).toContain('اسلایدر');
+    expect(element.textContent).toContain('نوار خدمات');
+    expect(element.textContent).toContain('کاروسل محصول');
+    expect(element.textContent).toContain('سفارشی');
+    expect(element.textContent).toContain('۴ سکشن');
+    expect(element.textContent).toContain('۰ مخفی');
+  });
+
+  it('shows the loading skeleton while the request is pending', () => {
+    service.hang = true;
+    fixture = TestBed.createComponent(HomeSectionList);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
+    expect(component.sections()).toEqual([]);
+  });
+
+  it('shows the error state and recovers through retry', async () => {
+    service.failWith = 'offline';
+    await mount();
+
+    expect(fixture.nativeElement.textContent).toContain('دریافت چیدمان صفحه اصلی ناموفق بود');
+
+    service.failWith = null;
+    const retry = fixture.nativeElement.querySelector(
+      'app-error-state button',
+    ) as HTMLButtonElement;
+
+    retry.click();
+    await settle();
+
+    expect(fixture.nativeElement.querySelectorAll('[data-section-type]').length).toBe(4);
+  });
+
+  it('shows the empty state when the server returns no rows', async () => {
+    service.rows = [];
+    await mount();
+
+    expect(fixture.nativeElement.textContent).toContain('سکشنی برای صفحهٔ اصلی پیدا نشد');
+    expect(fixture.nativeElement.textContent).toContain('بازگردانی پیش‌فرض');
+  });
+
+  it('toggles locally and sends the whole layout only on save', async () => {
+    await mount();
+    const first = component.sections()[0];
+
+    component.setVisible(first, false);
+    fixture.detectChanges();
+
+    expect(component.dirty()).toBe(true);
+    expect(service.saveCalls).toHaveLength(0);
+
+    (fixture.nativeElement.querySelector('[data-save-layout]') as HTMLButtonElement).click();
+    await settle();
+
+    expect(service.saveCalls).toHaveLength(1);
+
+    const payload = service.saveCalls[0].sections;
+    expect(payload[0].isVisible).toBe(false);
+    expect(payload[0].title).toBeNull();
+    expect(payload[0].config).toBeNull();
+    expect(preview.refresh).toHaveBeenCalledTimes(1);
+    expect(component.dirty()).toBe(false);
+    expect(toast.success).toHaveBeenCalledWith('چیدمان صفحه اصلی ذخیره شد.');
+  });
+
+  it('moves with the up/down buttons and sends the new order', async () => {
+    await mount();
+
+    component.move(0, 1);
+    expect(component.sections().map((row) => row.id)).toEqual(['2', '1', '3', 'c1']);
+
+    component.move(2, -1);
+    expect(component.sections().map((row) => row.id)).toEqual(['2', '3', '1', 'c1']);
+
+    component.save();
+    await settle();
+
+    expect(service.saveCalls[0].sections.map((row) => row.id)).toEqual(['2', '3', '1', 'c1']);
+  });
+
+  it('drops a row and keeps the array immutable', async () => {
+    await mount();
+    const before = component.sections();
+
+    component.drop({ previousIndex: 3, currentIndex: 0 } as never);
+
+    expect(component.sections().map((row) => row.id)).toEqual(['c1', '1', '2', '3']);
+    expect(before.map((row) => row.id)).toEqual(['1', '2', '3', 'c1']);
+  });
+
+  it('removes only a custom row, and only after confirmation', async () => {
+    await mount();
+
+    await component.remove(SLIDER);
+    expect(confirm.confirm).not.toHaveBeenCalled();
+    expect(component.sections()).toHaveLength(4);
+
+    confirm.confirm.mockResolvedValue(false);
+    await component.remove(CUSTOM);
+    expect(component.sections()).toHaveLength(4);
+
+    confirm.confirm.mockResolvedValue(true);
+    await component.remove(CUSTOM);
+
+    expect(component.sections().map((row) => row.id)).toEqual(['1', '2', '3']);
+    expect(component.dirty()).toBe(true);
+    expect(toast.info).toHaveBeenCalled();
+  });
+
+  it('resets the layout after confirmation and refreshes the preview', async () => {
+    await mount();
+    component.setVisible(component.sections()[0], false);
+
+    await component.reset();
+
+    expect(confirm.confirm).toHaveBeenCalledTimes(1);
+    expect(service.resetCalls).toBe(1);
+    expect(component.sections().map((row) => row.id)).toEqual(['1', '2', '3']);
+    expect(component.dirty()).toBe(false);
+    expect(preview.refresh).toHaveBeenCalledTimes(1);
+    expect(toast.success).toHaveBeenCalledWith('چیدمان به حالت پیش‌فرض برگشت.');
+  });
+
+  it('keeps the edits and shows the first field message on a 422', async () => {
+    service.saveError = new ApiError('VALIDATION', 'چیدمان معتبر نیست.', 422, {
+      'sections[0].title': ['عنوان کاروسل باید بین ۱ تا ۶۰ کاراکتر باشد.'],
+    });
+    await mount();
+
+    component.setVisible(component.sections()[0], false);
+    component.save();
+    await settle();
+
+    expect(component.saveError()).toBe('عنوان کاروسل باید بین ۱ تا ۶۰ کاراکتر باشد.');
+    expect(component.dirty()).toBe(true);
+    expect(preview.refresh).not.toHaveBeenCalled();
+  });
+
+  it('refuses to save while offline and keeps the edits', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await mount();
+
+    component.setVisible(component.sections()[0], false);
+    component.save();
+    await settle();
+
+    expect(toast.warning).toHaveBeenCalledWith(OFFLINE_MESSAGE);
+    expect(service.saveCalls).toHaveLength(0);
+    expect(component.dirty()).toBe(true);
+  });
+
+  it('is read-only without content.manage', async () => {
+    permissions.set([]);
+    await mount();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('p-toggleswitch')).toBeNull();
+    expect(element.querySelector('[data-save-layout]')).toBeNull();
+    expect(element.textContent).toContain('content.manage');
+    expect(element.querySelectorAll('[data-section-type]').length).toBe(4);
+  });
+
+  it('tracks unsaved changes for the route guard', async () => {
+    await mount();
+
+    expect(component.hasUnsavedChanges()).toBe(false);
+
+    component.setVisible(component.sections()[0], false);
+
+    expect(component.hasUnsavedChanges()).toBe(true);
+  });
+
+  it('offers delete only on a custom carousel', async () => {
+    await mount();
+
+    expect(component.rowMenu(CUSTOM, 3).some((item) => item.label === 'حذف')).toBe(true);
+    expect(component.rowMenu(SLIDER, 0).some((item) => item.label === 'حذف')).toBe(false);
+  });
+});
