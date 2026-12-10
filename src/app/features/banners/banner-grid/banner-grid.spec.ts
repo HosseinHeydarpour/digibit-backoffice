@@ -8,6 +8,7 @@ import type { ToggleSwitch } from 'primeng/toggleswitch';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 
 import type { Banner } from '../models/banner.model';
+import { PreviewRefreshService } from '../preview-refresh';
 import { BannersService } from '../services/banners.service';
 
 import { BannerGrid } from './banner-grid';
@@ -107,11 +108,13 @@ describe('BannerGrid (BO-L01..L07)', () => {
   let service: BannersServiceStub;
   let toast: { success: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn> };
   let confirm: { confirm: ReturnType<typeof vi.fn> };
+  let preview: { refresh: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     service = new BannersServiceStub();
     toast = { success: vi.fn(), warning: vi.fn() };
     confirm = { confirm: vi.fn().mockResolvedValue(true) };
+    preview = { refresh: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [BannerGrid],
@@ -119,6 +122,7 @@ describe('BannerGrid (BO-L01..L07)', () => {
         { provide: BannersService, useValue: service },
         { provide: ToastService, useValue: toast },
         { provide: ConfirmService, useValue: confirm },
+        { provide: PreviewRefreshService, useValue: preview },
         { provide: PERMISSIONS, useValue: signal(['content.view', 'content.manage']) },
       ],
     }).compileComponents();
@@ -184,6 +188,7 @@ describe('BannerGrid (BO-L01..L07)', () => {
 
     expect(service.reorderCalls).toEqual([{ position: 'home-top', ids: ['2', '1'] }]);
     expect(component.groups()[0].items.map((item) => item.id)).toEqual(['2', '1']);
+    expect(preview.refresh).toHaveBeenCalledTimes(1);
   });
 
   it('drops a card and sends the whole slot once', async () => {
@@ -203,10 +208,12 @@ describe('BannerGrid (BO-L01..L07)', () => {
     await component.toggleStatus(row, fakeToggle());
     expect(service.statusCalls).toEqual([{ id: row.id, isActive: false }]);
     expect(component.groups()[0].items[0].isActive).toBe(false);
+    expect(preview.refresh).toHaveBeenCalledTimes(1);
 
     service.statusFail = true;
     await component.toggleStatus(component.groups()[0].items[0], fakeToggle());
     expect(component.groups()[0].items[0].isActive).toBe(true);
+    expect(preview.refresh).toHaveBeenCalledTimes(1);
   });
 
   it('refuses to activate a banner without an image', async () => {
@@ -231,6 +238,7 @@ describe('BannerGrid (BO-L01..L07)', () => {
     expect(service.removeCalls).toEqual([row.id]);
     expect(component.groups()[0].items.some((item) => item.id === row.id)).toBe(false);
     expect(toast.success).toHaveBeenCalledWith('بنر حذف شد.');
+    expect(preview.refresh).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing when the delete confirmation is cancelled', async () => {
@@ -240,6 +248,15 @@ describe('BannerGrid (BO-L01..L07)', () => {
     await component.removeBanner(component.groups()[0].items[0]);
 
     expect(service.removeCalls).toEqual([]);
+    expect(preview.refresh).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the preview after a save', async () => {
+    await mount();
+
+    component.onSaved(banner());
+
+    expect(preview.refresh).toHaveBeenCalledTimes(1);
   });
 
   it('opens an empty form from the create button', async () => {

@@ -72,6 +72,6 @@
   </div>
 
   <aside id="site-preview-panel" [class]="asideClass()">
-    <app-site-preview />
+    <app-site-preview [refreshKey]="preview.version()" />
   </aside>
 </div>

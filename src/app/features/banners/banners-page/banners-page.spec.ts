@@ -1,12 +1,15 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
 import { of } from 'rxjs';
 
+import { PreviewRefreshService } from '../preview-refresh';
 import { BannersService } from '../services/banners.service';
+import { SitePreview } from '../site-preview/site-preview';
 
 import { BannersPage } from './banners-page';
 
@@ -122,5 +125,17 @@ describe('BannersPage (BO-L18)', () => {
 
     expect(aside.className).not.toContain('hidden');
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('passes the refresh version to the preview', () => {
+    mount();
+    const preview = TestBed.inject(PreviewRefreshService);
+    const site = fixture.debugElement.query(By.directive(SitePreview))
+      .componentInstance as SitePreview;
+
+    preview.refresh();
+    fixture.detectChanges();
+
+    expect(site.refreshKey()).toBe(1);
   });
 });

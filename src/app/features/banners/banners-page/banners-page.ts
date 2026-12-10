@@ -13,6 +13,7 @@ import { PageHeader } from '@shared/components/page-header/page-header';
 import { ButtonDirective } from 'primeng/button';
 
 import { BannerGrid } from '../banner-grid/banner-grid';
+import { PreviewRefreshService } from '../preview-refresh';
 import { SitePreview } from '../site-preview/site-preview';
 
 import { tabFromParams, type BannersTab } from './tab-state';
@@ -33,6 +34,8 @@ export class BannersPage {
   private readonly router = inject(Router);
 
   private readonly route = inject(ActivatedRoute);
+
+  readonly preview = inject(PreviewRefreshService);
 
   readonly activeTab = signal<BannersTab>('sections');
 

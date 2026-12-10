@@ -25,6 +25,7 @@ import {
   bannerScheduleLabel,
 } from '../banner-labels';
 import type { Banner } from '../models/banner.model';
+import { PreviewRefreshService } from '../preview-refresh';
 import { BannersService } from '../services/banners.service';
 
 type BannersView = 'loading' | 'error' | 'empty' | 'data';
@@ -75,6 +76,8 @@ export class BannerGrid {
   private readonly confirm = inject(ConfirmService);
 
   private readonly permissions = inject(PERMISSIONS);
+
+  private readonly preview = inject(PreviewRefreshService);
 
   private readonly reload$ = new BehaviorSubject<void>(undefined);
 
@@ -257,7 +260,10 @@ export class BannerGrid {
     this.setStatusOverride(banner.id, next);
 
     this.banners.setStatus(banner.id, next).subscribe({
-      next: () => this.toast.success(next ? 'بنر فعال شد.' : 'بنر غیرفعال شد.'),
+      next: () => {
+        this.toast.success(next ? 'بنر فعال شد.' : 'بنر غیرفعال شد.');
+        this.preview.refresh();
+      },
       error: () => this.clearStatusOverride(banner.id),
     });
   }
@@ -284,6 +290,7 @@ export class BannerGrid {
       next: () => {
         this.toast.success('بنر حذف شد.');
         this.reload$.next();
+        this.preview.refresh();
       },
       error: () => {
         this.removedIds.update((ids) => {
@@ -365,6 +372,7 @@ export class BannerGrid {
     this.toast.success(this.editing() ? 'بنر ذخیره شد.' : `بنر «${banner.title}» اضافه شد.`);
     this.closeDialog();
     this.reload$.next();
+    this.preview.refresh();
   }
 
   retry(): void {
@@ -378,6 +386,7 @@ export class BannerGrid {
       next: () => {
         this.toast.success('ترتیب بنرها ذخیره شد.');
         this.reload$.next();
+        this.preview.refresh();
       },
       error: () => {
         this.orderOverrides.update((current) => {
