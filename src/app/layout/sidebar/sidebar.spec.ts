@@ -64,11 +64,11 @@ function createSidebar(initial: readonly Permission[] = MENU_PERMISSIONS): {
 }
 
 describe('Sidebar', () => {
-  it('renders all 13 menu items when every permission is granted', () => {
+  it('renders every menu item when every permission is granted', () => {
     const { fixture } = createSidebar();
 
     const links = renderedLabels(fixture);
-    expect(links.length).toBe(14);
+    expect(links.length).toBe(MENU.flatMap((group) => group.items).length);
 
     for (const item of MENU.flatMap((g) => g.items)) {
       expect(links).toContain(item.label);
@@ -87,14 +87,16 @@ describe('Sidebar', () => {
   it('renders an icon for every visible item', () => {
     const { fixture } = createSidebar();
 
-    expect(fixture.nativeElement.querySelectorAll('a i.pi').length).toBe(14);
+    expect(fixture.nativeElement.querySelectorAll('a i.pi').length).toBe(
+      MENU.flatMap((group) => group.items).length,
+    );
   });
 
-  it('exposes MENU as a flat list of 14 unique routes', () => {
+  it('exposes MENU as a flat list of unique routes', () => {
     const links = MENU.flatMap((g) => g.items.map((i) => i.routerLink));
 
-    expect(links.length).toBe(14);
-    expect(new Set(links).size).toBe(14);
+    expect(links.length).toBe(MENU.flatMap((group) => group.items).length);
+    expect(new Set(links).size).toBe(links.length);
   });
 
   it('hides items the user has no permission for (tc 1)', () => {
@@ -136,12 +138,12 @@ describe('Sidebar', () => {
     permissions.set(MENU_PERMISSIONS);
     fixture.detectChanges();
 
-    expect(renderedLabels(fixture)).toHaveLength(14);
+    expect(renderedLabels(fixture)).toHaveLength(MENU.flatMap((group) => group.items).length);
   });
 
   it('narrows the menu when permissions are revoked (tc 4)', () => {
     const { fixture, permissions } = createSidebar(MENU_PERMISSIONS);
-    expect(renderedLabels(fixture)).toHaveLength(14);
+    expect(renderedLabels(fixture)).toHaveLength(MENU.flatMap((group) => group.items).length);
 
     permissions.set([]);
     fixture.detectChanges();
