@@ -59,11 +59,19 @@
             با دستهٔ ردیف جابه‌جا کن؛ سکشن‌های ثابت فقط مخفی می‌شوند.
           </p>
         </div>
-        <span
-          class="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300"
-        >
-          {{ sections().length | persianDigits }} سکشن · {{ hiddenCount() | persianDigits }} مخفی
-        </span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            class="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+          >
+            {{ sections().length | persianDigits }} سکشن · {{ hiddenCount() | persianDigits }} مخفی
+          </span>
+          @if (canManage()) {
+            <button pButton type="button" class="min-h-9" (click)="openCreate()" data-add-section>
+              <i class="pi pi-plus text-xs" aria-hidden="true"></i>
+              افزودن سکشن
+            </button>
+          }
+        </div>
       </div>
 
       @if (!canManage()) {
@@ -175,6 +183,24 @@
                 @if (isCustom(section)) {
                   <button
                     type="button"
+                    (click)="openEdit(section)"
+                    [attr.aria-label]="'ویرایش ' + label(section)"
+                    [attr.data-edit-section]="section.id"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-gray-400 dark:hover:bg-gray-700"
+                  >
+                    <i class="pi pi-pencil text-xs" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="duplicate(section)"
+                    [attr.aria-label]="'کپی ' + label(section)"
+                    [attr.data-copy-section]="section.id"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-gray-400 dark:hover:bg-gray-700"
+                  >
+                    <i class="pi pi-copy text-xs" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
                     (click)="remove(section)"
                     [attr.aria-label]="'حذف ' + label(section)"
                     [attr.data-delete-section]="section.id"
@@ -260,3 +286,21 @@
     </section>
   }
 }
+
+<p-dialog
+  [visible]="dialogOpen()"
+  (visibleChange)="onDialogVisibility($event)"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '34rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+  [header]="editing() ? 'ویرایش کاروسل' : 'افزودن کاروسل'"
+>
+  @if (dialogOpen()) {
+    <app-home-section-dialog
+      [section]="editing()"
+      (saved)="onSectionSaved($event)"
+      (cancelled)="closeDialog()"
+    />
+  }
+</p-dialog>

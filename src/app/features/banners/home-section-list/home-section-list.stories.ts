@@ -8,6 +8,7 @@ import { NEVER, Observable, of, throwError } from 'rxjs';
 
 import type { HomeLayout, HomeSection } from '../models/home-section.model';
 import { HomeLayoutService } from '../services/home-layout.service';
+import { SectionLookupService } from '../services/section-lookup.service';
 
 import { HomeSectionList } from './home-section-list';
 
@@ -106,6 +107,13 @@ const meta: Meta<HomeSectionList> = {
         },
         { provide: ConfirmService, useValue: { confirm: async () => false } },
         { provide: PERMISSIONS, useValue: signal(['content.view', 'content.manage']) },
+        {
+          provide: SectionLookupService,
+          useValue: {
+            categories: () => of([{ id: 'cat-1', name: 'لوازم برقی' }]),
+            brands: () => of([{ id: 'brand-1', name: 'سونی' }]),
+          },
+        },
       ],
     }),
   ],

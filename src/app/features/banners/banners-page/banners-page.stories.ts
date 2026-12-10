@@ -10,6 +10,7 @@ import { of } from 'rxjs';
 import type { HomeSection } from '../models/home-section.model';
 import { BannersService } from '../services/banners.service';
 import { HomeLayoutService } from '../services/home-layout.service';
+import { SectionLookupService } from '../services/section-lookup.service';
 
 import { BannersPage } from './banners-page';
 
@@ -42,6 +43,13 @@ const meta: Meta<BannersPage> = {
         { provide: ToastService, useValue: { success: () => undefined, warning: () => undefined } },
         { provide: ConfirmService, useValue: { confirm: async () => false } },
         { provide: PERMISSIONS, useValue: signal(['content.view', 'content.manage']) },
+        {
+          provide: SectionLookupService,
+          useValue: {
+            categories: () => of([{ id: 'cat-1', name: 'لوازم برقی' }]),
+            brands: () => of([{ id: 'brand-1', name: 'سونی' }]),
+          },
+        },
       ],
     }),
   ],

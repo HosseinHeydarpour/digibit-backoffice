@@ -2,6 +2,7 @@ import { Canvas, Meta } from '@storybook/addon-docs/blocks';
 
 import * as BannerGridStories from '../app/features/banners/banner-grid/banner-grid.stories';
 import * as BannersPageStories from '../app/features/banners/banners-page/banners-page.stories';
+import * as HomeSectionDialogStories from '../app/features/banners/home-section-dialog/home-section-dialog.stories';
 import * as HomeSectionStories from '../app/features/banners/home-section-list/home-section-list.stories';
 import * as SitePreviewStories from '../app/features/banners/site-preview/site-preview.stories';
 
@@ -86,12 +87,10 @@ For a single banner, use the card's form; this page is about layout and the resu
 ## سکشن‌ها / Sections
 
 **کاربرد / Use case.** وقتی می‌خواهی ترتیب بلوک‌های صفحهٔ اصلی را عوض کنی یا یکی را
-موقتاً از سایت برداری. برای ساختن کاروسل تازه، فاز ۳ اضافه می‌شود؛ تا آن موقع فقط
-یازده سکشن ثابت و کاروسل‌های موجود قابل مدیریت‌اند.
+موقتاً از سایت برداری. برای ساختن کاروسل تازه، از «افزودن سکشن» استفاده کن.
 
 **Use case.** Use it to reorder the home page blocks or temporarily take one off the
-site. Creating a new carousel is phase 3; until then only the eleven fixed sections and
-the existing carousels are manageable.
+site. Create a new carousel from «افزودن سکشن».
 
 **نحوهٔ استفاده / How to use.** ردیف را از دستهٔ سمت راست بکش، یا از دکمه‌های بالا/پایین
 (در موبایل، منوی سه‌نقطه) استفاده کن. سوییچ، سکشن را مخفی یا نمایان می‌کند. وقتی همه‌چیز
@@ -125,6 +124,45 @@ carries them. Saving invalidates the `/home` cache and refreshes the preview. Wr
 <Canvas of={HomeSectionStories.Empty} />
 
 <Canvas of={HomeSectionStories.Dirty} />
+
+## ساخت کاروسل / Custom carousel
+
+**کاربرد / Use case.** وقتی می‌خواهی یک کاروسل تازه با عنوان مستقل به صفحهٔ اصلی اضافه
+کنی: مثلاً «پیشنهادهای ویژه» از یک دسته یا «محصولات سونی» از یک برند. برای جابه‌جایی یا
+مخفی‌کردن سکشن‌های موجود از لیست بالاتر استفاده کن.
+
+**Use case.** Add a new carousel with its own title to the home page, e.g. a category
+spotlight or a brand shelf. Reordering and hiding existing sections stay in the list above.
+
+**نحوهٔ استفاده / How to use.** «افزودن سکشن» را بزن؛ عنوان، منبع، دسته/برند (اگر منبع
+دسته/برند باشد) و تعداد ۴ تا ۱۲ را انتخاب کن. کاروسل به انتهای لیست اضافه می‌شود و تا
+«ذخیره چیدمان» روی سایت نمی‌رود. «کپی» روی هر کاروسل موجود، نسخه‌ای با عنوان «(کپی)»
+می‌سازد.
+
+**How to use.** Press «افزودن سکشن», then pick a title, a source, the dependent
+category/brand, and a count of 4..12. The carousel lands at the end of the list and reaches
+the site only after «ذخیره چیدمان». «کپی» on an existing carousel creates a copy titled
+«(کپی)».
+
+**منطق / Logic.** کاروسل سفارشی `id` موقت `new-…` دارد؛ payload آن را `null` می‌فرستد و
+سرور id واقعی را برمی‌گرداند. منبع و شناسه همین‌جا اعتبارسنجی می‌شوند (دسته برای منبع
+دسته، برند برای منبع برند) و سرور همان قاعده را تکرار می‌کند. تعداد بین ۴ و ۱۲ و عنوان
+حداکثر ۶۰ کاراکتر است؛ کپی عنوان را در همین سقف نگه می‌دارد.
+
+**Logic.** A custom carousel carries a `new-…` local id; the payload sends null and the
+server returns the real id. The source-dependent id is validated here and the server
+repeats the rule. The count is 4..12, the title is at most 60 characters, and a copy keeps
+its generated title inside that limit.
+
+<Canvas of={HomeSectionDialogStories.Create} />
+
+<Canvas of={HomeSectionDialogStories.EditCategory} />
+
+<Canvas of={HomeSectionDialogStories.EditBrand} />
+
+<Canvas of={HomeSectionDialogStories.LookupFailed} />
+
+<Canvas of={HomeSectionDialogStories.LookupLoading} />
 
 ## گرید بنرها / Banner grid
 

@@ -10,6 +10,7 @@ import { NEVER, Observable, of, throwError } from 'rxjs';
 import type { HomeLayout, HomeLayoutInput, HomeSection } from '../models/home-section.model';
 import { PreviewRefreshService } from '../preview-refresh';
 import { HomeLayoutService } from '../services/home-layout.service';
+import { SectionLookupService } from '../services/section-lookup.service';
 
 import { HomeSectionList } from './home-section-list';
 
@@ -137,6 +138,10 @@ describe('HomeSectionList (BO-L23..L33)', () => {
         { provide: ConfirmService, useValue: confirm },
         { provide: PreviewRefreshService, useValue: preview },
         { provide: PERMISSIONS, useValue: permissions },
+        {
+          provide: SectionLookupService,
+          useValue: { categories: () => of([]), brands: () => of([]) },
+        },
       ],
     }).compileComponents();
   });
@@ -336,10 +341,76 @@ describe('HomeSectionList (BO-L23..L33)', () => {
     expect(component.hasUnsavedChanges()).toBe(true);
   });
 
-  it('offers delete only on a custom carousel', async () => {
+  it('offers edit, copy and delete only on a custom carousel', async () => {
+    await mount();
+    const labels = component.rowMenu(CUSTOM, 3).map((item) => item.label);
+
+    expect(labels).toContain('ویرایش');
+    expect(labels).toContain('کپی');
+    expect(labels).toContain('حذف');
+    expect(component.rowMenu(SLIDER, 0).map((item) => item.label)).not.toContain('ویرایش');
+  });
+
+  it('opens the create dialog and appends the emitted carousel', async () => {
+    await mount();
+    (fixture.nativeElement.querySelector('[data-add-section]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(component.dialogOpen()).toBe(true);
+    expect(component.editing()).toBeNull();
+
+    const added: HomeSection = {
+      id: 'new-99',
+      type: 'product-carousel',
+      title: 'تازه',
+      isVisible: true,
+      order: 0,
+      config: { source: 'newest', count: 8 },
+    };
+
+    component.onSectionSaved(added);
+    fixture.detectChanges();
+
+    expect(component.sections().at(-1)?.title).toBe('تازه');
+    expect(component.sections().at(-1)?.order).toBe(5);
+    expect(component.dialogOpen()).toBe(false);
+    expect(component.dirty()).toBe(true);
+
+    component.save();
+    await settle();
+
+    expect(service.saveCalls[0].sections.at(-1)?.id).toBeNull();
+  });
+
+  it('opens the edit dialog for a custom row only and replaces it', async () => {
     await mount();
 
-    expect(component.rowMenu(CUSTOM, 3).some((item) => item.label === 'حذف')).toBe(true);
-    expect(component.rowMenu(SLIDER, 0).some((item) => item.label === 'حذف')).toBe(false);
+    component.openEdit(SLIDER);
+    expect(component.dialogOpen()).toBe(false);
+
+    component.openEdit(CUSTOM);
+    fixture.detectChanges();
+    expect(component.editing()?.id).toBe(CUSTOM.id);
+
+    component.onSectionSaved({ ...CUSTOM, title: 'عنوان تازه' });
+    fixture.detectChanges();
+
+    expect(component.sections().find((row) => row.id === CUSTOM.id)?.title).toBe('عنوان تازه');
+    expect(component.dialogOpen()).toBe(false);
+  });
+
+  it('duplicates a custom carousel locally', async () => {
+    await mount();
+
+    component.duplicate(CUSTOM);
+    fixture.detectChanges();
+
+    expect(component.sections()).toHaveLength(5);
+
+    const copy = component.sections().at(-1) as HomeSection;
+    expect(copy.id.startsWith('new-')).toBe(true);
+    expect(copy.title).toContain('(کپی)');
+    expect(copy.config).toEqual(CUSTOM.config);
+    expect(component.dirty()).toBe(true);
   });
 });

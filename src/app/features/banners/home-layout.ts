@@ -8,9 +8,43 @@ import type { HomeSection, HomeSectionInput } from './models/home-section.model'
 
 const CUSTOM_TYPE = 'product-carousel';
 
+/**
+ * A local-only id for a carousel that does not exist on the server yet. The
+ * prefix is the seam `toSavePayload` uses to send `id: null`; after the save the
+ * server's real id replaces it.
+ */
+let nextTempId = 1;
+
+export function newSectionId(): HomeSection['id'] {
+  return `new-${nextTempId++}`;
+}
+
+export function isTempId(id: HomeSection['id']): boolean {
+  return id.startsWith('new-');
+}
+
 /** True for the one type the panel may create and delete. */
 export function isCustomSection(section: Pick<HomeSection, 'type'>): boolean {
   return section.type === CUSTOM_TYPE;
+}
+
+/**
+ * A copy of a carousel with a fresh local id and a title that still fits the
+ * server's 60-character limit. The config is copied, not shared, so editing the
+ * copy cannot rewrite the original.
+ */
+export function duplicateSection(section: HomeSection, order: number): HomeSection {
+  const suffix = ' (کپی)';
+  const base = section.title?.trim() || 'کاروسل';
+  const title = base.slice(0, 60 - suffix.length) + suffix;
+
+  return {
+    ...section,
+    id: newSectionId(),
+    title,
+    order,
+    config: section.config === null ? null : { ...section.config },
+  };
 }
 
 /**
@@ -62,7 +96,7 @@ export function removeSection(
  */
 export function toSavePayload(rows: readonly HomeSection[]): HomeSectionInput[] {
   return rows.map((row) => ({
-    id: row.id,
+    id: isTempId(row.id) ? null : row.id,
     type: row.type,
     title: isCustomSection(row) ? row.title : null,
     isVisible: row.isVisible,

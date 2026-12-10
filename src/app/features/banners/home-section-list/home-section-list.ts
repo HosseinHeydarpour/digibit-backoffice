@@ -12,11 +12,13 @@ import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { isOnline, OFFLINE_MESSAGE } from '@shared/utils/connectivity';
 import { MenuItem } from 'primeng/api';
 import { ButtonDirective } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
 import { Menu } from 'primeng/menu';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { BehaviorSubject } from 'rxjs';
 
 import {
+  duplicateSection,
   hiddenSectionCount,
   isCustomSection,
   isLayoutDirty,
@@ -25,6 +27,7 @@ import {
   setSectionVisibility,
   toSavePayload,
 } from '../home-layout';
+import { HomeSectionDialog } from '../home-section-dialog/home-section-dialog';
 import { homeSectionIcon, homeSectionLabel } from '../home-section-meta';
 import type { HomeSection } from '../models/home-section.model';
 import { PreviewRefreshService } from '../preview-refresh';
@@ -52,9 +55,11 @@ type SectionsView = 'loading' | 'error' | 'empty' | 'data';
     FormsModule,
     ToggleSwitch,
     Menu,
+    Dialog,
     ButtonDirective,
     ErrorState,
     EmptyState,
+    HomeSectionDialog,
     PersianDigitsPipe,
   ],
   templateUrl: './home-section-list.html',
@@ -86,6 +91,10 @@ export class HomeSectionList {
   readonly saving = signal(false);
 
   readonly resetting = signal(false);
+
+  readonly dialogOpen = signal(false);
+
+  readonly editing = signal<HomeSection | null>(null);
 
   readonly canManage = computed(() => this.permissions().includes('content.manage'));
 
@@ -153,6 +162,63 @@ export class HomeSectionList {
     }
 
     this.sections.set(moveSection(this.sections(), event.previousIndex, event.currentIndex));
+  }
+
+  openCreate(): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    this.editing.set(null);
+    this.dialogOpen.set(true);
+  }
+
+  openEdit(section: HomeSection): void {
+    if (!this.canManage() || !isCustomSection(section)) {
+      return;
+    }
+
+    this.editing.set(section);
+    this.dialogOpen.set(true);
+  }
+
+  /** A local copy; the save bar is what writes it. */
+  duplicate(section: HomeSection): void {
+    if (!this.canManage() || !isCustomSection(section)) {
+      return;
+    }
+
+    const copy = duplicateSection(section, this.sections().length + 1);
+
+    this.sections.set([...this.sections(), copy]);
+    this.toast.info('نسخهٔ کپی اضافه شد؛ برای اعمال، چیدمان را ذخیره کن.');
+  }
+
+  closeDialog(): void {
+    this.dialogOpen.set(false);
+    this.editing.set(null);
+  }
+
+  onDialogVisibility(visible: boolean): void {
+    this.dialogOpen.set(visible);
+
+    if (!visible) {
+      this.editing.set(null);
+    }
+  }
+
+  onSectionSaved(section: HomeSection): void {
+    const current = this.editing();
+
+    if (current !== null) {
+      this.sections.set(this.sections().map((row) => (row.id === section.id ? section : row)));
+      this.toast.info('کاروسل ویرایش شد؛ برای اعمال، چیدمان را ذخیره کن.');
+    } else {
+      this.sections.set([...this.sections(), { ...section, order: this.sections().length + 1 }]);
+      this.toast.info('کاروسل اضافه شد؛ برای اعمال، چیدمان را ذخیره کن.');
+    }
+
+    this.closeDialog();
   }
 
   /** Only a custom carousel reaches this; a fixed section has no delete. */
@@ -273,6 +339,16 @@ export class HomeSectionList {
 
     if (isCustomSection(section)) {
       items.push(
+        {
+          label: 'ویرایش',
+          icon: 'pi pi-pencil',
+          command: () => this.openEdit(section),
+        },
+        {
+          label: 'کپی',
+          icon: 'pi pi-copy',
+          command: () => this.duplicate(section),
+        },
         { separator: true },
         {
           label: 'حذف',

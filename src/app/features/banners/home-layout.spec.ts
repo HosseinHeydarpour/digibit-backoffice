@@ -1,9 +1,12 @@
 import {
+  duplicateSection,
   hiddenSectionCount,
   isCustomSection,
   isLayoutDirty,
+  isTempId,
   layoutSignature,
   moveSection,
+  newSectionId,
   removeSection,
   setSectionVisibility,
   toSavePayload,
@@ -79,6 +82,37 @@ describe('home-layout (BO-L25)', () => {
     });
     expect(payload[1].title).toBe('پیشنهادهای ویژه');
     expect(payload[1].config).toEqual(CUSTOM.config);
+  });
+
+  it('sends a locally created row with a null id', () => {
+    const temp = { ...CUSTOM, id: newSectionId() };
+
+    expect(isTempId(temp.id)).toBe(true);
+    expect(toSavePayload([temp])[0].id).toBeNull();
+    expect(isTempId(CUSTOM.id)).toBe(false);
+  });
+
+  it('copies a carousel with a fresh id, a copy title and its own config', () => {
+    const copy = duplicateSection(CUSTOM, 5);
+
+    expect(copy.id).not.toBe(CUSTOM.id);
+    expect(copy.title).toBe('پیشنهادهای ویژه (کپی)');
+    expect(copy.order).toBe(5);
+    expect(copy.isVisible).toBe(CUSTOM.isVisible);
+    expect(copy.config).toEqual(CUSTOM.config);
+    expect(copy.config).not.toBe(CUSTOM.config);
+  });
+
+  it('keeps a duplicated title inside the 60-character limit', () => {
+    const long = {
+      ...CUSTOM,
+      title: 'ع'.repeat(80),
+    };
+
+    const copy = duplicateSection(long, 2);
+
+    expect(copy.title!.length).toBeLessThanOrEqual(60);
+    expect(copy.title!.endsWith('(کپی)')).toBe(true);
   });
 
   it('treats a reorder and a visibility change as dirty, and a copy as clean', () => {
