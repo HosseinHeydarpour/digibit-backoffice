@@ -19,6 +19,9 @@ export type Permission =
   | 'content.manage'
   | 'comments.view'
   | 'comments.moderate'
+  | 'blog.view'
+  | 'blog.manage'
+  | 'blog.publish'
   | 'tickets.view'
   | 'tickets.manage'
   | 'settings.write';

@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
+import { BlogPending } from '@core/services/blog-pending';
 import { TicketUnread } from '@core/services/ticket-unread';
 
 import { MENU, MENU_PERMISSIONS } from './menu';
@@ -52,6 +53,7 @@ function createSidebar(initial: readonly Permission[] = MENU_PERMISSIONS): {
       provideRouter(ROUTES_FOR_TEST),
       { provide: PERMISSIONS, useValue: permissions },
       { provide: TicketUnread, useValue: { count: signal(0) } },
+      { provide: BlogPending, useValue: { count: signal(0) } },
     ],
   });
 
@@ -66,7 +68,7 @@ describe('Sidebar', () => {
     const { fixture } = createSidebar();
 
     const links = renderedLabels(fixture);
-    expect(links.length).toBe(13);
+    expect(links.length).toBe(14);
 
     for (const item of MENU.flatMap((g) => g.items)) {
       expect(links).toContain(item.label);
@@ -85,14 +87,14 @@ describe('Sidebar', () => {
   it('renders an icon for every visible item', () => {
     const { fixture } = createSidebar();
 
-    expect(fixture.nativeElement.querySelectorAll('a i.pi').length).toBe(13);
+    expect(fixture.nativeElement.querySelectorAll('a i.pi').length).toBe(14);
   });
 
-  it('exposes MENU as a flat list of 13 unique routes', () => {
+  it('exposes MENU as a flat list of 14 unique routes', () => {
     const links = MENU.flatMap((g) => g.items.map((i) => i.routerLink));
 
-    expect(links.length).toBe(13);
-    expect(new Set(links).size).toBe(13);
+    expect(links.length).toBe(14);
+    expect(new Set(links).size).toBe(14);
   });
 
   it('hides items the user has no permission for (tc 1)', () => {
@@ -134,12 +136,12 @@ describe('Sidebar', () => {
     permissions.set(MENU_PERMISSIONS);
     fixture.detectChanges();
 
-    expect(renderedLabels(fixture)).toHaveLength(13);
+    expect(renderedLabels(fixture)).toHaveLength(14);
   });
 
   it('narrows the menu when permissions are revoked (tc 4)', () => {
     const { fixture, permissions } = createSidebar(MENU_PERMISSIONS);
-    expect(renderedLabels(fixture)).toHaveLength(13);
+    expect(renderedLabels(fixture)).toHaveLength(14);
 
     permissions.set([]);
     fixture.detectChanges();
@@ -155,6 +157,7 @@ describe('Sidebar', () => {
       providers: [
         provideRouter(ROUTES_FOR_TEST),
         { provide: TicketUnread, useValue: { count: signal(0) } },
+        { provide: BlogPending, useValue: { count: signal(0) } },
       ],
     });
     const fixture = TestBed.createComponent(Sidebar);

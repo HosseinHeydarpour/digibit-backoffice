@@ -87,6 +87,12 @@ export const MENU: readonly MenuGroup[] = [
         routerLink: '/comments',
         permission: 'comments.view',
       },
+      {
+        label: 'وبلاگ',
+        icon: 'pi pi-pen-to-square',
+        routerLink: '/blog',
+        permission: 'blog.view',
+      },
     ],
   },
   {

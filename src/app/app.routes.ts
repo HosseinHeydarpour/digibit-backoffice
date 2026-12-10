@@ -176,6 +176,12 @@ export const routes: Routes = [
           import('@features/comments/comments.routes').then((m) => m.COMMENTS_ROUTES),
       },
       {
+        path: 'blog',
+        canMatch: [authGuard, permissionMatchGuard],
+        data: { permission: 'blog.view' },
+        loadChildren: () => import('@features/blog/blog.routes').then((m) => m.BLOG_ROUTES),
+      },
+      {
         path: 'tickets',
         canMatch: [authGuard, permissionMatchGuard],
         data: { permission: 'tickets.view' },

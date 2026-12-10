@@ -3,6 +3,8 @@ import { Component, inject, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
+import { BlogPending } from '@core/services/blog-pending';
+import { TicketUnread } from '@core/services/ticket-unread';
 import { MENU_PERMISSIONS } from '@layout/sidebar/menu';
 import { Topbar } from '@layout/topbar/topbar';
 import { MessageService } from 'primeng/api';
@@ -78,6 +80,8 @@ describe('SidebarDrawer', () => {
       providers: [
         provideRouter(TEST_ROUTES),
         { provide: PERMISSIONS, useValue: signal<readonly string[]>(MENU_PERMISSIONS) },
+        { provide: TicketUnread, useValue: { count: signal(0) } },
+        { provide: BlogPending, useValue: { count: signal(0) } },
         MessageService,
       ],
     }).compileComponents();
@@ -246,6 +250,8 @@ describe('SidebarDrawer integration with Topbar', () => {
       providers: [
         provideRouter(TEST_ROUTES),
         { provide: PERMISSIONS, useValue: signal<readonly string[]>(MENU_PERMISSIONS) },
+        { provide: TicketUnread, useValue: { count: signal(0) } },
+        { provide: BlogPending, useValue: { count: signal(0) } },
         MessageService,
       ],
     }).compileComponents();
