@@ -1,5 +1,3 @@
-import type { CategoryNode } from './models/category.model';
-
 import {
   allowedParents,
   canDropUnder,
@@ -9,6 +7,7 @@ import {
   flattenTree,
   subtreeHeight,
 } from './category-hierarchy';
+import type { CategoryNode } from './models/category.model';
 
 const leaf = (id: string, parentId: string | null, name = id): CategoryNode => ({
   id,

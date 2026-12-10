@@ -22,10 +22,10 @@ import { Textarea } from 'primeng/textarea';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { take } from 'rxjs';
 
+import { allowedParents, findSiblings } from '../category-hierarchy';
 import type { CategoryInput, CategoryNode } from '../models/category.model';
 import { CategoriesService } from '../services/categories.service';
 
-import { allowedParents, findSiblings } from '../category-hierarchy';
 import {
   CATEGORY_IMAGE_ACCEPT,
   CATEGORY_IMAGE_HINT,

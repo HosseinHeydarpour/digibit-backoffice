@@ -48,10 +48,10 @@ import { catchError, of, take } from 'rxjs';
 
 import { CategoryDelete } from '../category-delete/category-delete';
 import { CategoryForm } from '../category-form/category-form';
+import { canDropUnder, findParent, findSiblings } from '../category-hierarchy';
 import type { CategoryNode } from '../models/category.model';
 import { CategoriesService } from '../services/categories.service';
 
-import { canDropUnder, findParent, findSiblings } from '../category-hierarchy';
 import { filterTree } from './category-filter';
 
 @Component({
