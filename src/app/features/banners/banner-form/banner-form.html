@@ -99,6 +99,24 @@
     </app-form-field>
   </div>
 
+  @if (positionGuide(); as guide) {
+    <aside
+      class="flex gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900/40"
+      data-position-guide
+    >
+      <img
+        [src]="guide.image"
+        alt=""
+        loading="lazy"
+        class="h-24 w-36 shrink-0 rounded-md border border-gray-200 bg-white object-contain dark:border-gray-700 dark:bg-gray-800"
+      />
+      <div class="min-w-0">
+        <p class="text-xs font-bold text-gray-900 dark:text-white">{{ guide.title }}</p>
+        <p class="mt-1 text-[11px] leading-5 text-gray-500 dark:text-gray-400">{{ guide.text }}</p>
+      </div>
+    </aside>
+  }
+
   @if (isExternal()) {
     <app-form-field
       controlName="externalLink"
@@ -138,20 +156,39 @@
       inputId="banner-from"
       [control]="form.controls.from"
       [error]="fieldError('from')"
+      [class.sm:col-span-2]="noEndDate()"
     >
-      <app-jalali-datepicker [control]="form.controls.from" inputId="banner-from" />
+      <app-jalali-datepicker
+        [control]="form.controls.from"
+        inputId="banner-from"
+        [overlay]="true"
+      />
     </app-form-field>
 
-    <app-form-field
-      controlName="to"
-      label="پایان نمایش"
-      inputId="banner-to"
-      [control]="form.controls.to"
-      [error]="fieldError('to')"
-    >
-      <app-jalali-datepicker [control]="form.controls.to" inputId="banner-to" />
-    </app-form-field>
+    @if (!noEndDate()) {
+      <app-form-field
+        controlName="to"
+        label="پایان نمایش"
+        inputId="banner-to"
+        [control]="form.controls.to"
+        [error]="fieldError('to')"
+      >
+        <app-jalali-datepicker [control]="form.controls.to" inputId="banner-to" [overlay]="true" />
+      </app-form-field>
+    }
   </div>
+
+  <div class="-mt-1 flex items-center gap-3">
+    <p-checkbox inputId="banner-no-end" formControlName="noEndDate" [binary]="true" />
+    <label for="banner-no-end" class="text-sm text-gray-700 dark:text-gray-300">
+      بدون تاریخ پایان
+    </label>
+  </div>
+  @if (noEndDate()) {
+    <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
+      بنر تا زمانی که خودت حذفش نکنی روی سایت می‌ماند.
+    </p>
+  }
 
   <div class="flex items-center gap-3">
     <p-toggleswitch inputId="banner-active" formControlName="isActive" />

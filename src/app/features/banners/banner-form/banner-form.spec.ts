@@ -5,7 +5,7 @@ import { Observable, of, throwError } from 'rxjs';
 import type { Banner, BannerInput } from '../models/banner.model';
 import { BannersService } from '../services/banners.service';
 
-import { BannerForm } from './banner-form';
+import { BannerForm, BANNER_NO_END_DATE } from './banner-form';
 
 const DAY = 86_400_000;
 const NOW = Date.now();
@@ -188,6 +188,45 @@ describe('BannerForm (BO-L02/L03/L05)', () => {
     expect(service.updated.length).toBe(1);
     expect(service.updated[0].input.title).toBe('تخفیف پاییزهٔ جدید');
     expect(service.uploads).toBe(0);
+  });
+
+  it('sends the open-ended sentinel when «بدون تاریخ پایان» is on', async () => {
+    await mount(null);
+    component.form.patchValue({
+      title: 'بنر دائمی',
+      alt: 'توضیح',
+      noEndDate: true,
+      isActive: false,
+    });
+    component.form.controls.to.setValue(null);
+
+    await save();
+
+    expect(service.created[0].to).toBe(BANNER_NO_END_DATE);
+    expect(component.form.controls.to.errors).toBeNull();
+  });
+
+  it('hydrates an open-ended banner with the toggle on and no end field', async () => {
+    await mount({ ...BANNER, to: BANNER_NO_END_DATE });
+
+    expect(component.noEndDate()).toBe(true);
+    expect(component.form.controls.to.value).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#banner-to')).toBeNull();
+  });
+
+  it('shows the real placement of each position', async () => {
+    await mount(null);
+    const guide = (): HTMLElement =>
+      fixture.nativeElement.querySelector('[data-position-guide]') as HTMLElement;
+
+    expect(guide().textContent).toContain('اسلایدر بالای صفحه');
+    expect(guide().querySelector('img')?.getAttribute('src')).toContain('position-slider');
+
+    component.form.controls.position.setValue('sidebar');
+    fixture.detectChanges();
+
+    expect(guide().textContent).toContain('بنر دوم');
+    expect(guide().querySelector('img')?.getAttribute('src')).toContain('position-promos');
   });
 
   it('maps a duplicate/validation 422 under its field', async () => {

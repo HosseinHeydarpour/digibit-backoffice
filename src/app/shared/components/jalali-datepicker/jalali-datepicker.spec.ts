@@ -167,6 +167,21 @@ describe('JalaliDatepicker', () => {
     ).toBe(true);
   });
 
+  it('pins the overlay calendar to the viewport while it is open', () => {
+    const fixture = mount();
+    fixture.componentInstance.overlay = true;
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const picker = fixture.debugElement.query(By.directive(JalaliDatepicker))
+      .componentInstance as JalaliDatepicker;
+
+    picker.onVisibility(true);
+    expect(panel(host).style.position).toBe('fixed');
+
+    picker.onVisibility(false);
+    expect(panel(host).style.position).toBe('');
+  });
+
   it('themes the calendar to the active light or dark mode', () => {
     const fixture = mount();
     const theme = TestBed.inject(ThemeService);

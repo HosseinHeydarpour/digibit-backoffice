@@ -302,6 +302,36 @@ layout store.
 
 <Canvas of={BannerDrawerStories.Open} />
 
+## فرم بنر / Banner form
+
+**کاربرد / Use case.** برای ساختن یا ویرایش یک بنر. چیدمان سکشن‌ها و خود drawer در
+بالا توضیح داده شده‌اند؛ این فرم فقط خود بنر را می‌سازد.
+
+**Use case.** Create or edit one banner. The layout editor and the drawer are above;
+this form is the banner itself.
+
+**نحوهٔ استفاده / How to use.** موقعیت را انتخاب کن؛ زیر همان فیلد تصویر واقعی آن قسمت
+از فروشگاه با ناحیهٔ رنگی بنر نشان داده می‌شود. «بدون تاریخ پایان» فیلد پایان را برمی‌دارد
+و بنر تا حذف دستی می‌ماند. بنر فعال باید تصویر داشته باشد و دکمهٔ افزودن بالای گرید
+drawer است.
+
+**How to use.** Pick a position; the field's screenshot shows that region of the real
+storefront with the banner area highlighted. «بدون تاریخ پایان» removes the end field
+and keeps the banner until it is deleted. An active banner needs an image, and the
+create button sits above the grid in the drawer.
+
+**منطق / Logic.** API فعلی `to` را الزامی می‌داند، پس «بدون تاریخ پایان» به‌صورت آخرین
+روز سال ۹۹۹۹ ذخیره می‌شود و فیلتر فروشگاه همان را «هرگز منقضی» می‌بیند؛ فرم همین مقدار
+را هنگام ویرایش تشخیص می‌دهد. تصویرهای راهنما از خود فروشگاه گرفته شده‌اند
+(`public/banners`) و با موقعیت عوض می‌شوند. تقویم با `[overlay]` روی دیالوگ شناور است،
+پس باز شدنش دیالوگ را بزرگ و جابه‌جا نمی‌کند.
+
+**Logic.** The current API requires `to`, so an open-ended banner stores the last day
+of 9999 and the storefront's `To >= now` filter never expires it; the form recognises
+that value when editing. The guide images are real storefront captures
+(`public/banners`) and swap with the position. The calendar uses `[overlay]`, so it
+floats over the dialog instead of growing and moving it.
+
 ## گرید بنرها / Banner grid
 
 <Canvas of={BannerGridStories.Default} />

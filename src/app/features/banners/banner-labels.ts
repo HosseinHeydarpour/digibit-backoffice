@@ -8,9 +8,9 @@ import type { BannerPosition } from '@shared/models';
 import type { Banner, BannerSchedule } from './models/banner.model';
 
 export const BANNER_POSITION_LABELS: Readonly<Record<BannerPosition, string>> = {
-  'home-top': 'هدر',
-  'home-middle': 'اسلایدر',
-  sidebar: 'کناری',
+  'home-top': 'اسلایدر بالا',
+  'home-middle': 'تبلیغات میانه — اول',
+  sidebar: 'تبلیغات میانه — دوم',
 };
 
 export function bannerPositionLabel(position: BannerPosition): string {

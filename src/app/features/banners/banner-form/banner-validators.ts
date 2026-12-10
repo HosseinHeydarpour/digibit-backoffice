@@ -59,7 +59,7 @@ export function bannerLinkValidator(group: AbstractControl): ValidationErrors | 
   return null;
 }
 
-/** The end of the window must not be before its start. */
+/** The end of the window must not be before its start, unless it is open-ended. */
 export function bannerDateRangeValidator(group: AbstractControl): ValidationErrors | null {
   const control = group.get('to');
 
@@ -67,9 +67,16 @@ export function bannerDateRangeValidator(group: AbstractControl): ValidationErro
     return null;
   }
 
+  if (group.get('noEndDate')?.value === true) {
+    setFieldError(control, 'toRequired', false);
+    setFieldError(control, 'afterFrom', false);
+    return null;
+  }
+
   const from = dateMillis(group.get('from')?.value);
   const to = dateMillis(control.value);
 
+  setFieldError(control, 'toRequired', to === null);
   setFieldError(control, 'afterFrom', from !== null && to !== null && to < from);
 
   return null;

@@ -31,7 +31,10 @@ input:focus-visible {
  * their old behaviour.
  *
  * Without this the panel is in normal flow, so opening it makes its host taller
- * and the whole filter row reflows. Absolute pins it under the input instead.
+ * and the whole filter row (or a dialog around it) reflows. The component also
+ * switches the panel to `position: fixed` on open with viewport coordinates, so
+ * a scrolling dialog cannot clip it; this absolute rule is the fallback before
+ * that positioning runs.
  */
 :host(.datepicker-overlay) ::ng-deep .datepicker-outer-container {
   position: absolute;

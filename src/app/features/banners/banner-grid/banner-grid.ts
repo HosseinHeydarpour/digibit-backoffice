@@ -20,6 +20,7 @@ import { BehaviorSubject, catchError, of, switchMap, tap } from 'rxjs';
 
 import { BannerForm } from '../banner-form/banner-form';
 import {
+  BANNER_POSITION_LABELS,
   bannerPositionLabel,
   bannerSchedule,
   bannerScheduleBadgeClass,
@@ -205,9 +206,9 @@ export class BannerGrid {
   get positionOptions(): SelectOption<BannerPosition | ''>[] {
     return [
       { label: 'همه', value: '' },
-      { label: 'هدر', value: 'home-top' },
-      { label: 'اسلایدر', value: 'home-middle' },
-      { label: 'کناری', value: 'sidebar' },
+      { label: BANNER_POSITION_LABELS['home-top'], value: 'home-top' },
+      { label: BANNER_POSITION_LABELS['home-middle'], value: 'home-middle' },
+      { label: BANNER_POSITION_LABELS.sidebar, value: 'sidebar' },
     ];
   }
 

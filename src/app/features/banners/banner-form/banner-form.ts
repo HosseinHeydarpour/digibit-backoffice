@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import type { SimpleChanges } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormField } from '@shared/components/form-field/form-field';
 import { JalaliDatepicker } from '@shared/components/jalali-datepicker/jalali-datepicker';
@@ -19,11 +19,13 @@ import type { BannerPosition, SelectOption } from '@shared/models';
 import { ApiError } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { ButtonDirective } from 'primeng/button';
+import { Checkbox } from 'primeng/checkbox';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { of, switchMap } from 'rxjs';
 
+import { BANNER_POSITION_LABELS } from '../banner-labels';
 import type { Banner, BannerInput } from '../models/banner.model';
 import { BannersService } from '../services/banners.service';
 
@@ -36,6 +38,42 @@ import {
 } from './banner-validators';
 
 const DAY = 86_400_000;
+
+/**
+ * The API requires `to`; an open-ended banner travels as the last millisecond of
+ * 9999 so the storefront's `To >= now` filter never expires it.
+ *
+ * shortcut: replace with a nullable `Banner.To` once the API supports it.
+ */
+export const BANNER_NO_END_DATE = Date.UTC(9999, 11, 31, 23, 59, 59, 999);
+
+/** Any stored `to` past this year is the open-ended sentinel above. */
+const NO_END_DATE_THRESHOLD = Date.UTC(9000, 0, 1);
+
+interface PositionGuide {
+  readonly image: string;
+  readonly title: string;
+  readonly text: string;
+}
+
+/** Where each slot really renders, with a screenshot of the storefront. */
+const POSITION_GUIDES: Readonly<Record<BannerPosition, PositionGuide>> = {
+  'home-top': {
+    image: '/banners/position-slider.png',
+    title: 'اسلایدر بالای صفحه',
+    text: 'اولین بخش زیر منو؛ همان اسلایدر بزرگ صفحهٔ اصلی. تصویر پهن (حدود ۱۶:۴) بگذار.',
+  },
+  'home-middle': {
+    image: '/banners/position-promos.png',
+    title: 'تبلیغات میانهٔ صفحه — بنر اول',
+    text: 'در بخش «تبلیغات و پیشنهادات ویژه»؛ در چیدمان راست‌به‌چپ، بنر سمت راست.',
+  },
+  sidebar: {
+    image: '/banners/position-promos.png',
+    title: 'تبلیغات میانهٔ صفحه — بنر دوم',
+    text: 'همان بخش؛ بنر دوم که کنار بنر اول (سمت چپ در RTL) نمایش داده می‌شود.',
+  },
+};
 
 /** `millis` → `YYYY-MM-DD` in LOCAL time (the datepicker's contract). */
 function toDateInput(millis: number): string {
@@ -76,6 +114,7 @@ function toMillis(value: string | null, endOfDay: boolean): number {
     AssetUrlPipe,
     LoadingDirective,
     ButtonDirective,
+    Checkbox,
     InputText,
     Select,
     ToggleSwitch,
@@ -124,17 +163,28 @@ export class BannerForm implements OnChanges {
       internalLink: new FormControl('/products', { nonNullable: true }),
       externalLink: new FormControl('', { nonNullable: true }),
       from: new FormControl<string | null>(null, { validators: [Validators.required] }),
-      to: new FormControl<string | null>(null, { validators: [Validators.required] }),
+      to: new FormControl<string | null>(null),
+      noEndDate: new FormControl(false, { nonNullable: true }),
       isActive: new FormControl(false, { nonNullable: true }),
     },
     { validators: [bannerLinkValidator, bannerDateRangeValidator] },
   );
 
+  private readonly position = toSignal(this.form.controls.position.valueChanges, {
+    initialValue: this.form.controls.position.value,
+  });
+
+  readonly noEndDate = toSignal(this.form.controls.noEndDate.valueChanges, {
+    initialValue: false,
+  });
+
+  readonly positionGuide = computed(() => POSITION_GUIDES[this.position()]);
+
   get positionOptions(): SelectOption<BannerPosition>[] {
     return [
-      { label: 'هدر', value: 'home-top' },
-      { label: 'اسلایدر', value: 'home-middle' },
-      { label: 'کناری', value: 'sidebar' },
+      { label: BANNER_POSITION_LABELS['home-top'], value: 'home-top' },
+      { label: BANNER_POSITION_LABELS['home-middle'], value: 'home-middle' },
+      { label: BANNER_POSITION_LABELS.sidebar, value: 'sidebar' },
     ];
   }
 
@@ -224,6 +274,7 @@ export class BannerForm implements OnChanges {
     if (errors['titleLong']) return 'عنوان باید حداکثر ۶۰ کاراکتر باشد.';
     if (errors['altLong']) return 'متن جایگزین حداکثر ۱۰۰ کاراکتر باشد.';
     if (errors['link']) return 'آدرس معتبر نیست.';
+    if (errors['toRequired']) return 'تاریخ پایان را انتخاب کن یا «بدون تاریخ پایان» را روشن کن.';
     if (errors['afterFrom']) return 'پایان بازه باید بعد از شروع باشد.';
 
     return null;
@@ -289,6 +340,7 @@ export class BannerForm implements OnChanges {
 
     if (banner) {
       const internal = banner.link.startsWith('/');
+      const openEnded = banner.to >= NO_END_DATE_THRESHOLD;
 
       this.imageUrl.set(banner.imageUrl);
       this.form.reset({
@@ -299,7 +351,8 @@ export class BannerForm implements OnChanges {
         internalLink: internal ? banner.link : '/products',
         externalLink: internal ? '' : banner.link,
         from: toDateInput(banner.from),
-        to: toDateInput(banner.to),
+        to: toDateInput(openEnded ? now + 14 * DAY : banner.to),
+        noEndDate: openEnded,
         isActive: banner.isActive,
       });
 
@@ -316,6 +369,7 @@ export class BannerForm implements OnChanges {
       externalLink: '',
       from: toDateInput(now),
       to: toDateInput(now + 14 * DAY),
+      noEndDate: false,
       isActive: false,
     });
   }
@@ -330,7 +384,7 @@ export class BannerForm implements OnChanges {
       link: value.mode === 'internal' ? value.internalLink.trim() : value.externalLink.trim(),
       position: value.position,
       from: toMillis(value.from, false),
-      to: toMillis(value.to, true),
+      to: value.noEndDate ? BANNER_NO_END_DATE : toMillis(value.to, true),
       isActive: value.isActive,
     };
   }

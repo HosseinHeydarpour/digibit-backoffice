@@ -20,10 +20,11 @@ function linkGroup(mode: 'internal' | 'external', internal: string, external: st
   return group;
 }
 
-function dateGroup(from: string | null, to: string | null): FormGroup {
+function dateGroup(from: string | null, to: string | null, noEndDate = false): FormGroup {
   const group = new FormGroup({
     from: new FormControl(from),
     to: new FormControl(to),
+    noEndDate: new FormControl(noEndDate),
   });
 
   group.addValidators(bannerDateRangeValidator);
@@ -75,5 +76,10 @@ describe('banner image + validators (BO-L02/L03/L05)', () => {
       afterFrom: true,
     });
     expect(dateGroup('2026-01-01', '2026-02-01').controls['to'].errors).toBeNull();
+  });
+
+  it('requires an end date unless the banner is open-ended', () => {
+    expect(dateGroup('2026-01-01', null).controls['to'].errors).toEqual({ toRequired: true });
+    expect(dateGroup('2026-01-01', null, true).controls['to'].errors).toBeNull();
   });
 });

@@ -139,8 +139,8 @@ describe('BannerGrid (BO-L01..L07)', () => {
     const text = fixture.nativeElement.textContent;
 
     expect(component.groups().length).toBe(2);
-    expect(text).toContain('هدر');
-    expect(text).toContain('کناری');
+    expect(text).toContain('اسلایدر بالا');
+    expect(text).toContain('تبلیغات میانه — دوم');
     expect(text).toContain('ترتیب ۱');
     expect(text).toContain('در حال نمایش');
     expect(text).toContain('منقضی');

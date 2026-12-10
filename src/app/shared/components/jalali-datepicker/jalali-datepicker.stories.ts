@@ -88,6 +88,12 @@ const meta: Meta<JalaliDatepicker> = {
           '',
           'Both `syncInner()` and `onSelect()` compare before writing, so a programmatic change does',
           'not bounce back through the other direction — the classic infinite round-trip.',
+          '',
+          '**Overlay in dialogs.** With `overlay`, the calendar panel is switched to `position: fixed`',
+          'on open and pinned under the field (or above it when the field sits near the bottom). A',
+          'dialog therefore never grows and re-centres when the calendar opens, and a scrolling',
+          'dialog body cannot clip the panel. It re-pins on scroll and resize; closing clears the',
+          'inline positioning.',
         ].join('\n'),
       },
     },
@@ -191,9 +197,10 @@ export const InAForm: Story = {
 };
 
 /**
- * The toolbar use case. `overlay` takes the calendar out of normal flow, so
- * opening it never grows the row; the grey block stands in for the next filter.
- * Use it in filter bars and keep the inline default inside forms.
+ * The overlay use case, in a toolbar or a dialog. `overlay` takes the calendar
+ * out of normal flow and pins it to the viewport, so opening it never grows the
+ * row or the dialog; near the bottom it flips above the field. The grey block
+ * stands in for the next filter.
  */
 export const OverlayInAToolbar: Story = {
   args: {

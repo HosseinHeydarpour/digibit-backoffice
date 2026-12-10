@@ -1,5 +1,6 @@
 import {
   Component,
+  ElementRef,
   Input,
   OnChanges,
   OnDestroy,
@@ -100,6 +101,42 @@ export class JalaliDatepicker implements OnChanges, OnDestroy {
 
   private readonly theme = inject(ThemeService);
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** The library has no overlay/appendTo input, so `overlay` positions its panel. */
+  private readonly reposition = (): void => {
+    if (!this.overlay) {
+      return;
+    }
+
+    const panel = this.host.nativeElement.querySelector<HTMLElement>('.datepicker-outer-container');
+
+    if (!panel) {
+      return;
+    }
+
+    const rect = this.host.nativeElement.getBoundingClientRect();
+    const width = Math.max(rect.width, 256);
+    const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - width - 8));
+
+    panel.style.position = 'fixed';
+    panel.style.left = `${Math.round(left)}px`;
+    panel.style.right = 'auto';
+    panel.style.width = `${Math.round(width)}px`;
+    panel.style.maxHeight = 'calc(100vh - 16px)';
+    panel.style.overflowY = 'auto';
+
+    // The panel is ~340px tall; if below the field does not fit, anchor its
+    // bottom edge above the field instead (no height measurement needed).
+    if (window.innerHeight - rect.bottom < 360) {
+      panel.style.top = 'auto';
+      panel.style.bottom = `${Math.round(window.innerHeight - rect.top + 4)}px`;
+    } else {
+      panel.style.top = `${Math.round(rect.bottom + 4)}px`;
+      panel.style.bottom = 'auto';
+    }
+  };
+
   /** The calendar's palette, following the app's light/dark switch. */
   protected readonly calendarTheme = computed<IDatepickerTheme>(() =>
     this.theme.isDark() ? DARK_CALENDAR_THEME : LIGHT_CALENDAR_THEME,
@@ -120,12 +157,53 @@ export class JalaliDatepicker implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscription?.unsubscribe();
+    this.stopTracking();
+  }
+
+  /**
+   * A dialog clips an inline calendar and grows when it opens; in overlay mode
+   * the panel is pinned to the viewport so neither happens. The listener keeps
+   * it attached while the dialog body scrolls.
+   */
+  onVisibility(visible: boolean): void {
+    if (!this.overlay) {
+      return;
+    }
+
+    if (visible) {
+      this.reposition();
+      window.addEventListener('resize', this.reposition);
+      window.addEventListener('scroll', this.reposition, true);
+      return;
+    }
+
+    this.stopTracking();
   }
 
   protected onSelect(event: IActiveDate): void {
     if (this.control.value !== event.gregorian) {
       this.control.setValue(event.gregorian);
     }
+  }
+
+  private stopTracking(): void {
+    window.removeEventListener('resize', this.reposition);
+    window.removeEventListener('scroll', this.reposition, true);
+
+    const panel = this.host.nativeElement.querySelector<HTMLElement>('.datepicker-outer-container');
+
+    if (!panel) {
+      return;
+    }
+
+    panel.style.position = '';
+    panel.style.left = '';
+    panel.style.right = '';
+    panel.style.top = '';
+    panel.style.bottom = '';
+    panel.style.width = '';
+    panel.style.maxHeight = '';
+    panel.style.overflowY = '';
   }
 
   private syncInner(gregorian: string | null): void {
