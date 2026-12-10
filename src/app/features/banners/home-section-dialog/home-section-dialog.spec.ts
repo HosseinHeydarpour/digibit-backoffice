@@ -2,7 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 
 import type { HomeSection } from '../models/home-section.model';
-import type { CategoryLookupRow, BrandLookupRow } from '../models/section-lookup.model';
+import type {
+  BrandLookupRow,
+  CategoryLookupRow,
+  CollectionLookupRow,
+} from '../models/section-lookup.model';
 import { SectionLookupService } from '../services/section-lookup.service';
 
 import { HomeSectionDialog } from './home-section-dialog';
@@ -15,6 +19,11 @@ const CATEGORIES: readonly CategoryLookupRow[] = [
 const BRANDS: readonly BrandLookupRow[] = [
   { id: 'b1', name: 'سونی' },
   { id: 'b2', name: 'قدیمی', isActive: false },
+];
+
+const COLLECTIONS: readonly CollectionLookupRow[] = [
+  { id: 'col1', name: 'پیشنهادهای ویژه', type: 'manual' },
+  { id: 'col2', name: 'محبوب‌ها', type: 'automatic' },
 ];
 
 const EDIT_SECTION: HomeSection = {
@@ -40,6 +49,14 @@ class LookupStub {
   brandCalls = 0;
 
   categoryHang = false;
+
+  collectionError = false;
+
+  activeCollections(): Observable<readonly CollectionLookupRow[]> {
+    return this.collectionError
+      ? throwError(() => new Error('collections failed'))
+      : of(COLLECTIONS);
+  }
 
   categories(): Observable<CategoryLookupRow[]> {
     this.categoryCalls++;
@@ -92,6 +109,7 @@ describe('HomeSectionDialog (BO-L35)', () => {
 
     expect(component.form.getRawValue()).toEqual({
       title: '',
+      collectionId: null,
       source: 'newest',
       categoryId: null,
       brandId: null,
@@ -197,6 +215,37 @@ describe('HomeSectionDialog (BO-L35)', () => {
       isVisible: false,
       order: 4,
       config: { source: 'category', categoryId: '2', count: 6 },
+    });
+  });
+
+  it('lists the active collections with their kind', () => {
+    mount();
+
+    expect(component.collectionOptions.map((option) => option.label)).toEqual([
+      'بدون کالکشن — منبع پیش‌فرض',
+      'پیشنهادهای ویژه (دستی)',
+      'محبوب‌ها (خودکار)',
+    ]);
+  });
+
+  it('draws from a collection and ignores the manual source fields', () => {
+    mount();
+    const saved = vi.fn();
+
+    component.saved.subscribe(saved);
+    component.form.controls.title.setValue('از کالکشن');
+    component.form.controls.source.setValue('category');
+    component.form.controls.collectionId.setValue('col1');
+    component.onCollectionChange('col1');
+    component.save();
+
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(saved.mock.calls[0][0].config).toMatchObject({
+      source: 'newest',
+      categoryId: null,
+      brandId: null,
+      collectionId: 'col1',
+      count: 8,
     });
   });
 

@@ -22,3 +22,14 @@ export interface BrandLookupRow {
   readonly name: string;
   readonly isActive?: boolean;
 }
+
+/**
+ * One row of `GET /admin/collections?isActive=true`, as the carousel dialog
+ * reads it (BO-CL-10). The collections feature owns the full model; a feature
+ * may not import another feature's types.
+ */
+export interface CollectionLookupRow {
+  readonly id: EntityId;
+  readonly name: string;
+  readonly type: 'manual' | 'automatic';
+}

@@ -152,14 +152,18 @@ the site only after «ذخیره چیدمان». «کپی» on an existing carou
 «(کپی)».
 
 **منطق / Logic.** کاروسل سفارشی `id` موقت `new-…` دارد؛ payload آن را `null` می‌فرستد و
-سرور id واقعی را برمی‌گرداند. منبع و شناسه همین‌جا اعتبارسنجی می‌شوند (دسته برای منبع
-دسته، برند برای منبع برند) و سرور همان قاعده را تکرار می‌کند. تعداد بین ۴ و ۱۲ و عنوان
-حداکثر ۶۰ کاراکتر است؛ کپی عنوان را در همین سقف نگه می‌دارد.
+سرور id واقعی را برمی‌گرداند. اگر کالکشن انتخاب شود، محصولات از `collectionId` می‌آیند و
+منبع/دسته/برند کنار می‌روند؛ اگر نباشد، منبع قبلی (جدیدترین، محبوب‌ترین، دسته یا برند)
+برمی‌گردد. منبع و شناسه همین‌جا اعتبارسنجی می‌شوند (دسته برای منبع دسته، برند برای منبع
+برند) و سرور همان قاعده را تکرار می‌کند. تعداد بین ۴ و ۱۲ و عنوان حداکثر ۶۰ کاراکتر
+است؛ کپی عنوان را در همین سقف نگه می‌دارد.
 
 **Logic.** A custom carousel carries a `new-…` local id; the payload sends null and the
-server returns the real id. The source-dependent id is validated here and the server
-repeats the rule. The count is 4..12, the title is at most 60 characters, and a copy keeps
-its generated title inside that limit.
+server returns the real id. When a collection is chosen, `collectionId` supplies the
+products and the source fields step aside; otherwise the old source (newest, popular,
+category or brand) is used. The source-dependent id is validated here and the server
+repeats the rule. The count is 4..12, the title is at most 60 characters, and a copy
+keeps its generated title inside that limit.
 
 <Canvas of={HomeSectionDialogStories.Create} />
 

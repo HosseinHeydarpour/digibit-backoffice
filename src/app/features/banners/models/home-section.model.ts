@@ -29,9 +29,12 @@ export type CarouselSource = 'newest' | 'popular' | 'category' | 'brand';
 
 /** Stored verbatim in the section's `config` JSON. */
 export interface HomeSectionConfig {
-  readonly source: CarouselSource;
+  /** Kept as a fallback when `collectionId` is absent. */
+  readonly source?: CarouselSource;
   readonly categoryId?: EntityId | null;
   readonly brandId?: EntityId | null;
+  /** Drawn from this collection when set; the source fields are then ignored. */
+  readonly collectionId?: EntityId | null;
   readonly count: number;
 }
 

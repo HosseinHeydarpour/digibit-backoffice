@@ -1,0 +1,95 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as DialogStories from '../app/features/collections/collection-dialog/collection-dialog.stories';
+import * as ListStories from '../app/features/collections/collection-list/collection-list.stories';
+
+<Meta title="Features/Collections" />
+
+# کالکشن‌ها / Collections
+
+کالکشن یک گروه از محصولات است، نه یک تخفیف. کاروسل‌ها و تخفیف‌های خودکار از همین
+گروه‌ها تغذیه می‌شوند.
+
+A collection is a group of products, not a discount. Carousels and automatic promotions
+draw from these groups.
+
+## کاربرد / Use case
+
+وقتی می‌خواهی مجموعه‌ای مثل «پیشنهادهای ویژه» یا «محبوب‌های ماه» بسازی و بعد در
+کاروسل صفحهٔ اصلی یا تخفیف خودکار به آن اشاره کنی. برای تغییر یک محصول از صفحهٔ
+محصولات استفاده کن؛ این صفحه عضویت را مدیریت می‌کند.
+
+Use it when you need a set such as «پیشنهادهای ویژه» or «محبوب‌های ماه» and want to
+point a home carousel or an automatic promotion at it. Edit the product itself on the
+products page; this page manages membership.
+
+## نحوهٔ استفاده / How to use
+
+- «کالکشن تازه» را بزن؛ نام را وارد کن، نامک خودکار ساخته می‌شود و نوع را انتخاب کن.
+- **دستی:** محصولات را از فهرست منتشرشده اضافه کن، با درگ یا دکمه‌های بالا/پایین مرتب
+  کن و حداکثر ۱۰۰ محصول نگه دار.
+- **خودکار:** شرط‌ها را بساز (برند، دسته، قیمت، موجودی، وضعیت، نام، تاریخ ایجاد)،
+  «همه» یا «هر یک» را انتخاب کن و ترتیب نمایش را تعیین کن. «پیش‌نمایش» تعداد و ده
+  نمونه را نشان می‌دهد و چیزی ذخیره نمی‌کند.
+- نوع کالکشن بعد از ساخت قفل است؛ برای عوض‌کردن رویکرد، کالکشن تازه بساز.
+- نوشتن به `content.manage` نیاز دارد؛ بدون آن فهرست فقط‌خواندنی است.
+
+- Press «کالکشن تازه», enter a name, keep or edit the generated slug and choose the kind.
+- **Manual:** add published products from the picker, order them by drag or the up/down
+  buttons, and keep at most 100.
+- **Automatic:** build conditions (brand, category, price, stock, status, name, created
+  date), pick «همه» or «هر یک», and choose the display order. «پیش‌نمایش» answers the
+  count and ten samples without writing anything.
+- The kind is locked after creation; build a new collection to change the approach.
+- Writing needs `content.manage`; without it the list is read-only.
+
+## منطق / Logic
+
+- **عضویت، نه تخفیف.** مدل کالکشن هیچ فیلد قیمتی ندارد. تخفیف خودکار یک موجودیت جدا
+  است که به کالکشن اشاره می‌کند؛ بهترین تخفیف در سبد و پرداخت سمت سرور انتخاب می‌شود.
+- **دستی با ترتیب، خودکار با شرط.** کالکشن دستی فهرست مرتب `ProductCollectionItem` را
+  نگه می‌دارد؛ کالکشن خودکار در هر خواندن شرط‌ها را روی محصولات اجرا می‌کند.
+- **پیش‌نمایش فقط می‌خواند.** `POST /admin/collections/preview` تعداد و ده نمونه را
+  برمی‌گرداند و هیچ چیزی را ذخیره نمی‌کند.
+- **ذخیره یک تراکنش است.** فرم اول کالکشن را می‌نویسد و برای نوع دستی، بعد آرایهٔ
+  مرتب محصولات را با `PUT /admin/collections/{id}/items` می‌فرستد. خطا در هر مرحله
+  فرم را باز نگه می‌دارد.
+- **محدودیت‌ها سمت سرور هم هستند.** نام ۱..۸۰، نامک یکتا، حداکثر ۱۰۰ آیتم، محصول
+  منتشرشده و بدون تکرار؛ کلاینت همان قواعد را زودتر نشان می‌دهد و سرور مرجع نهایی است.
+- **گزینه‌های کاروسل فقط کالکشن فعال.** انتخابگر کاروسل با `isActive=true` می‌خواند؛
+  کالکشن غیرفعال در فهرست نمی‌آید.
+
+- **Membership, not discount.** The model has no price field. An automatic promotion is a
+  separate entity pointing at a collection; the best discount is chosen server-side in
+  the cart and checkout.
+- **Manual keeps order, automatic keeps conditions.** A manual collection stores an
+  ordered `ProductCollectionItem` list; an automatic one evaluates its conditions on
+  every read.
+- **Preview is read-only.** `POST /admin/collections/preview` answers a count and ten
+  samples and writes nothing.
+- **Save is one transaction.** The form writes the collection first and, for a manual
+  one, sends the ordered array through `PUT /admin/collections/{id}/items`. A failure at
+  either step keeps the form open.
+- **The server repeats the limits.** Name 1..80, unique slug, at most 100 items, published
+  products only and no duplicates; the client shows the same rules earlier and the
+  server stays the authority.
+- **Carousel options are active collections only.** The carousel picker asks with
+  `isActive=true`; an inactive collection never appears.
+
+## فهرست / List
+
+<Canvas of={ListStories.Default} />
+
+<Canvas of={ListStories.Loading} />
+
+<Canvas of={ListStories.RequestFailed} />
+
+<Canvas of={ListStories.Empty} />
+
+## فرم / Dialog
+
+<Canvas of={DialogStories.Manual} />
+
+<Canvas of={DialogStories.Automatic} />
+
+<Canvas of={DialogStories.CreateManual} />

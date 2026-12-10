@@ -157,7 +157,11 @@ describe('HomeSectionList (BO-L23..L33)', () => {
         { provide: PERMISSIONS, useValue: permissions },
         {
           provide: SectionLookupService,
-          useValue: { categories: () => of([]), brands: () => of([]) },
+          useValue: {
+            categories: () => of([]),
+            brands: () => of([]),
+            activeCollections: () => of([]),
+          },
         },
       ],
     }).compileComponents();

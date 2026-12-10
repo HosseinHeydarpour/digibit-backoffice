@@ -6,9 +6,15 @@
 
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/services/api';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
-import type { BrandLookupRow, CategoryLookupRow } from '../models/section-lookup.model';
+import type {
+  BrandLookupRow,
+  CategoryLookupRow,
+  CollectionLookupRow,
+} from '../models/section-lookup.model';
+
+const COLLECTIONS_PATH = '/admin/collections';
 
 @Injectable({ providedIn: 'root' })
 export class SectionLookupService {
@@ -22,5 +28,16 @@ export class SectionLookupService {
   /** `GET /brands` → every brand, active or not. */
   brands(): Observable<BrandLookupRow[]> {
     return this.api.get<BrandLookupRow[]>('/brands');
+  }
+
+  /** `GET /admin/collections?isActive=true` → every collection a carousel may use. */
+  activeCollections(): Observable<readonly CollectionLookupRow[]> {
+    return this.api
+      .getPage<CollectionLookupRow>(COLLECTIONS_PATH, {
+        isActive: true,
+        page: 1,
+        pageSize: 100,
+      })
+      .pipe(map((page) => page.items));
   }
 }

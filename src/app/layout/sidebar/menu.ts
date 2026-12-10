@@ -76,6 +76,12 @@ export const MENU: readonly MenuGroup[] = [
         permission: 'content.view',
       },
       {
+        label: 'کالکشن‌ها',
+        icon: 'pi pi-folder-open',
+        routerLink: '/collections',
+        permission: 'content.view',
+      },
+      {
         label: 'صفحات',
         icon: 'pi pi-file-edit',
         routerLink: '/pages',

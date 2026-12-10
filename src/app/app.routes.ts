@@ -160,6 +160,15 @@ export const routes: Routes = [
         loadChildren: () =>
           import('@features/banners/banners.routes').then((m) => m.BANNERS_ROUTES),
       },
+      // Collections own their route (BO-CL-02): one lazy chunk, one page, the
+      // dialog inside it. Writes need `content.manage`.
+      {
+        path: 'collections',
+        canMatch: [authGuard, permissionMatchGuard],
+        data: { permission: 'content.view' },
+        loadChildren: () =>
+          import('@features/collections/collections.routes').then((m) => m.COLLECTIONS_ROUTES),
+      },
       // Content pages own their route (BO-L08): the four fixed slugs, edited in
       // a dialog; no create/delete.
       {

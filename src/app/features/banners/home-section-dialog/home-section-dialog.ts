@@ -19,7 +19,11 @@ import { Select } from 'primeng/select';
 
 import { newSectionId } from '../home-layout';
 import type { CarouselSource, HomeSection } from '../models/home-section.model';
-import type { BrandLookupRow, CategoryLookupRow } from '../models/section-lookup.model';
+import type {
+  BrandLookupRow,
+  CategoryLookupRow,
+  CollectionLookupRow,
+} from '../models/section-lookup.model';
 import { buildBrandOptions, buildCategoryOptions } from '../section-lookup';
 import { SectionLookupService } from '../services/section-lookup.service';
 
@@ -62,6 +66,7 @@ export class HomeSectionDialog implements OnChanges {
       nonNullable: true,
       validators: [requiredText, Validators.maxLength(60)],
     }),
+    collectionId: new FormControl<EntityId | null>(null),
     source: new FormControl<CarouselSource>('newest', { nonNullable: true }),
     categoryId: new FormControl<EntityId | null>(null),
     brandId: new FormControl<EntityId | null>(null),
@@ -70,6 +75,12 @@ export class HomeSectionDialog implements OnChanges {
       validators: [Validators.required, Validators.min(4), Validators.max(12)],
     }),
   });
+
+  readonly collections = signal<SelectOption<EntityId | null>[]>([]);
+
+  readonly collectionsLoading = signal(true);
+
+  readonly collectionsError = signal(false);
 
   readonly categories = signal<SelectOption<EntityId>[]>([]);
 
@@ -86,6 +97,7 @@ export class HomeSectionDialog implements OnChanges {
   constructor() {
     this.loadCategories();
     this.loadBrands();
+    this.loadCollections();
     this.applySourceValidators(this.form.controls.source.value);
   }
 
@@ -104,6 +116,7 @@ export class HomeSectionDialog implements OnChanges {
 
     this.form.reset({
       title: section.title ?? '',
+      collectionId: section.config?.collectionId ?? null,
       source,
       categoryId: section.config?.categoryId ?? null,
       brandId: section.config?.brandId ?? null,
@@ -119,6 +132,41 @@ export class HomeSectionDialog implements OnChanges {
       { label: 'یک دسته', value: 'category' },
       { label: 'یک برند', value: 'brand' },
     ];
+  }
+
+  get collectionOptions(): SelectOption<EntityId | null>[] {
+    return [{ label: 'بدون کالکشن — منبع پیش‌فرض', value: null }, ...this.collections()];
+  }
+
+  /** A collection replaces every source field, so the hidden ones cannot block. */
+  onCollectionChange(collectionId: EntityId | null): void {
+    if (collectionId !== null) {
+      this.form.controls.categoryId.setValue(null);
+      this.form.controls.brandId.setValue(null);
+    }
+
+    this.applySourceValidators(this.form.controls.source.value);
+  }
+
+  loadCollections(): void {
+    this.collectionsLoading.set(true);
+    this.collectionsError.set(false);
+
+    this.lookup.activeCollections().subscribe({
+      next: (rows: readonly CollectionLookupRow[]) => {
+        this.collections.set(
+          rows.map((row) => ({
+            label: `${row.name} (${row.type === 'manual' ? 'دستی' : 'خودکار'})`,
+            value: row.id,
+          })),
+        );
+        this.collectionsLoading.set(false);
+      },
+      error: () => {
+        this.collectionsError.set(true);
+        this.collectionsLoading.set(false);
+      },
+    });
   }
 
   loadCategories(): void {
@@ -206,6 +254,9 @@ export class HomeSectionDialog implements OnChanges {
 
     const value = this.form.getRawValue();
     const current = this.section();
+    const collectionId = value.collectionId;
+    const usesCollection = collectionId !== null;
+    const source = usesCollection ? 'newest' : value.source;
     const section: HomeSection = {
       id: current?.id ?? newSectionId(),
       type: 'product-carousel',
@@ -213,10 +264,11 @@ export class HomeSectionDialog implements OnChanges {
       isVisible: current?.isVisible ?? true,
       order: current?.order ?? 0,
       config: {
-        source: value.source,
-        categoryId: value.source === 'category' ? value.categoryId : null,
-        brandId: value.source === 'brand' ? value.brandId : null,
+        source,
+        categoryId: !usesCollection && source === 'category' ? value.categoryId : null,
+        brandId: !usesCollection && source === 'brand' ? value.brandId : null,
         count: Number(value.count) || 0,
+        ...(usesCollection ? { collectionId } : {}),
       },
     };
 
@@ -230,9 +282,10 @@ export class HomeSectionDialog implements OnChanges {
   private applySourceValidators(source: CarouselSource): void {
     const category = this.form.controls.categoryId;
     const brand = this.form.controls.brandId;
+    const usesCollection = this.form.controls.collectionId.value !== null;
 
-    category.setValidators(source === 'category' ? [Validators.required] : []);
-    brand.setValidators(source === 'brand' ? [Validators.required] : []);
+    category.setValidators(!usesCollection && source === 'category' ? [Validators.required] : []);
+    brand.setValidators(!usesCollection && source === 'brand' ? [Validators.required] : []);
     category.updateValueAndValidity({ emitEvent: false });
     brand.updateValueAndValidity({ emitEvent: false });
   }

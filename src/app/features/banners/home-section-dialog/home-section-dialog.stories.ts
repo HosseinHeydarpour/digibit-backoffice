@@ -2,7 +2,11 @@ import type { Meta, StoryObj } from '@storybook/angular';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 
 import type { HomeSection } from '../models/home-section.model';
-import type { BrandLookupRow, CategoryLookupRow } from '../models/section-lookup.model';
+import type {
+  BrandLookupRow,
+  CategoryLookupRow,
+  CollectionLookupRow,
+} from '../models/section-lookup.model';
 import { SectionLookupService } from '../services/section-lookup.service';
 
 import { HomeSectionDialog } from './home-section-dialog';
@@ -44,6 +48,13 @@ class StaticLookup {
   brands(): Observable<BrandLookupRow[]> {
     return of([...BRANDS]);
   }
+
+  activeCollections(): Observable<readonly CollectionLookupRow[]> {
+    return of([
+      { id: 'col-1', name: 'پیشنهادهای ویژه', type: 'manual' },
+      { id: 'col-2', name: 'محبوب‌های ماه', type: 'automatic' },
+    ]);
+  }
 }
 
 class FailingLookup {
@@ -54,6 +65,10 @@ class FailingLookup {
   brands(): Observable<BrandLookupRow[]> {
     return throwError(() => new Error('brands failed'));
   }
+
+  activeCollections(): Observable<readonly CollectionLookupRow[]> {
+    return throwError(() => new Error('collections failed'));
+  }
 }
 
 class LoadingLookup {
@@ -62,6 +77,10 @@ class LoadingLookup {
   }
 
   brands(): Observable<BrandLookupRow[]> {
+    return NEVER;
+  }
+
+  activeCollections(): Observable<readonly CollectionLookupRow[]> {
     return NEVER;
   }
 }

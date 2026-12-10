@@ -1,0 +1,215 @@
+<div class="space-y-4">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="w-52">
+      <app-form-field label="تطبیق شرط‌ها" [control]="match()" inputId="collection-match">
+        <p-select
+          inputId="collection-match"
+          [formControl]="match()"
+          [options]="matchOptions"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          class="w-full"
+          styleClass="w-full"
+        />
+      </app-form-field>
+    </div>
+
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="!canManage() || conditions().length >= 10"
+      (click)="addCondition()"
+      data-add-condition
+    >
+      <i class="pi pi-plus text-xs" aria-hidden="true"></i>
+      افزودن شرط
+    </button>
+  </div>
+
+  @if (conditions().length === 0) {
+    <p
+      class="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center text-sm text-gray-500 dark:border-gray-600 dark:bg-gray-900/40 dark:text-gray-400"
+    >
+      هنوز شرطی ندارد. با «افزودن شرط» شروع کن؛ بدون شرط، کالکشن خودکار خالی می‌ماند.
+    </p>
+  }
+
+  @for (group of conditions().controls; track group; let i = $index) {
+    <div
+      [formGroup]="group"
+      class="rounded-lg border border-gray-200 bg-gray-50/60 p-3 dark:border-gray-700 dark:bg-gray-900/30"
+      [attr.data-condition-row]="i"
+    >
+      <div
+        class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+      >
+        <app-form-field label="فیلد" [control]="group.controls.field">
+          <p-select
+            [formControl]="group.controls.field"
+            [options]="fieldOptions"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            class="w-full"
+            styleClass="w-full"
+            (onChange)="onFieldChange(group)"
+          />
+        </app-form-field>
+
+        <app-form-field label="عملگر" [control]="group.controls.operator">
+          <p-select
+            [formControl]="group.controls.operator"
+            [options]="operatorOptionsFor(group)"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            class="w-full"
+            styleClass="w-full"
+            (onChange)="onOperatorChange(group)"
+          />
+        </app-form-field>
+
+        <app-form-field label="مقدار" [control]="group.controls.value">
+          @switch (fieldMeta(group).kind) {
+            @case ('select') {
+              <p-select
+                [formControl]="group.controls.value"
+                [options]="valueOptions(group.controls.field.value)"
+                optionLabel="label"
+                optionValue="value"
+                appendTo="body"
+                class="w-full"
+                styleClass="w-full"
+              />
+            }
+            @case ('status') {
+              <p-select
+                [formControl]="group.controls.value"
+                [options]="valueOptions('status')"
+                optionLabel="label"
+                optionValue="value"
+                appendTo="body"
+                class="w-full"
+                styleClass="w-full"
+              />
+            }
+            @case ('date') {
+              <app-jalali-datepicker [control]="group.controls.value" [overlay]="true" />
+            }
+            @default {
+              <input
+                pInputText
+                [formControl]="group.controls.value"
+                [attr.inputmode]="fieldMeta(group).kind === 'number' ? 'numeric' : null"
+                class="w-full"
+                dir="auto"
+              />
+            }
+          }
+        </app-form-field>
+
+        <div class="flex items-end justify-end gap-2 lg:justify-start">
+          @if (between(group)) {
+            <app-form-field label="تا" [control]="group.controls.value2" class="min-w-0 flex-1">
+              @if (fieldMeta(group).kind === 'date') {
+                <app-jalali-datepicker [control]="group.controls.value2" [overlay]="true" />
+              } @else {
+                <input
+                  pInputText
+                  [formControl]="group.controls.value2"
+                  inputmode="numeric"
+                  class="w-full"
+                  dir="auto"
+                />
+              }
+            </app-form-field>
+          }
+
+          <button
+            pButton
+            type="button"
+            severity="danger"
+            [text]="true"
+            [disabled]="!canManage()"
+            (click)="removeCondition(i)"
+            [attr.aria-label]="'حذف شرط ' + (i + 1)"
+            [attr.data-remove-condition]="i"
+          >
+            <i class="pi pi-trash" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      @if (rowError(group); as message) {
+        <p class="mt-2 text-xs text-red-600 dark:text-red-400" role="alert">{{ message }}</p>
+      }
+    </div>
+  }
+
+  @if (lookupsFailed()) {
+    <p class="text-xs text-red-600 dark:text-red-400">
+      لیست برندها یا دسته‌ها دریافت نشد؛ می‌توانی با نام محصول و قیمت ادامه بدهی.
+    </p>
+  }
+
+  <div
+    class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800"
+    aria-live="polite"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h3 class="text-sm font-bold text-gray-900 dark:text-white">پیش‌نمایش</h3>
+        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+          فقط می‌خواند؛ چیزی ذخیره نمی‌شود.
+        </p>
+      </div>
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="previewing() || conditions().length === 0"
+        (click)="requestPreviewNow()"
+        data-preview-collection
+      >
+        <i class="pi pi-eye text-xs" aria-hidden="true"></i>
+        پیش‌نمایش
+      </button>
+    </div>
+
+    @if (previewing()) {
+      <p
+        class="mt-3 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400"
+        role="status"
+      >
+        <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+        در حال محاسبه…
+      </p>
+    } @else if (previewError()) {
+      <p class="mt-3 text-xs text-red-600 dark:text-red-400" role="alert">{{ previewError() }}</p>
+    } @else if (preview(); as answer) {
+      <p class="mt-3 text-sm text-gray-700 dark:text-gray-300">
+        {{ answer.count | persianDigits }} محصول با این شرط‌ها پیدا می‌شود.
+      </p>
+
+      @if (answer.products.length > 0) {
+        <ul class="mt-2 flex flex-wrap gap-2">
+          @for (product of answer.products; track product.id) {
+            <li
+              class="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200"
+            >
+              {{ product.name }}
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+        با تغییر شرط‌ها، تعداد و نمونهٔ محصولات همین‌جا به‌روز می‌شود.
+      </p>
+    }
+  </div>
+</div>

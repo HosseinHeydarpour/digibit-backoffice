@@ -16,87 +16,127 @@
   </app-form-field>
 
   <app-form-field
-    controlName="source"
-    label="منبع محصولات"
-    inputId="section-source"
-    hint="کاروسل از کدام محصولات تغذیه شود؟"
+    controlName="collectionId"
+    label="کالکشن (اختیاری)"
+    inputId="section-collection"
+    hint="اگر کالکشن انتخاب شود، محصولات از آن می‌آیند و منبع دستی کنار می‌رود."
   >
     <p-select
-      inputId="section-source"
-      formControlName="source"
-      [options]="sourceOptions"
+      inputId="section-collection"
+      formControlName="collectionId"
+      [options]="collectionOptions"
       optionLabel="label"
       optionValue="value"
+      [filter]="true"
+      filterBy="label"
+      [loading]="collectionsLoading()"
+      [disabled]="collectionsLoading() || collectionsError()"
       appendTo="body"
       class="w-full"
       styleClass="w-full"
-      (onChange)="onSourceChange($event.value)"
+      (onChange)="onCollectionChange($event.value)"
     />
   </app-form-field>
 
-  @if (form.controls.source.value === 'category') {
-    <app-form-field
-      controlName="categoryId"
-      label="دسته"
-      inputId="section-category"
-      [error]="fieldError('categoryId')"
-    >
-      <p-select
-        inputId="section-category"
-        formControlName="categoryId"
-        [options]="categories()"
-        optionLabel="label"
-        optionValue="value"
-        [filter]="true"
-        filterBy="label"
-        [loading]="categoriesLoading()"
-        [disabled]="categoriesLoading() || categoriesError()"
-        appendTo="body"
-        class="w-full"
-        styleClass="w-full"
-      />
-    </app-form-field>
-
-    @if (categoriesError()) {
-      <p class="-mt-2 text-xs text-red-600 dark:text-red-400">
-        لیست دسته‌ها دریافت نشد.
-        <button type="button" class="font-bold underline" (click)="loadCategories()">
-          تلاش دوباره
-        </button>
-      </p>
-    }
+  @if (collectionsError()) {
+    <p class="-mt-2 text-xs text-red-600 dark:text-red-400">
+      لیست کالکشن‌ها دریافت نشد.
+      <button type="button" class="font-bold underline" (click)="loadCollections()">
+        تلاش دوباره
+      </button>
+    </p>
   }
 
-  @if (form.controls.source.value === 'brand') {
+  @if (form.controls.collectionId.value !== null) {
+    <p
+      class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800 dark:border-sky-900/50 dark:bg-sky-900/20 dark:text-sky-300"
+    >
+      محصولات از کالکشن انتخاب‌شده می‌آیند؛ منبع، دسته و برند روی این کاروسل اثری ندارند.
+    </p>
+  } @else {
     <app-form-field
-      controlName="brandId"
-      label="برند"
-      inputId="section-brand"
-      [error]="fieldError('brandId')"
+      controlName="source"
+      label="منبع محصولات"
+      inputId="section-source"
+      hint="کاروسل از کدام محصولات تغذیه شود؟"
     >
       <p-select
-        inputId="section-brand"
-        formControlName="brandId"
-        [options]="brands()"
+        inputId="section-source"
+        formControlName="source"
+        [options]="sourceOptions"
         optionLabel="label"
         optionValue="value"
-        [filter]="true"
-        filterBy="label"
-        [loading]="brandsLoading()"
-        [disabled]="brandsLoading() || brandsError()"
         appendTo="body"
         class="w-full"
         styleClass="w-full"
+        (onChange)="onSourceChange($event.value)"
       />
     </app-form-field>
 
-    @if (brandsError()) {
-      <p class="-mt-2 text-xs text-red-600 dark:text-red-400">
-        لیست برندها دریافت نشد.
-        <button type="button" class="font-bold underline" (click)="loadBrands()">
-          تلاش دوباره
-        </button>
-      </p>
+    @if (form.controls.source.value === 'category') {
+      <app-form-field
+        controlName="categoryId"
+        label="دسته"
+        inputId="section-category"
+        [error]="fieldError('categoryId')"
+      >
+        <p-select
+          inputId="section-category"
+          formControlName="categoryId"
+          [options]="categories()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          filterBy="label"
+          [loading]="categoriesLoading()"
+          [disabled]="categoriesLoading() || categoriesError()"
+          appendTo="body"
+          class="w-full"
+          styleClass="w-full"
+        />
+      </app-form-field>
+
+      @if (categoriesError()) {
+        <p class="-mt-2 text-xs text-red-600 dark:text-red-400">
+          لیست دسته‌ها دریافت نشد.
+          <button type="button" class="font-bold underline" (click)="loadCategories()">
+            تلاش دوباره
+          </button>
+        </p>
+      }
+    }
+
+    @if (form.controls.source.value === 'brand') {
+      <app-form-field
+        controlName="brandId"
+        label="برند"
+        inputId="section-brand"
+        [error]="fieldError('brandId')"
+      >
+        <p-select
+          inputId="section-brand"
+          formControlName="brandId"
+          [options]="brands()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          filterBy="label"
+          [loading]="brandsLoading()"
+          [disabled]="brandsLoading() || brandsError()"
+          appendTo="body"
+          class="w-full"
+          styleClass="w-full"
+        />
+      </app-form-field>
+
+      @if (brandsError()) {
+        <p class="-mt-2 text-xs text-red-600 dark:text-red-400">
+          لیست برندها دریافت نشد.
+          <button type="button" class="font-bold underline" (click)="loadBrands()">
+            تلاش دوباره
+          </button>
+        </p>
+      }
     }
   }
 

@@ -48,6 +48,7 @@ const meta: Meta<BannersPage> = {
           useValue: {
             categories: () => of([{ id: 'cat-1', name: 'لوازم برقی' }]),
             brands: () => of([{ id: 'brand-1', name: 'سونی' }]),
+            activeCollections: () => of([]),
           },
         },
       ],
