@@ -169,6 +169,15 @@ export const routes: Routes = [
         loadChildren: () =>
           import('@features/collections/collections.routes').then((m) => m.COLLECTIONS_ROUTES),
       },
+      // Promotions own their route (BO-PR-02). The list carries the overlap
+      // banner; the form writes through the same lazy chunk.
+      {
+        path: 'promotions',
+        canMatch: [authGuard, permissionMatchGuard],
+        data: { permission: 'content.view' },
+        loadChildren: () =>
+          import('@features/promotions/promotions.routes').then((m) => m.PROMOTIONS_ROUTES),
+      },
       // Content pages own their route (BO-L08): the four fixed slugs, edited in
       // a dialog; no create/delete.
       {

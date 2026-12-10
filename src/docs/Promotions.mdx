@@ -1,0 +1,92 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as FormStories from '../app/features/promotions/promotion-form/promotion-form.stories';
+import * as ListStories from '../app/features/promotions/promotion-list/promotion-list.stories';
+
+<Meta title="Features/Promotions" />
+
+# تخفیف‌های خودکار / Automatic promotions
+
+تخفیف خودکار یک موجودیت مستقل است: درصد یا مبلغ، بازهٔ زمانی و دامنه. کالکشن فقط
+عضویت است و هیچ فیلد قیمتی ندارد؛ تخفیف به کالکشن اشاره می‌کند، نه برعکس.
+
+An automatic promotion is a separate entity: an amount or percent, a window and a
+scope. A collection is only membership with no price field; a promotion points at a
+collection, never the other way around.
+
+## کاربرد / Use case
+
+وقتی می‌خواهی بدون کوپن و بدون عوض‌کردن قیمت خود محصول، تخفیفی در سبد و پرداخت اعمال
+شود: «۱۵٪ روی همهٔ محصولات تا پایان ماه» یا «۲۵۰٬۰۰۰ تومان روی کالکشن لوازم جانبی».
+برای تخفیف کد‌دار از کوپن استفاده کن؛ این صفحه برای تخفیف بدون کد است.
+
+Use it when a discount should apply in the cart and checkout without a coupon and
+without editing the product's own price: a percent over everything, or a fixed amount
+over a collection. A code-based offer is a coupon; this page is for code-free discounts.
+
+## نحوهٔ استفاده / How to use
+
+- «تخفیف تازه» را بزن؛ نام، نوع (درصدی/مبلغی)، مقدار، دامنه، بازه و فعال را تعیین کن.
+- دامنهٔ «کالکشن‌ها» حداقل یک کالکشن فعال می‌خواهد؛ فهرست فقط کالکشن‌های فعال را نشان
+  می‌دهد.
+- خالی‌گذاشتن تاریخ شروع یا پایان یعنی بازهٔ باز. پایان شامل همان روز است.
+- بعد از ذخیره، اگر محصولی زیر بیش از یک تخفیف فعال باشد، نوار زرد تعداد و چند نام را
+  نشان می‌دهد. ذخیره متوقف نمی‌شود.
+- نوشتن به `content.manage` نیاز دارد؛ بدون آن فهرست فقط‌خواندنی است.
+
+- Press «تخفیف تازه», then set the name, kind (percent/amount), value, scope, window
+  and the active switch.
+- The «کالکشن‌ها» scope needs at least one active collection; the picker lists active
+  ones only.
+- An empty start or end is an open window. The end date includes its whole day.
+- After a save, a product covered by more than one active promotion raises the amber
+  banner with a count and a few names. The save is not blocked.
+- Writing needs `content.manage`; without it the list is read-only.
+
+## منطق / Logic
+
+- **بهترین یکی، بدون جمع‌شدن.** اگر محصولی زیر چند تخفیف باشد، بزرگ‌ترین تخفیف خودکار
+  انتخاب می‌شود. تخفیف خودکار و کوپن هم جمع نمی‌شوند؛ بین مجموع تخفیف خودکار و تخفیف
+  کوپن، بزرگ‌تر برنده است. محاسبه سمت سرور است و کلاینت قیمت نمی‌سازد.
+- **کالکشن جدا از تخفیف.** تخفیف فیلد قیمتی روی کالکشن نمی‌نویسد؛ `Promotion` و
+  `PromotionCollection` جدا هستند. حذف یک کالکشن فقط عضویت را برمی‌دارد.
+- **وضعیت مشتق است.** سوییچ «فعال» با تاریخ شروع/پایان ترکیب می‌شود: در حال اجرا، آینده،
+  منقضی یا غیرفعال. تاریخ‌ها UTC millis هستند؛ نمایش شمسی است و پایانِ روز شامل می‌شود.
+- **هشدار تداخل اطلاعاتی است.** `GET /admin/promotions/overlaps` محصولات زیر بیش از یک
+  تخفیف فعال را می‌آورد؛ نه ذخیره را می‌بندد و نه برنده را عوض می‌کند.
+- **درصد ۱..۱۰۰، مبلغ مثبت، نام ۱..۸۰، شروع قبل از پایان.** همان قواعد سمت سرور هم
+  هستند و ۴۲۲ با کلید فیلد برمی‌گردد.
+
+- **The best one, never stacked.** If several promotions cover a product, the largest
+  automatic discount wins. An automatic promotion and a coupon never stack either: the
+  larger of the two totals wins. The calculation is server-side; the client never
+  invents a price.
+- **A collection is separate from a discount.** A promotion writes no price onto a
+  collection; `Promotion` and `PromotionCollection` are their own tables. Deleting a
+  collection only removes membership.
+- **The status is derived.** The active switch combines with the start/end dates:
+  active, upcoming, expired or inactive. Dates travel as UTC millis; the UI prints
+  Jalali, and the end date includes its whole day.
+- **The overlap warning is information.** `GET /admin/promotions/overlaps` lists
+  products under more than one active promotion; it neither blocks a save nor changes
+  the winner.
+- **Percent 1..100, positive amount, name 1..80, start before end.** The server repeats
+  every rule and answers 422 with a field key.
+
+## فهرست / List
+
+<Canvas of={ListStories.Default} />
+
+<Canvas of={ListStories.Loading} />
+
+<Canvas of={ListStories.RequestFailed} />
+
+<Canvas of={ListStories.Empty} />
+
+## فرم / Form
+
+<Canvas of={FormStories.Percentage} />
+
+<Canvas of={FormStories.Collections} />
+
+<Canvas of={FormStories.Create} />

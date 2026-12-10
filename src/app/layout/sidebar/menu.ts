@@ -82,6 +82,12 @@ export const MENU: readonly MenuGroup[] = [
         permission: 'content.view',
       },
       {
+        label: 'تخفیف‌های خودکار',
+        icon: 'pi pi-percentage',
+        routerLink: '/promotions',
+        permission: 'content.view',
+      },
+      {
         label: 'صفحات',
         icon: 'pi pi-file-edit',
         routerLink: '/pages',

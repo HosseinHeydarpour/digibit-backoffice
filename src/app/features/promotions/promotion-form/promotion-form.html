@@ -1,0 +1,167 @@
+<form [formGroup]="form" (ngSubmit)="save()" class="space-y-5">
+  @if (saveError()) {
+    <p
+      role="alert"
+      class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300"
+    >
+      {{ saveError() }}
+    </p>
+  }
+
+  <app-form-field
+    controlName="name"
+    label="نام تخفیف"
+    inputId="promotion-name"
+    [error]="errorFor('name')"
+  >
+    <input
+      pInputText
+      id="promotion-name"
+      formControlName="name"
+      class="w-full"
+      placeholder="مثلاً جشنوارهٔ بهاره"
+    />
+  </app-form-field>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <app-form-field controlName="kind" label="نوع" inputId="promotion-kind">
+      <p-select
+        inputId="promotion-kind"
+        formControlName="kind"
+        [options]="kindOptions"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        class="w-full"
+        styleClass="w-full"
+        (onChange)="onKindChange($event.value)"
+      />
+    </app-form-field>
+
+    <app-form-field
+      controlName="value"
+      label="مقدار"
+      inputId="promotion-value"
+      [error]="errorFor('value')"
+      [hint]="kind() === 'percentage' ? 'درصد بین ۱ تا ۱۰۰' : 'مبلغ به تومان'"
+    >
+      <p-inputnumber
+        inputId="promotion-value"
+        formControlName="value"
+        [min]="1"
+        [max]="kind() === 'percentage' ? 100 : null"
+        [suffix]="kind() === 'percentage' ? '٪' : ''"
+        [useGrouping]="kind() === 'fixed'"
+        class="w-full"
+        styleClass="w-full"
+      />
+    </app-form-field>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <app-form-field controlName="appliesTo" label="دامنه" inputId="promotion-scope">
+      <p-select
+        inputId="promotion-scope"
+        formControlName="appliesTo"
+        [options]="scopeOptions"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        class="w-full"
+        styleClass="w-full"
+        (onChange)="onScopeChange($event.value)"
+      />
+    </app-form-field>
+
+    <div class="flex items-end pb-2">
+      <label
+        for="promotion-active"
+        class="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
+      >
+        <p-toggleswitch inputId="promotion-active" formControlName="isActive" />
+        فعال
+      </label>
+    </div>
+  </div>
+
+  @if (appliesTo() === 'collections') {
+    <app-form-field
+      controlName="collectionIds"
+      label="کالکشن‌های هدف"
+      inputId="promotion-collections"
+      hint="حداقل یکی؛ فقط کالکشن‌های فعال در فهرست می‌آیند."
+      [error]="collectionsError()"
+    >
+      <p-multiselect
+        inputId="promotion-collections"
+        formControlName="collectionIds"
+        [options]="collectionOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [filter]="true"
+        filterBy="label"
+        [loading]="collectionsLoading()"
+        [disabled]="collectionsLoading() || collectionsFailed()"
+        placeholder="انتخاب کالکشن‌ها"
+        appendTo="body"
+        class="w-full"
+        styleClass="w-full"
+      />
+    </app-form-field>
+
+    @if (collectionsFailed()) {
+      <p class="-mt-2 text-xs text-red-600 dark:text-red-400">
+        لیست کالکشن‌ها دریافت نشد.
+        <button type="button" class="font-bold underline" (click)="loadCollections()">
+          تلاش دوباره
+        </button>
+      </p>
+    }
+  }
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <app-form-field label="شروع" [control]="form.controls.startsAt">
+      <app-jalali-datepicker
+        inputId="promotion-starts"
+        [control]="form.controls.startsAt"
+        [overlay]="true"
+      />
+    </app-form-field>
+
+    <app-form-field
+      label="پایان"
+      [control]="form.controls.endsAt"
+      [error]="dateError()"
+      hint="خالی یعنی بدون پایان."
+    >
+      <app-jalali-datepicker
+        inputId="promotion-ends"
+        [control]="form.controls.endsAt"
+        [overlay]="true"
+      />
+    </app-form-field>
+  </div>
+
+  <p class="text-xs leading-6 text-gray-500 dark:text-gray-400">
+    اگر محصولی زیر چند تخفیف فعال باشد، بهترین یکی در سبد اعمال می‌شود و تخفیف با کوپن جمع نمی‌شود.
+    ذخیره به‌خاطر تداخل متوقف نمی‌شود؛ فقط هشدار می‌گیری.
+  </p>
+
+  <div
+    class="flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 pt-4 dark:border-gray-700"
+  >
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="saving()"
+      (click)="cancel()"
+    >
+      انصراف
+    </button>
+    <button pButton pLoading [loading]="saving()" type="submit" data-save-promotion>
+      {{ isEdit() ? 'ذخیره' : 'ایجاد تخفیف' }}
+    </button>
+  </div>
+</form>
