@@ -13,8 +13,13 @@ describe('previewUrl', () => {
   });
 
   it('treats an empty path or a lone slash as the home page', () => {
-    expect(previewUrl('https://site.test', '', 0)).toBe('https://site.test/?v=0');
-    expect(previewUrl('https://site.test/', '/', 0)).toBe('https://site.test/?v=0');
+    expect(previewUrl('https://site.test', '', 0)).toBe('https://site.test/?v=0&preview=1');
+    expect(previewUrl('https://site.test/', '/', 0)).toBe('https://site.test/?v=0&preview=1');
+  });
+
+  it('asks for the editor bridge on the home page only', () => {
+    expect(previewUrl('https://site.test', '/', 0)).toContain('preview=1');
+    expect(previewUrl('https://site.test', '/products', 0)).not.toContain('preview=1');
   });
 
   it('always writes the version, including zero', () => {
@@ -22,6 +27,8 @@ describe('previewUrl', () => {
   });
 
   it('keeps the port and the protocol intact', () => {
-    expect(previewUrl('http://localhost:5072/', '/', 1)).toBe('http://localhost:5072/?v=1');
+    expect(previewUrl('http://localhost:5072/', '/', 1)).toBe(
+      'http://localhost:5072/?v=1&preview=1',
+    );
   });
 });

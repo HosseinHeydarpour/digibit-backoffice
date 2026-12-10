@@ -11,5 +11,11 @@ export function previewUrl(base: string, path: string, version: number): string 
   const params = new URLSearchParams(query);
   params.set('v', String(version));
 
+  // The storefront injects the editor bridge only on the home page with this
+  // flag (BE-ED-01). Without it the frame loads read-only and never says hello.
+  if (pathname === '/') {
+    params.set('preview', '1');
+  }
+
   return `${root}${pathname}?${params.toString()}`;
 }
