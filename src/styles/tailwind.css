@@ -262,3 +262,16 @@
 .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
   transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
 }
+
+/* ============================================================================
+   ARTICLE EDITOR - RTL
+
+   Quill's snow theme hardcodes `text-align: left` on `.ql-editor`, so the
+   Persian placeholder and the first line sat on the left even though the panel
+   is RTL. `.p-editor` adds one class of specificity over Quill's rule, and the
+   direction makes bidi text and the cursor start on the right.
+   ========================================================================== */
+.p-editor .ql-editor {
+  direction: rtl;
+  text-align: start;
+}
