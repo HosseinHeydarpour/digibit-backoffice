@@ -39,6 +39,17 @@ export const DIGIBIT_PRESET = definePreset(Aura, {
         formField: {
           background: '#334155',
         },
+        // Aura's modal surface is zinc-900 (#18181b), which reads as a near-black
+        // box floating over the project's slate shell. Every p-dialog and
+        // p-confirmDialog sits on the card colour instead, with the same border
+        // and text the dark cards use.
+        overlay: {
+          modal: {
+            background: '#1e293b',
+            borderColor: '#334155',
+            color: '#f8fafc',
+          },
+        },
       },
     },
   },

@@ -4,13 +4,13 @@ import { ColorItem, ColorPalette, Meta } from '@storybook/addon-docs/blocks';
 
 # Foundations
 
-هر چیز بصری در این پنل به یکی از توکن‌های زیر برمی‌گردد. آن‌ها **یک بار** در `src/styles/tailwind.css` زیر `@theme` تعریف شده‌اند، و همان مقادیر در پریست PrimeNG در `src/app/app.config.ts` و در chrome مربوط به Storybook در `.storybook/theme.ts` آینه شده‌اند.
+هر چیز بصری در این پنل به یکی از توکن‌های زیر برمی‌گردد. آن‌ها **یک بار** در `src/styles/tailwind.css` زیر `@theme` تعریف شده‌اند، و همان مقادیر در پریست PrimeNG در `src/app/core/digibit-preset.ts` و در chrome مربوط به Storybook در `.storybook/theme.ts` آینه شده‌اند.
 
 > **قاعده:** هرگز یک کد hex را داخل یک کامپوننت تایپ نکن. اگر رنگی جا افتاده، یک توکن اضافه کن. سه نسخه از `#ff8229` همان چیزی است که برند را از مسیر خارج می‌کند.
 
 Everything visual in this panel resolves to one of the tokens below. They are
 declared **once** in `src/styles/tailwind.css` under `@theme`, and the same values
-are mirrored into the PrimeNG preset in `src/app/app.config.ts` and into the
+are mirrored into the PrimeNG preset in `src/app/core/digibit-preset.ts` and into the
 Storybook chrome in `.storybook/theme.ts`.
 
 > **Rule:** never type a hex code into a component. If a colour is missing, add a
@@ -80,6 +80,8 @@ otherwise get answered by guessing:
 
 جفت‌های سطح روشن/تاریک. `card-dark` (`#1e293b`) همان مقدار `--color-dark` است، و همین است که باعث می‌شود `text-dark` روی یک صفحهٔ روشن درست خوانده شود و `bg-card-dark` روی یک صفحهٔ تاریک.
 
+دیالوگ‌ها و مودال‌های PrimeNG هم روی همین سطح کارت می‌نشینند، نه روی سطح تیره‌تر Aura. توکن `overlay.modal` در پریست همین یک تصمیم را برای همهٔ `p-dialog` و `p-confirmDialog` اعمال می‌کند.
+
 <ColorPalette>
   <ColorItem
     title="light surfaces"
@@ -116,6 +118,10 @@ Four semantic colours, each with a `-dark` partner used only under `.app-dark`.
 The light/dark surface pairs. `card-dark` (`#1e293b`) is the same value as
 `--color-dark`, which is why `text-dark` reads correctly on a light page and
 `bg-card-dark` reads correctly on a dark one.
+
+PrimeNG dialogs and modals sit on that same card surface, not on Aura's darker
+overlay. The preset's `overlay.modal` token carries the decision for every
+`p-dialog` and `p-confirmDialog` in the app.
 
 ---
 
