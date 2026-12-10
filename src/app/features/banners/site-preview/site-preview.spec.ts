@@ -21,11 +21,11 @@ describe('SitePreview', () => {
   });
 
   it('builds the src from the page and the refresh key', () => {
-    expect(component.src()).toBe('https://site.test/?v=0');
+    expect(component.src()).toBe('https://site.test/?v=0&preview=1');
 
     fixture.componentRef.setInput('refreshKey', 2);
     fixture.detectChanges();
-    expect(component.src()).toBe('https://site.test/?v=2');
+    expect(component.src()).toBe('https://site.test/?v=2&preview=1');
 
     component.onPageChange('/products');
     fixture.detectChanges();
