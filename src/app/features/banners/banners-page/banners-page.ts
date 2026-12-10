@@ -57,6 +57,13 @@ export class BannersPage {
 
   readonly sections = viewChild(HomeSectionList);
 
+  /** The editor's draft handed to the frame; it changes on every drag and toggle. */
+  readonly editorRows = computed(() => this.sections()?.sections() ?? []);
+
+  readonly editorSelection = computed(() => this.sections()?.selectedId() ?? null);
+
+  readonly editorEditable = computed(() => this.sections()?.canManage() ?? false);
+
   /** A dot on the sections tab while a drag or toggle is unsaved. */
   readonly sectionsDirty = computed(() => this.sections()?.dirty() ?? false);
 

@@ -1,6 +1,29 @@
+import { signal } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular';
 
+import { PreviewBridgeService } from '../preview-bridge/preview-bridge';
+import type { PreviewMessage } from '../preview-bridge/preview-bridge';
+
 import { SitePreview } from './site-preview';
+
+/**
+ * A handshaken bridge with no network behind it: the story proves the panel
+ * renders its editor state without a running storefront (BO-ED-08).
+ */
+class ConnectedBridge implements Pick<PreviewBridgeService, 'connected' | 'incoming' | 'send'> {
+  readonly connected = signal(true);
+
+  readonly incoming = signal<PreviewMessage | null>(null);
+
+  send(): void {
+    // The frame is not really there; the story only needs the panel side.
+  }
+}
+
+const SECTIONS = [
+  { id: '1', type: 'slider' as const, title: null, isVisible: true },
+  { id: '2', type: 'blog' as const, title: 'تازه‌ها', isVisible: false },
+];
 
 const meta: Meta<SitePreview> = {
   title: 'Features/Banners/SitePreview',
@@ -26,4 +49,22 @@ export const MobileViewport: Story = {
 /** An unreachable origin keeps the skeleton visible until the hint appears. */
 export const Loading: Story = {
   args: { baseUrl: 'https://example.invalid' },
+};
+
+/** A handshaken frame with a selected and a hidden section in the editor state. */
+export const EditorConnected: Story = {
+  render: (args) => ({
+    props: { ...args, sections: SECTIONS, selectedId: '2', editable: true },
+    template: `
+      <app-site-preview
+        [baseUrl]="baseUrl"
+        [sections]="sections"
+        [selectedId]="selectedId"
+        [editable]="editable"
+      />
+    `,
+    moduleMetadata: {
+      providers: [{ provide: PreviewBridgeService, useValue: new ConnectedBridge() }],
+    },
+  }),
 };

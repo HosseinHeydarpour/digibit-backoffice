@@ -78,6 +78,11 @@
   </div>
 
   <aside id="site-preview-panel" [class]="asideClass()">
-    <app-site-preview [refreshKey]="preview.version()" />
+    <app-site-preview
+      [refreshKey]="preview.version()"
+      [sections]="editorRows()"
+      [selectedId]="editorSelection()"
+      [editable]="editorEditable()"
+    />
   </aside>
 </div>

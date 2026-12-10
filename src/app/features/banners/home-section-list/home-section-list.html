@@ -102,7 +102,17 @@
             cdkDrag
             [attr.data-section-type]="section.type"
             [attr.data-section-id]="section.id"
-            class="flex items-center gap-3 bg-white px-4 py-3 dark:bg-gray-800"
+            [attr.aria-current]="selectedId() === section.id ? 'true' : null"
+            (click)="selectRow(section)"
+            (keydown.enter)="selectRow(section)"
+            (keydown.space)="selectRow(section); $event.preventDefault()"
+            tabindex="0"
+            class="flex items-center gap-3 border-s-4 px-4 py-3 transition"
+            [class]="
+              selectedId() === section.id
+                ? 'border-primary bg-primary/5'
+                : 'border-transparent bg-white dark:bg-gray-800'
+            "
           >
             @if (canManage()) {
               <button

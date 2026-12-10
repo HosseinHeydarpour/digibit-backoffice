@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { PreviewBridgeService } from '../preview-bridge/preview-bridge';
+
 import { SitePreview } from './site-preview';
 
 describe('SitePreview', () => {
@@ -59,5 +61,66 @@ describe('SitePreview', () => {
     const refresh = fixture.nativeElement.querySelector('button');
 
     expect(refresh.className).toContain('max-sm:min-h-11');
+  });
+
+  it('points the bridge at the frame and says hello on load', () => {
+    const bridge = TestBed.inject(PreviewBridgeService);
+    const connect = vi.spyOn(bridge, 'connect');
+    const send = vi.spyOn(bridge, 'send');
+
+    component.onLoad();
+
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(connect.mock.calls[0][1]).toBe('https://site.test');
+    expect(send).toHaveBeenCalledWith({ type: 'ready' });
+  });
+
+  it('sends the layout and the selection once the frame is ready', () => {
+    const bridge = TestBed.inject(PreviewBridgeService);
+    const send = vi.spyOn(bridge, 'send');
+    const frame = fixture.nativeElement.querySelector('iframe') as HTMLIFrameElement;
+
+    fixture.componentRef.setInput('sections', [
+      { id: '1', type: 'slider', title: null, isVisible: true },
+      { id: '2', type: 'blog', title: 'تازه', isVisible: false },
+    ]);
+    fixture.componentRef.setInput('selectedId', '2');
+    fixture.componentRef.setInput('editable', true);
+    fixture.detectChanges();
+
+    component.onLoad();
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: 'ready' },
+        origin: 'https://site.test',
+        source: frame.contentWindow,
+      }),
+    );
+    fixture.detectChanges();
+
+    expect(bridge.connected()).toBe(true);
+    expect(send).toHaveBeenCalledWith({
+      type: 'layout',
+      sections: [
+        { id: '1', type: 'slider', title: null, isVisible: true },
+        { id: '2', type: 'blog', title: 'تازه', isVisible: false },
+      ],
+      selectedId: '2',
+      editable: true,
+    });
+    expect(send).toHaveBeenCalledWith({ type: 'select', id: '2' });
+  });
+
+  it('shows the fallback hint when the frame never handshakes', () => {
+    vi.useFakeTimers();
+
+    component.onLoad();
+    vi.advanceTimersByTime(4000);
+    fixture.detectChanges();
+
+    expect(component.bridgeTimedOut()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('ویرایش داخل پیش‌نمایش وصل نشد');
+
+    vi.useRealTimers();
   });
 });

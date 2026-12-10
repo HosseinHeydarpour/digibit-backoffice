@@ -1,5 +1,12 @@
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { PERMISSIONS } from '@core/auth/permissions.token';
@@ -30,6 +37,7 @@ import {
 import { HomeSectionDialog } from '../home-section-dialog/home-section-dialog';
 import { homeSectionIcon, homeSectionLabel } from '../home-section-meta';
 import type { HomeSection } from '../models/home-section.model';
+import { PreviewBridgeService } from '../preview-bridge/preview-bridge';
 import { PreviewRefreshService } from '../preview-refresh';
 import { HomeLayoutService } from '../services/home-layout.service';
 
@@ -74,6 +82,8 @@ export class HomeSectionList {
 
   private readonly preview = inject(PreviewRefreshService);
 
+  private readonly bridge = inject(PreviewBridgeService);
+
   private readonly permissions = inject(PERMISSIONS);
 
   private readonly reload$ = new BehaviorSubject<void>(undefined);
@@ -83,6 +93,11 @@ export class HomeSectionList {
 
   /** The editable copy the user is looking at. */
   readonly sections = signal<readonly HomeSection[]>([]);
+
+  /** The row highlighted in the panel and inside the preview. */
+  readonly selectedId = signal<HomeSection['id'] | null>(null);
+
+  private blockedNoticeShown = false;
 
   readonly listError = signal<string | null>(null);
 
@@ -116,6 +131,35 @@ export class HomeSectionList {
 
   constructor() {
     this.reload$.pipe(takeUntilDestroyed()).subscribe(() => this.load());
+
+    effect(() => {
+      const message = this.bridge.incoming();
+
+      if (message === null) {
+        return;
+      }
+
+      switch (message.type) {
+        case 'select':
+          this.applyPreviewSelection(message.id);
+          break;
+        case 'reorder':
+          this.applyPreviewOrder(message.ids);
+          break;
+        case 'title':
+          this.applyPreviewTitle(message.id, message.title);
+          break;
+        case 'navigate-blocked':
+          this.notifyBlockedLink();
+          break;
+        default:
+          break;
+      }
+
+      // Each message is consumed once; leaving it set would replay a reorder or
+      // a toast on the next unrelated signal change.
+      this.bridge.incoming.set(null);
+    });
   }
 
   /** The page's `CanDeactivate` guard asks this. */
@@ -133,6 +177,12 @@ export class HomeSectionList {
 
   icon(section: HomeSection): string {
     return homeSectionIcon(section.type);
+  }
+
+  /** A row click selects it here and scrolls/highlights it inside the frame. */
+  selectRow(section: HomeSection): void {
+    this.selectedId.set(section.id);
+    this.bridge.send({ type: 'select', id: String(section.id) });
   }
 
   isCustom(section: HomeSection): boolean {
@@ -218,6 +268,7 @@ export class HomeSectionList {
       this.toast.info('کاروسل اضافه شد؛ برای اعمال، چیدمان را ذخیره کن.');
     }
 
+    this.selectedId.set(section.id);
     this.closeDialog();
   }
 
@@ -245,6 +296,11 @@ export class HomeSectionList {
     }
 
     this.sections.set(removeSection(this.sections(), section.id));
+
+    if (this.selectedId() === section.id) {
+      this.selectedId.set(null);
+    }
+
     this.toast.info('کاروسل از چیدمان حذف شد؛ برای اعمال، چیدمان را ذخیره کن.');
   }
 
@@ -265,6 +321,7 @@ export class HomeSectionList {
       next: (layout) => {
         this.server.set(layout.sections);
         this.sections.set(layout.sections);
+        this.keepSelection(layout.sections);
         this.saving.set(false);
         this.toast.success('چیدمان صفحه اصلی ذخیره شد.');
         this.preview.refresh();
@@ -306,6 +363,7 @@ export class HomeSectionList {
       next: (layout) => {
         this.server.set(layout.sections);
         this.sections.set(layout.sections);
+        this.selectedId.set(null);
         this.resetting.set(false);
         this.toast.success('چیدمان به حالت پیش‌فرض برگشت.');
         this.preview.refresh();
@@ -368,10 +426,93 @@ export class HomeSectionList {
       next: (layout) => {
         this.server.set(layout.sections);
         this.sections.set(layout.sections);
+        this.keepSelection(layout.sections);
         this.saveError.set(null);
       },
       error: () => this.listError.set('دریافت چیدمان صفحه اصلی ناموفق بود'),
     });
+  }
+
+  /** A selection that no longer exists cannot stay highlighted. */
+  private keepSelection(rows: readonly HomeSection[]): void {
+    const selected = this.selectedId();
+
+    if (selected !== null && !rows.some((row) => row.id === selected)) {
+      this.selectedId.set(null);
+    }
+  }
+
+  private applyPreviewSelection(id: string): void {
+    if (this.sections().some((row) => String(row.id) === id)) {
+      this.selectedId.set(id);
+    }
+  }
+
+  /**
+   * A drop inside the frame sends the new id order. The array is only replaced
+   * when the ids describe exactly the rows on screen, so a stale or partial
+   * message cannot delete a section from the draft.
+   */
+  private applyPreviewOrder(ids: readonly string[]): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    const rows = this.sections();
+
+    if (ids.length !== rows.length) {
+      return;
+    }
+
+    const byId = new Map(rows.map((row) => [String(row.id), row]));
+    const next: HomeSection[] = [];
+
+    for (const id of ids) {
+      const row = byId.get(id);
+
+      if (row === undefined || next.includes(row)) {
+        return;
+      }
+
+      next.push(row);
+    }
+
+    this.sections.set(next);
+  }
+
+  /** An inline title edit inside the frame lands in the same draft. */
+  private applyPreviewTitle(id: string, title: string): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    const target = this.sections().find((row) => String(row.id) === id);
+
+    if (target === undefined) {
+      return;
+    }
+
+    const maxLength = isCustomSection(target) ? 60 : 80;
+    const trimmed = title.trim().slice(0, maxLength);
+
+    this.sections.set(
+      this.sections().map((row) =>
+        row.id === target.id ? { ...row, title: trimmed === '' ? null : trimmed } : row,
+      ),
+    );
+
+    // Echo the clamped value: the frame should not keep a title the server
+    // would cut on save.
+    this.bridge.send({ type: 'title', id, title: trimmed });
+  }
+
+  private notifyBlockedLink(): void {
+    if (this.blockedNoticeShown) {
+      return;
+    }
+
+    this.blockedNoticeShown = true;
+    this.toast.info('لینک‌ها داخل پیش‌نمایش باز نمی‌شوند؛ برای دیدن صفحه از تب جدید استفاده کن.');
   }
 
   /** The first field message from a 422, if the server sent one. */

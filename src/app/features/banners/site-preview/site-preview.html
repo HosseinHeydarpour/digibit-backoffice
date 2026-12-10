@@ -74,6 +74,7 @@
     }
 
     <iframe
+      #previewFrame
       [src]="iframeSrc()"
       title="پیش‌نمایش سایت"
       class="relative block h-[70vh] min-h-[420px] w-full"
@@ -86,6 +87,12 @@
     <p class="text-xs text-amber-700 dark:text-amber-400">
       پیش‌نمایش لود نشد. اگر صفحه خالی است، مقدار BackofficeOrigin و هدر X-Frame-Options را بررسی
       کن.
+    </p>
+  }
+
+  @if (bridgeTimedOut() && page() === '/') {
+    <p class="text-xs text-amber-700 dark:text-amber-400" role="status">
+      ویرایش داخل پیش‌نمایش وصل نشد؛ جابه‌جایی و تیتر از همین پنل کار می‌کند.
     </p>
   }
 </div>

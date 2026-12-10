@@ -8,6 +8,8 @@ import { OFFLINE_MESSAGE } from '@shared/utils/connectivity';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 
 import type { HomeLayout, HomeLayoutInput, HomeSection } from '../models/home-section.model';
+import type { PanelMessage, PreviewMessage } from '../preview-bridge/preview-bridge';
+import { PreviewBridgeService } from '../preview-bridge/preview-bridge';
 import { PreviewRefreshService } from '../preview-refresh';
 import { HomeLayoutService } from '../services/home-layout.service';
 import { SectionLookupService } from '../services/section-lookup.service';
@@ -110,10 +112,23 @@ class HomeLayoutServiceStub {
   }
 }
 
+class PreviewBridgeStub {
+  readonly incoming = signal<PreviewMessage | null>(null);
+
+  readonly connected = signal(false);
+
+  readonly sent: PanelMessage[] = [];
+
+  send(message: PanelMessage): void {
+    this.sent.push(message);
+  }
+}
+
 describe('HomeSectionList (BO-L23..L33)', () => {
   let fixture: ComponentFixture<HomeSectionList>;
   let component: HomeSectionList;
   let service: HomeLayoutServiceStub;
+  let bridge: PreviewBridgeStub;
   let toast: {
     success: ReturnType<typeof vi.fn>;
     info: ReturnType<typeof vi.fn>;
@@ -125,6 +140,7 @@ describe('HomeSectionList (BO-L23..L33)', () => {
 
   beforeEach(async () => {
     service = new HomeLayoutServiceStub();
+    bridge = new PreviewBridgeStub();
     toast = { success: vi.fn(), info: vi.fn(), warning: vi.fn() };
     confirm = { confirm: vi.fn().mockResolvedValue(true) };
     preview = { refresh: vi.fn() };
@@ -137,6 +153,7 @@ describe('HomeSectionList (BO-L23..L33)', () => {
         { provide: ToastService, useValue: toast },
         { provide: ConfirmService, useValue: confirm },
         { provide: PreviewRefreshService, useValue: preview },
+        { provide: PreviewBridgeService, useValue: bridge },
         { provide: PERMISSIONS, useValue: permissions },
         {
           provide: SectionLookupService,
@@ -412,5 +429,77 @@ describe('HomeSectionList (BO-L23..L33)', () => {
     expect(copy.title).toContain('(کپی)');
     expect(copy.config).toEqual(CUSTOM.config);
     expect(component.dirty()).toBe(true);
+  });
+
+  it('selects a row here and asks the frame to highlight it', async () => {
+    await mount();
+
+    component.selectRow(SECTIONS[1]);
+
+    expect(component.selectedId()).toBe('2');
+    expect(bridge.sent).toContainEqual({ type: 'select', id: '2' });
+  });
+
+  it('adopts a selection made inside the frame', async () => {
+    await mount();
+
+    bridge.incoming.set({ type: 'select', id: '3' });
+    fixture.detectChanges();
+
+    expect(component.selectedId()).toBe('3');
+    expect(bridge.incoming()).toBeNull();
+  });
+
+  it('applies a reorder message only when the ids describe the rows', async () => {
+    await mount();
+
+    bridge.incoming.set({ type: 'reorder', ids: ['3', '1', '2', 'c1'] });
+    fixture.detectChanges();
+
+    expect(component.sections().map((row) => row.id)).toEqual(['3', '1', '2', 'c1']);
+    expect(component.dirty()).toBe(true);
+
+    bridge.incoming.set({ type: 'reorder', ids: ['3', '1'] });
+    fixture.detectChanges();
+
+    expect(component.sections().map((row) => row.id)).toEqual(['3', '1', '2', 'c1']);
+  });
+
+  it('takes an inline title from the frame and clears it when empty', async () => {
+    await mount();
+
+    bridge.incoming.set({ type: 'title', id: '1', title: '  تازه  ' });
+    fixture.detectChanges();
+
+    expect(component.sections().find((row) => row.id === '1')?.title).toBe('تازه');
+
+    bridge.incoming.set({ type: 'title', id: '1', title: '   ' });
+    fixture.detectChanges();
+
+    expect(component.sections().find((row) => row.id === '1')?.title).toBeNull();
+  });
+
+  it('ignores draft changes from the frame without content.manage', async () => {
+    permissions.set(['content.view']);
+    await mount();
+
+    bridge.incoming.set({ type: 'reorder', ids: ['3', '1', '2', 'c1'] });
+    fixture.detectChanges();
+    bridge.incoming.set({ type: 'title', id: '1', title: 'تازه' });
+    fixture.detectChanges();
+
+    expect(component.sections().map((row) => row.id)).toEqual(['1', '2', '3', 'c1']);
+    expect(component.sections()[0].title).toBeNull();
+  });
+
+  it('warns once when the frame blocks a navigation', async () => {
+    await mount();
+
+    bridge.incoming.set({ type: 'navigate-blocked', url: 'https://site.test/products' });
+    fixture.detectChanges();
+    bridge.incoming.set({ type: 'navigate-blocked', url: 'https://site.test/blog' });
+    fixture.detectChanges();
+
+    expect(toast.info).toHaveBeenCalledTimes(1);
   });
 });
