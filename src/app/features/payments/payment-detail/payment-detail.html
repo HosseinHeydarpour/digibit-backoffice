@@ -1,0 +1,330 @@
+<app-page-header
+  title="جزئیات تراکنش"
+  description="وضعیت، درگاه، کارمزد و زمان‌های یک پرداخت زرین‌پال"
+>
+  <a
+    page-header-actions
+    routerLink="/payments"
+    class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+  >
+    <i class="pi pi-arrow-right" aria-hidden="true"></i>
+    بازگشت به پرداخت‌ها
+  </a>
+</app-page-header>
+
+@if (loadError(); as message) {
+  <div
+    class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+  >
+    <app-error-state [title]="message" description="لطفاً دوباره تلاش کنید." (retry)="reload()" />
+  </div>
+} @else if (payment(); as payment) {
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <span
+      class="inline-flex rounded-full px-3 py-1 text-sm font-medium leading-6"
+      [class]="statusBadgeClass(payment.status)"
+      data-payment-status
+    >
+      {{ statusLabel(payment.status) }}
+    </span>
+    <span class="font-mono text-sm text-gray-500 dark:text-gray-400">
+      <bdi>#{{ payment.orderCode }}</bdi>
+    </span>
+    @if (payment.referenceId; as reference) {
+      <button
+        type="button"
+        pButton
+        [text]="true"
+        severity="secondary"
+        (click)="copyReference(reference)"
+        [attr.aria-label]="'کپی شمارهٔ ارجاع ' + reference"
+        class="min-h-9 max-sm:min-h-11"
+        data-copy-reference
+      >
+        <i class="pi pi-copy text-xs" aria-hidden="true"></i>
+        کپی شمارهٔ ارجاع
+      </button>
+    }
+  </div>
+
+  @if (isRefundPending()) {
+    <div
+      role="status"
+      class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-200"
+      data-refund-pending-callout
+    >
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span class="min-w-0 flex-1">
+        این پرداخت در انتظار تسویهٔ دستی است؛ با تغییر سادهٔ وضعیت بسته نمی‌شود. تایید واریز را از
+        صف عودت انجام بده.
+      </span>
+      <a
+        routerLink="/payments/refunds"
+        class="inline-flex min-h-9 items-center rounded-lg px-2 font-medium underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 max-sm:min-h-11"
+      >
+        رفتن به صف عودت
+      </a>
+    </div>
+  } @else if (isPending()) {
+    <div
+      role="status"
+      class="mb-4 flex items-center gap-3 rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-900 dark:border-yellow-900/60 dark:bg-yellow-900/20 dark:text-yellow-200"
+      data-pending-callout
+    >
+      <i class="pi pi-clock" aria-hidden="true"></i>
+      پرداخت هنوز تایید نشده است؛ کارگر تطبیق با inquiry وضعیت را بررسی می‌کند.
+    </div>
+  }
+
+  @if (errorCopy(); as copy) {
+    <div
+      class="mb-4 rounded-xl border p-4 text-sm"
+      [class]="
+        copy.severity === 'success'
+          ? 'border-green-300 bg-green-50 text-green-900 dark:border-green-900/60 dark:bg-green-900/20 dark:text-green-200'
+          : copy.severity === 'error'
+            ? 'border-red-300 bg-red-50 text-red-900 dark:border-red-900/60 dark:bg-red-900/20 dark:text-red-200'
+            : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-200'
+      "
+      data-gateway-code-copy
+    >
+      <p class="font-bold">{{ copy.title }}</p>
+      <p class="mt-1 leading-6">{{ copy.body }}</p>
+    </div>
+  }
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
+    <section
+      class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+      aria-labelledby="payment-amount-title"
+    >
+      <h2
+        id="payment-amount-title"
+        class="mb-4 flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white"
+      >
+        <i class="pi pi-wallet text-primary" aria-hidden="true"></i>
+        مبلغ و سفارش
+      </h2>
+
+      <p class="text-xs text-gray-500 dark:text-gray-400">مبلغ تراکنش (تومان)</p>
+      <p class="mt-1 text-2xl font-bold tabular-nums text-gray-900 dark:text-white">
+        {{ payment.amount | toman: { unit: false } }}
+      </p>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        مبلغ ارسالی به درگاه (ریال):
+        <bdi class="tabular-nums">{{ payment.gatewayAmountRial | persianDigits }}</bdi>
+      </p>
+
+      <dl class="mt-4 space-y-3 border-t border-gray-100 pt-4 text-sm dark:border-gray-700">
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">سفارش</dt>
+          <dd>
+            <a
+              [routerLink]="['/orders', payment.orderId]"
+              class="inline-flex min-h-8 items-center gap-1 font-mono text-sm font-medium text-primary hover:underline max-sm:min-h-11"
+              [attr.aria-label]="'سفارش ' + payment.orderCode"
+            >
+              <bdi>#{{ payment.orderCode }}</bdi>
+              <i class="pi pi-external-link text-[10px]" aria-hidden="true"></i>
+            </a>
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">وضعیت سفارش</dt>
+          <dd class="text-gray-900 dark:text-white">{{ orderStatus() }}</dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">مبلغ سفارش (تومان)</dt>
+          <dd class="tabular-nums text-gray-900 dark:text-white">
+            {{ payment.orderTotal | toman: { unit: false } }}
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">تعداد تلاش verify</dt>
+          <dd class="tabular-nums text-gray-900 dark:text-white">
+            {{ payment.attempts | persianDigits }}
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section
+      class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+      aria-labelledby="payment-gateway-title"
+    >
+      <h2
+        id="payment-gateway-title"
+        class="mb-4 flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white"
+      >
+        <i class="pi pi-credit-card text-primary" aria-hidden="true"></i>
+        درگاه و کارت
+      </h2>
+
+      <dl class="space-y-3 text-sm">
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">درگاه</dt>
+          <dd class="text-gray-900 dark:text-white">زرین‌پال</dd>
+        </div>
+        <div>
+          <dt class="mb-1 text-gray-500 dark:text-gray-400">Authority</dt>
+          <dd
+            class="max-w-full truncate font-mono text-xs text-gray-900 dark:text-white"
+            [title]="payment.authority"
+          >
+            <bdi>{{ payment.authority }}</bdi>
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">کد پاسخ درگاه</dt>
+          <dd class="tabular-nums text-gray-900 dark:text-white">
+            {{ payment.gatewayCode === null ? 'ثبت نشده' : payment.gatewayCode }}
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">شمارهٔ ارجاع</dt>
+          <dd class="text-gray-900 dark:text-white">
+            @if (payment.referenceId) {
+              <bdi class="font-mono">{{ payment.referenceId }}</bdi>
+            } @else {
+              <span class="text-gray-400 dark:text-gray-500">ثبت نشده</span>
+            }
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">کارمزد (تومان)</dt>
+          <dd class="tabular-nums text-gray-900 dark:text-white">
+            {{ payment.fee | toman: { rial: true } }}
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">پرداخت‌کنندهٔ کارمزد</dt>
+          <dd class="text-gray-900 dark:text-white">{{ feePayer() }}</dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">کارت (ماسک)</dt>
+          <dd>
+            @if (payment.cardPan) {
+              <bdi class="font-mono text-gray-900 dark:text-white">{{ payment.cardPan }}</bdi>
+            } @else {
+              <span class="text-gray-400 dark:text-gray-500">ثبت نشده</span>
+            }
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section
+      class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+      aria-labelledby="payment-times-title"
+    >
+      <h2
+        id="payment-times-title"
+        class="mb-4 flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white"
+      >
+        <i class="pi pi-history text-primary" aria-hidden="true"></i>
+        زمان‌ها و عودت
+      </h2>
+
+      <dl class="space-y-3 text-sm">
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">ایجاد</dt>
+          <dd class="text-gray-900 dark:text-white">
+            {{ payment.createdAt | persianDate: 'long' }}
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">تایید</dt>
+          <dd class="text-gray-900 dark:text-white">
+            @if (payment.verifiedAt !== null) {
+              {{ payment.verifiedAt | persianDate: 'long' }}
+            } @else {
+              <span class="text-gray-400 dark:text-gray-500">تایید نشده</span>
+            }
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">آخرین استعلام</dt>
+          <dd class="text-gray-900 dark:text-white">
+            @if (payment.lastCheckedAt !== null) {
+              {{ payment.lastCheckedAt | persianDate: 'long' }}
+            } @else {
+              <span class="text-gray-400 dark:text-gray-500">استعلام نشده</span>
+            }
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">تاریخ عودت</dt>
+          <dd class="text-gray-900 dark:text-white">
+            @if (payment.refundedAt !== null) {
+              {{ payment.refundedAt | persianDate: 'long' }}
+            } @else {
+              <span class="text-gray-400 dark:text-gray-500">—</span>
+            }
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">شمارهٔ عودت</dt>
+          <dd class="text-gray-900 dark:text-white">
+            @if (payment.refundReference) {
+              <bdi class="font-mono">{{ payment.refundReference }}</bdi>
+            } @else {
+              <span class="text-gray-400 dark:text-gray-500">ثبت نشده</span>
+            }
+          </dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <section
+      class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+      aria-labelledby="payment-message-title"
+    >
+      <h2
+        id="payment-message-title"
+        class="mb-4 flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white"
+      >
+        <i class="pi pi-comment text-primary" aria-hidden="true"></i>
+        پیام درگاه
+      </h2>
+
+      @if (payment.gatewayMessage) {
+        <p
+          class="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-3 text-sm leading-6 text-gray-700 dark:bg-gray-700/40 dark:text-gray-200"
+          [title]="payment.gatewayMessage"
+          data-gateway-message
+        >
+          {{ payment.gatewayMessage }}
+        </p>
+      } @else {
+        <p class="text-sm text-gray-500 dark:text-gray-400">پیامی از درگاه ثبت نشده است.</p>
+      }
+    </section>
+
+    <section
+      class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+      aria-labelledby="payment-error-title"
+    >
+      <h2
+        id="payment-error-title"
+        class="mb-4 flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white"
+      >
+        <i class="pi pi-exclamation-circle text-primary" aria-hidden="true"></i>
+        آخرین خطا
+      </h2>
+
+      @if (payment.lastError) {
+        <p
+          class="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-red-50 p-3 text-sm leading-6 text-red-700 dark:bg-red-900/20 dark:text-red-300"
+          [title]="payment.lastError"
+          data-last-error
+        >
+          {{ payment.lastError }}
+        </p>
+      } @else {
+        <p class="text-sm text-gray-500 dark:text-gray-400">خطایی ثبت نشده است.</p>
+      }
+    </section>
+  </div>
+}

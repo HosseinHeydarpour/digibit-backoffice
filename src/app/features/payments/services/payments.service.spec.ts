@@ -140,4 +140,37 @@ describe('PaymentsService.list (BO-102)', () => {
 
     await expect(pending).rejects.toMatchObject({ status: 500 });
   });
+
+  it('get() calls GET /admin/payments/{id} and maps every detail field', async () => {
+    const pending = firstValueFrom(service.get('p-1'));
+
+    httpMock.expectOne(`${environment.API_BASE_URL}/admin/payments/p-1`).flush({
+      ...RAW_ROW,
+      orderStatus: 'Paid',
+      orderTotal: 1_250_000,
+      gatewayMessage: 'Verified',
+      cardHash: 'HASH',
+      refundReference: 'REF-1',
+      refundedAt: '2026-12-11T11:00:00+00:00',
+    });
+
+    const detail = await pending;
+
+    expect(detail.orderStatus).toBe('Paid');
+    expect(detail.orderTotal).toBe(1_250_000);
+    expect(detail.gatewayMessage).toBe('Verified');
+    expect(detail.cardHash).toBe('HASH');
+    expect(detail.refundReference).toBe('REF-1');
+    expect(detail.refundedAt).toBe(Date.parse('2026-12-11T11:00:00+00:00'));
+  });
+
+  it('get() propagates a 404 with its status so the resolver can redirect', async () => {
+    const pending = firstValueFrom(service.get('missing'));
+
+    httpMock
+      .expectOne(`${environment.API_BASE_URL}/admin/payments/missing`)
+      .flush({ message: 'not found' }, { status: 404, statusText: 'Not Found' });
+
+    await expect(pending).rejects.toMatchObject({ status: 404 });
+  });
 });

@@ -10,6 +10,8 @@
 import { Routes } from '@angular/router';
 import { permissionGuard } from '@core/guards/permission.guard';
 
+import { PaymentDetailPage } from './payment-detail/payment-detail';
+import { paymentDetailResolver } from './payment-detail/payment-detail.resolver';
 import { PaymentList } from './payment-list/payment-list';
 
 /** One spelling of the module permission — same string as `menu.ts`. */
@@ -24,6 +26,19 @@ export const PAYMENTS_ROUTES: Routes = [
     data: {
       title: 'پرداخت‌ها',
       breadcrumb: 'پرداخت‌ها',
+      permission: PAYMENTS_PERMISSION,
+    },
+  },
+  {
+    path: ':id',
+    component: PaymentDetailPage,
+    title: 'جزئیات تراکنش',
+    canActivate: [permissionGuard],
+    runGuardsAndResolvers: 'always',
+    resolve: { detail: paymentDetailResolver },
+    data: {
+      title: 'جزئیات تراکنش',
+      breadcrumb: 'جزئیات تراکنش',
       permission: PAYMENTS_PERMISSION,
     },
   },

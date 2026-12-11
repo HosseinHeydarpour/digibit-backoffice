@@ -1,5 +1,6 @@
 import { Canvas, Meta } from '@storybook/addon-docs/blocks';
 
+import * as PaymentDetailStories from '../app/features/payments/payment-detail/payment-detail.stories';
 import * as PaymentListStories from '../app/features/payments/payment-list/payment-list.stories';
 
 <Meta title="Features/Payments" />
@@ -30,6 +31,10 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
   `Refunded`؛ کوچک‌کردن حروف باعث می‌شود فیلتر هیچ ردیفی برنگرداند.
 - **مبلغ تومان است.** `gatewayAmountRial` فقط برای مقایسهٔ درگاه است و در UI نمایش داده نمی‌شود.
 - **کارت فقط ماسک است.** `cardPan` از سرور ماسک‌شده می‌آید و `cardHash` هرگز رندر نمی‌شود.
+- **کد درگاه توضیح فارسی دارد.** `paymentErrorCopy` تنها جای ترجمهٔ کدهاست؛ کد ناشناخته معنا
+  حدس نمی‌خورد و پیام خام درگاه فقط به‌صورت متن (escape‌شده) نمایش داده می‌شود.
+- **کپی شمارهٔ ارجاع fallback دارد.** اگر `navigator.clipboard` نبود یا مسدود شد، یک textarea
+  موقت استفاده می‌شود؛ کپی ناموفق پیام موفقیت نمی‌دهد.
 - **CSV امن است.** BOM، سرستون فارسی، وضعیت انسانی و سلول‌های `= + - @` با quote خنثی می‌شوند.
   خروجی صفحه‌به‌صفحه تا `total` می‌رود، چون endpoint سقف ۱۰۰ ردیف در هر صفحه دارد.
 
@@ -42,6 +47,10 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
 - **Statuses are the server's values.** Lowercasing them makes the filter match nothing.
 - **Amounts are Toman.** `gatewayAmountRial` exists for the gateway comparison only.
 - **Cards are masks only.** `cardPan` arrives masked; `cardHash` is never rendered.
+- **A gateway code has a Persian explanation.** `paymentErrorCopy` is the only translation table;
+  an unknown code is never guessed, and the raw gateway message is text (escaped), never markup.
+- **Copying the reference has a fallback.** When `navigator.clipboard` is missing or blocked, a
+  temporary textarea is used; a failed copy never claims success.
 - **The CSV is hardened.** BOM, Persian headers, human status labels and quoted `= + - @` cells.
   The export walks pages up to `total` because the endpoint caps a page at 100 rows.
 
@@ -56,3 +65,15 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
 <Canvas of={PaymentListStories.LoadError} />
 
 <Canvas of={PaymentListStories.FilteredEmpty} />
+
+## جزئیات تراکنش / Transaction detail
+
+<Canvas of={PaymentDetailStories.Verified} />
+
+<Canvas of={PaymentDetailStories.Pending} />
+
+<Canvas of={PaymentDetailStories.Failed} />
+
+<Canvas of={PaymentDetailStories.RefundPending} />
+
+<Canvas of={PaymentDetailStories.LoadError} />

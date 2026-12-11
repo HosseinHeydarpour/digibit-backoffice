@@ -35,6 +35,8 @@ date to UTC milliseconds, keeps the PascalCase status, and leaves the already-ma
 - `buildPaymentQuery` — the only filter serializer. `from`/`to` are millis in the page and ISO
   strings on the wire; empty text, a missing code and non-positive paging are dropped.
 - `mapPaymentListItem` — the wire row → the panel's model. Exported so its spec needs no TestBed.
+- `get(id)` — the full detail, including the order context and the masked card. `mapPaymentDetail`
+  keeps `cardHash` in the model for completeness but no template renders it.
 
 ## منطق پشت طراحی / Logic
 

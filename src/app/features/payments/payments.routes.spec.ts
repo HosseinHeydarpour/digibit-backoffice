@@ -8,6 +8,7 @@ import { MessageService } from 'primeng/api';
 
 import { routes as APP_ROUTES } from '../../app.routes';
 
+import { PaymentDetailPage } from './payment-detail/payment-detail';
 import { PaymentList } from './payment-list/payment-list';
 import { PAYMENTS_ROUTES } from './payments.routes';
 
@@ -70,16 +71,24 @@ describe('Payments routes (BO-102)', () => {
     const loaded = await (payments?.loadChildren as () => Promise<Routes>)();
 
     expect(loaded).toBe(PAYMENTS_ROUTES);
-    expect(loaded[0]?.component).toBe(PaymentList);
+    expect(loaded.map((route) => route.component)).toEqual([PaymentList, PaymentDetailPage]);
   });
 
-  it('declares payments.view, a title and a breadcrumb on the list route', () => {
-    const route = PAYMENTS_ROUTES[0];
+  it('declares payments.view, a title and a breadcrumb on every route', () => {
+    for (const route of PAYMENTS_ROUTES) {
+      expect(route.data?.['permission']).toBe('payments.view');
+      expect(route.data?.['title']).toBeTruthy();
+      expect(route.data?.['breadcrumb']).toBeTruthy();
+      expect(route.title).toBeTruthy();
+    }
+  });
 
-    expect(route.data?.['permission']).toBe('payments.view');
-    expect(route.data?.['title']).toBe('پرداخت‌ها');
-    expect(route.data?.['breadcrumb']).toBe('پرداخت‌ها');
-    expect(route.title).toBe('پرداخت‌ها');
+  it('the detail route resolves its record and re-runs on retry', () => {
+    const detail = PAYMENTS_ROUTES.find((route) => route.path === ':id');
+
+    expect(detail?.resolve?.['detail']).toBeTruthy();
+    expect(detail?.runGuardsAndResolvers).toBe('always');
+    expect(detail?.canActivate).toContain(PAYMENTS_ROUTES[0]?.canActivate?.[0]);
   });
 
   it('renders the list with payments.view', async () => {

@@ -15,6 +15,7 @@ import { ApiService } from '@core/services/api';
 import { map, type Observable } from 'rxjs';
 
 import type {
+  PaymentDetail,
   PaymentListItem,
   PaymentPage,
   PaymentQuery,
@@ -49,6 +50,15 @@ interface RawPaymentPage {
   readonly total: number;
   readonly page: number;
   readonly pageSize: number;
+}
+
+interface RawPaymentDetail extends RawPaymentRow {
+  readonly orderStatus: string;
+  readonly orderTotal: number;
+  readonly gatewayMessage: string | null;
+  readonly cardHash: string | null;
+  readonly refundReference: string | null;
+  readonly refundedAt: string | number | null;
 }
 
 /** ISO string or epoch ms → UTC millis; absent stays absent. */
@@ -143,6 +153,19 @@ export function mapPaymentListItem(raw: RawPaymentRow): PaymentListItem {
   };
 }
 
+/** The detail row: the list row plus the order/gateway context (BO-103). */
+export function mapPaymentDetail(raw: RawPaymentDetail): PaymentDetail {
+  return {
+    ...mapPaymentListItem(raw),
+    orderStatus: raw.orderStatus,
+    orderTotal: raw.orderTotal,
+    gatewayMessage: raw.gatewayMessage,
+    cardHash: raw.cardHash,
+    refundReference: raw.refundReference,
+    refundedAt: nullableMillis(raw.refundedAt),
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class PaymentsService {
   private readonly api = inject(ApiService);
@@ -161,5 +184,12 @@ export class PaymentsService {
         pageSize: page.pageSize,
       })),
     );
+  }
+
+  /** `GET /admin/payments/{id}` — the full operational record. */
+  get(id: string): Observable<PaymentDetail> {
+    return this.api
+      .get<RawPaymentDetail>(`${PAYMENTS_PATH}/${encodeURIComponent(id)}`)
+      .pipe(map(mapPaymentDetail));
   }
 }
