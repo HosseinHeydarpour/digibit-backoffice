@@ -73,6 +73,11 @@ const POSITION_GUIDES: Readonly<Record<BannerPosition, PositionGuide>> = {
     title: 'تبلیغات میانهٔ صفحه — بنر دوم',
     text: 'همان بخش؛ بنر دوم که کنار بنر اول (سمت چپ در RTL) نمایش داده می‌شود.',
   },
+  'home-bottom': {
+    image: '/banners/position-bottom.png',
+    title: 'بنر زیر برندها',
+    text: 'بعد از بخش «محبوب‌ترین برندها» و بالای فوتر، تمام‌عرض. تصویر پهن (حدود ۱۶:۴) بگذار.',
+  },
 };
 
 /** `millis` → `YYYY-MM-DD` in LOCAL time (the datepicker's contract). */
@@ -185,6 +190,7 @@ export class BannerForm implements OnChanges {
       { label: BANNER_POSITION_LABELS['home-top'], value: 'home-top' },
       { label: BANNER_POSITION_LABELS['home-middle'], value: 'home-middle' },
       { label: BANNER_POSITION_LABELS.sidebar, value: 'sidebar' },
+      { label: BANNER_POSITION_LABELS['home-bottom'], value: 'home-bottom' },
     ];
   }
 

@@ -50,7 +50,9 @@ describe('banner image + validators (BO-L02/L03/L05)', () => {
     expect(bannerAspectClass('home-top')).toContain('16/4');
     expect(bannerAspectClass('home-middle')).toContain('16/6');
     expect(bannerAspectClass('sidebar')).toContain('square');
+    expect(bannerAspectClass('home-bottom')).toContain('16/4');
     expect(bannerAspectLabel('sidebar')).toContain('۱:۱');
+    expect(bannerAspectLabel('home-bottom')).toContain('۱۶:۴');
   });
 
   it('rejects a short or long title', () => {

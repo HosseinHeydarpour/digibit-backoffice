@@ -159,6 +159,14 @@ describe('BannerGrid (BO-L01..L07)', () => {
     );
   });
 
+  it('shows the bottom slot under its own heading', async () => {
+    service.rows = [banner({ id: 'bottom', position: 'home-bottom' })];
+    await mount();
+
+    expect(component.groups().map((group) => group.position)).toEqual(['home-bottom']);
+    expect(fixture.nativeElement.textContent).toContain('بنر زیر برندها');
+  });
+
   it('filters the groups by position without another request', async () => {
     await mount();
 

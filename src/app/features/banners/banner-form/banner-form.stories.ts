@@ -29,8 +29,8 @@ const meta: Meta<BannerForm> = {
       description: {
         component: [
           'Create/edit a banner (BO-L02/L03/L05). The position select carries a real',
-          'screenshot of the storefront so «اسلایدر بالا»، «تبلیغات میانه — اول» and',
-          '«تبلیغات میانه — دوم» are not three abstract words.',
+          'screenshot of the storefront so «اسلایدر بالا»، «تبلیغات میانه — اول/دوم» and',
+          '«بنر زیر برندها» are not four abstract words.',
           '',
           '**Dates.** The API requires an end date. «بدون تاریخ پایان» hides the field and',
           'sends the last day of 9999, which the storefront filter treats as never expiring;',
@@ -58,4 +58,9 @@ export const Edit: Story = {
 /** Edit an open-ended banner: the end-date field is replaced by the toggle. */
 export const OpenEnded: Story = {
   args: { banner: { ...BANNER, to: NO_END } },
+};
+
+/** Edit the full-width slot under the brands row. */
+export const BottomBanner: Story = {
+  args: { banner: { ...BANNER, position: 'home-bottom', title: 'بنر زیر برندها' } },
 };

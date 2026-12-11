@@ -160,7 +160,7 @@ export class BannerGrid {
     };
 
     const positions: BannerPosition[] =
-      filter === '' ? ['home-top', 'home-middle', 'sidebar'] : [filter];
+      filter === '' ? ['home-top', 'home-middle', 'sidebar', 'home-bottom'] : [filter];
 
     return positions
       .map((position) => {
@@ -211,6 +211,7 @@ export class BannerGrid {
       { label: BANNER_POSITION_LABELS['home-top'], value: 'home-top' },
       { label: BANNER_POSITION_LABELS['home-middle'], value: 'home-middle' },
       { label: BANNER_POSITION_LABELS.sidebar, value: 'sidebar' },
+      { label: BANNER_POSITION_LABELS['home-bottom'], value: 'home-bottom' },
     ];
   }
 

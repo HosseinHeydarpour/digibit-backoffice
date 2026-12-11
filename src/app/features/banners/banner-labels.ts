@@ -11,6 +11,7 @@ export const BANNER_POSITION_LABELS: Readonly<Record<BannerPosition, string>> = 
   'home-top': 'اسلایدر بالا',
   'home-middle': 'تبلیغات میانه — اول',
   sidebar: 'تبلیغات میانه — دوم',
+  'home-bottom': 'بنر زیر برندها',
 };
 
 export function bannerPositionLabel(position: BannerPosition): string {

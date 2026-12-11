@@ -33,6 +33,8 @@ export function bannerAspectClass(position: BannerPosition): string {
       return 'aspect-[16/6]';
     case 'sidebar':
       return 'aspect-square';
+    case 'home-bottom':
+      return 'aspect-[16/4]';
   }
 }
 
@@ -45,5 +47,7 @@ export function bannerAspectLabel(position: BannerPosition): string {
       return 'نسبت پیشنهادی ۱۶:۶';
     case 'sidebar':
       return 'نسبت پیشنهادی ۱:۱';
+    case 'home-bottom':
+      return 'نسبت پیشنهادی ۱۶:۴';
   }
 }

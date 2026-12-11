@@ -227,6 +227,12 @@ describe('BannerForm (BO-L02/L03/L05)', () => {
 
     expect(guide().textContent).toContain('بنر دوم');
     expect(guide().querySelector('img')?.getAttribute('src')).toContain('position-promos');
+
+    component.form.controls.position.setValue('home-bottom');
+    fixture.detectChanges();
+
+    expect(guide().textContent).toContain('زیر برندها');
+    expect(guide().querySelector('img')?.getAttribute('src')).toContain('position-bottom');
   });
 
   it('maps a duplicate/validation 422 under its field', async () => {
