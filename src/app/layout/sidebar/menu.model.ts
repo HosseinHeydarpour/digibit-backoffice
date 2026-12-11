@@ -9,6 +9,8 @@
 export type Permission =
   | 'products.view'
   | 'orders.view'
+  | 'payments.view'
+  | 'payments.manage'
   | 'customers.view'
   | 'customers.block'
   | 'coupons.view'

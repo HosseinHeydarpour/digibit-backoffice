@@ -44,6 +44,9 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
 - **سلامت درگاه دو دقیقه‌ای است.** شمارنده‌های Pending ‎>۲m/‎>۳۰m، عودت و اختلاف ‎-50 هر کدام به
   لیست فیلترشدهٔ خودشان لینک‌اند. polling هر ۶۰ ثانیه و فقط در تب دیده‌شده اجرا می‌شود؛
   `PublicBaseUrl` در پاسخ نیست و به‌صورت یادداشت سرور توضیح داده می‌شود.
+- **ناوبری یک داده است.** گروه «مالی» در `menu.ts` سه آیتم با `payments.view` دارد و
+  `filterMenu` گروه خالی را حذف می‌کند؛ همان مجوز روی routeهای lazy هم هست، پس URL مستقیم بدون
+  مجوز به `/forbidden` می‌رود و breadcrumb هر صفحه از `data.breadcrumb` می‌آید.
 
 **English**
 
@@ -66,6 +69,9 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
 - **Health is the two-minute view.** Pending ‎>2m/‎>30m, refunds and ‎-50 mismatches each link to
   their filtered list. Polling runs every 60 seconds and only in a visible tab; `PublicBaseUrl`
   is not in the response and is explained as a server note.
+- **Navigation is data.** The «مالی» group in `menu.ts` holds three `payments.view` items, and
+  `filterMenu` drops an empty group. The same grant sits on the lazy routes, so a direct URL
+  without it lands on `/forbidden`; each page's breadcrumb comes from `data.breadcrumb`.
 
 ## پیش‌نمایش / Preview
 

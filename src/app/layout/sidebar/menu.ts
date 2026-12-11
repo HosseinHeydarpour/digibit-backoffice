@@ -67,6 +67,29 @@ export const MENU: readonly MenuGroup[] = [
     ],
   },
   {
+    label: 'مالی',
+    items: [
+      {
+        label: 'پرداخت‌ها',
+        icon: 'pi pi-credit-card',
+        routerLink: '/payments',
+        permission: 'payments.view',
+      },
+      {
+        label: 'صف عودت',
+        icon: 'pi pi-replay',
+        routerLink: '/payments/refunds',
+        permission: 'payments.view',
+      },
+      {
+        label: 'سلامت درگاه',
+        icon: 'pi pi-heart',
+        routerLink: '/payments/health',
+        permission: 'payments.view',
+      },
+    ],
+  },
+  {
     label: 'محتوا',
     items: [
       {
