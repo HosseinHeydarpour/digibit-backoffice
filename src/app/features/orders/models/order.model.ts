@@ -12,7 +12,7 @@
 // the dashboard's recent-orders widget reads the same one. Two unions would let
 // a status exist in one screen and not the other.
 
-import type { EntityId, SortOrder } from '@shared/models';
+import type { EntityId, PaymentStatus, SortOrder } from '@shared/models';
 import type { OrderStatus } from '@shared/models/status-badge.model';
 
 /**
@@ -96,12 +96,26 @@ export interface OrderAddress {
 /**
  * Payment snapshot. A pending order has no gateway/tracking yet — `null`, not
  * an empty string, so «پرداخت نشده» is a state and not a missing value.
+ *
+ * The operational fields come from the payment transaction (BO-104): the order
+ * page shows the real status, gateway code, masked card and fee instead of the
+ * hard-coded «زرین‌پال» the old DTO carried (audit finding 8).
  */
 export interface OrderPayment {
   readonly method: string;
   readonly gateway: string | null;
   readonly trackingCode: string | null;
   readonly paidAt: number | null;
+  /** `null` for an order with no payment transaction at all. */
+  readonly status: PaymentStatus | null;
+  readonly gatewayCode: number | null;
+  /** The server's mask (`502229******5995`); a full PAN never reaches here. */
+  readonly cardPanMasked: string | null;
+  /** Gateway fee in Rial; the template converts it to Toman for display. */
+  readonly fee: number;
+  readonly attempts: number;
+  readonly lastCheckedAt: number | null;
+  readonly lastError: string | null;
 }
 
 /**

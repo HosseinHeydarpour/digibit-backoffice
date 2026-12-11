@@ -42,6 +42,13 @@ const ORDER: Order = {
     gateway: 'زرین‌پال',
     trackingCode: '202600007919',
     paidAt: 1_729_152_000_000,
+    status: 'Verified',
+    gatewayCode: 100,
+    cardPanMasked: '502229******5995',
+    fee: 0,
+    attempts: 1,
+    lastCheckedAt: null,
+    lastError: null,
   },
   statusHistory: [],
 };

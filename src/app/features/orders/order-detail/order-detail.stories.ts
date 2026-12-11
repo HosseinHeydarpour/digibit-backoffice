@@ -1,4 +1,6 @@
+import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { PERMISSIONS } from '@core/auth/permissions.token';
 import type { OrderStatus } from '@shared/models/status-badge.model';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
 
@@ -85,6 +87,13 @@ const BASE_ORDER: Order = {
     gateway: 'زرین‌پال',
     trackingCode: '202600001234',
     paidAt: CREATED_AT + 600_000,
+    status: 'Verified',
+    gatewayCode: 100,
+    cardPanMasked: '502229******5995',
+    fee: 1000,
+    attempts: 1,
+    lastCheckedAt: CREATED_AT + 600_000,
+    lastError: null,
   },
   statusHistory: historyOf(LIFECYCLE),
 };
@@ -94,7 +103,10 @@ const meta: Meta<OrderDetail> = {
   component: OrderDetail,
   decorators: [
     applicationConfig({
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: PERMISSIONS, useValue: signal(['payments.manage']) },
+      ],
     }),
   ],
   parameters: {
@@ -140,7 +152,19 @@ export const PendingUnpaid: Story = {
         id: '1',
         code: 'ORD-14000',
         status: 'pending',
-        payment: { method: 'پرداخت آنلاین', gateway: null, trackingCode: null, paidAt: null },
+        payment: {
+          method: 'پرداخت آنلاین',
+          gateway: null,
+          trackingCode: null,
+          paidAt: null,
+          status: null,
+          gatewayCode: null,
+          cardPanMasked: null,
+          fee: 0,
+          attempts: 0,
+          lastCheckedAt: null,
+          lastError: null,
+        },
         statusHistory: historyOf(['pending']),
       },
     },
@@ -167,7 +191,19 @@ export const Cancelled: Story = {
         code: 'ORD-14005',
         status: 'cancelled',
         customerName: 'مریم حسینی',
-        payment: { method: 'پرداخت آنلاین', gateway: null, trackingCode: null, paidAt: null },
+        payment: {
+          method: 'پرداخت آنلاین',
+          gateway: null,
+          trackingCode: null,
+          paidAt: null,
+          status: null,
+          gatewayCode: null,
+          cardPanMasked: null,
+          fee: 0,
+          attempts: 0,
+          lastCheckedAt: null,
+          lastError: null,
+        },
         statusHistory: historyOf(['pending', 'cancelled'], 'انصراف مشتری از خرید'),
       },
     },

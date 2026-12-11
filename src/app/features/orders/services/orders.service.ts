@@ -10,8 +10,10 @@
 import { HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/services/api';
-import type { EntityId, Page } from '@shared/models';
 import { ORDER_STATUS_API, orderStatusFromApi } from '@shared/models';
+import type { EntityId, Page } from '@shared/models';
+import type { PaymentStatus, RefundResult } from '@shared/models';
+import { isPaymentStatus } from '@shared/utils/payment-status';
 import { map, type Observable } from 'rxjs';
 
 import type {
@@ -146,6 +148,13 @@ export function mapOrder(raw: {
     gateway?: string | null;
     trackingCode?: string | null;
     paidAt?: string | number | null;
+    status?: string | null;
+    gatewayCode?: number | null;
+    cardPanMasked?: string | null;
+    fee?: number;
+    attempts?: number;
+    lastCheckedAt?: string | number | null;
+    lastError?: string | null;
   };
   items?: {
     id: string;
@@ -196,6 +205,15 @@ export function mapOrder(raw: {
       gateway: raw.payment?.gateway ?? null,
       trackingCode: raw.payment?.trackingCode ?? null,
       paidAt: nullableMillis(raw.payment?.paidAt),
+      status: isPaymentStatus(raw.payment?.status ?? null)
+        ? (raw.payment?.status as PaymentStatus)
+        : null,
+      gatewayCode: raw.payment?.gatewayCode ?? null,
+      cardPanMasked: raw.payment?.cardPanMasked ?? null,
+      fee: raw.payment?.fee ?? 0,
+      attempts: raw.payment?.attempts ?? 0,
+      lastCheckedAt: nullableMillis(raw.payment?.lastCheckedAt),
+      lastError: raw.payment?.lastError ?? null,
     },
     statusHistory: (raw.history ?? raw.statusHistory ?? []).map((entry) => ({
       id: entry.id,
@@ -247,5 +265,17 @@ export class OrdersService {
         input,
       )
       .pipe(map(mapOrder));
+  }
+
+  /**
+   * `POST /admin/orders/{id}/refund` (BO-104).
+   *
+   * The backend owns the 30-minute decision: under the window it reverses,
+   * otherwise it parks the payment in `RefundPending`. The client's dialog only
+   * TELLS the user which path this request will take; there is no path parameter
+   * to send, so a select of two options would be a dead control.
+   */
+  requestRefund(id: EntityId): Observable<RefundResult> {
+    return this.api.post<RefundResult>(`/admin/orders/${encodeURIComponent(id)}/refund`, {});
   }
 }

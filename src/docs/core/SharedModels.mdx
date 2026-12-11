@@ -261,6 +261,30 @@ COMMENT_STATUS_META: Record<CommentStatus, { label: string; severity: BadgeSever
 ORDER_STATUS_META['shipped']; // { label: 'ارسال شده', severity: 'success' }
 ```
 
+### وضعیت پرداخت / Payment status
+
+`PaymentStatus` و `RefundResult` در `shared/models/payment.model.ts` هستند چون هم ماژول پرداخت و هم
+صفحهٔ سفارش آن‌ها را می‌خوانند. برچسب و کلاس pill در `shared/utils/payment-status.ts` است؛ درگاه
+وضعیت را **PascalCase** نگه می‌دارد (`Verified`، نه `verified`) و فیلتر سرور روی همان مقدار
+ذخیره‌شده مقایسه می‌کند.
+
+| نوع | مقادیر |
+| --- | --- |
+| `PaymentStatus` | `Pending` `Verified` `Failed` `Expired` `RefundPending` `Refunded` |
+| `RefundResult.status` | `Refunded` `RefundPending` |
+
+`RefundResult` پاسخ هر دو مسیر عودت است: reverse زیر ۳۰ دقیقه `Refunded` می‌دهد و مسیر دستی
+`RefundPending`؛ پیام فارسی سرور در همان پاسخ است و UI نباید وضعیت را از روی متن حدس بزند.
+
+`PaymentStatus` and `RefundResult` live in `shared/models/payment.model.ts` because both the
+payments module and the order page read them. Labels and pill classes live in
+`shared/utils/payment-status.ts`; the gateway keeps statuses **PascalCase** (`Verified`, not
+`verified`) and the server filters on that stored value.
+
+`RefundResult` is the answer of both refund paths: a reverse inside 30 minutes answers `Refunded`,
+the manual path answers `RefundPending`. The server's Persian message is part of the response, and
+the UI must read the status, never guess it from the text.
+
 ---
 
 ## منطق پشت طراحی / Logic

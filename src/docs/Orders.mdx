@@ -69,11 +69,15 @@ the server, and each row downloads six light columns — not the shop's entire o
 3. **null صادقانه است.** سفارش pending/cancelled درگاه، کد رهگیری و `paidAt` ندارد؛ کارت پرداخت
    «پرداخت نشده» نشان می‌دهد، نه مقدار ساختگی. ارسال صفر «رایگان» است و تخفیف فقط وقتی واقعی
    باشد چاپ می‌شود.
-4. **قانون واحد پول.** `total = subtotal − discount + shippingCost` و `subtotal = Σ خطوط`؛
+4. **کارت پرداخت واقعی است.** وضعیت تراکنش، کد پاسخ درگاه با توضیح فارسی، کارت ماسک‌شده، کارمزد
+   (ریال درگاه → تومان نمایش) و آخرین استعلام از خود رکورد پرداخت می‌آیند؛ درگاه دیگر هاردکد
+   «زرین‌پال» نیست (یافتهٔ ۸ ممیزی).
+5. **قانون واحد پول.** `total = subtotal − discount + shippingCost` و `subtotal = Σ خطوط`؛
    fixtureها این را مشتق می‌کنند و API واقعی هم باید مشتق کند، وگرنه کارت جمع‌بندی عددی چاپ
    می‌کند که جدول اقلام تکذیبش می‌کند.
-5. **این صفحه فقط‌خواندنی است.** تغییر وضعیت (BO-H04)، تایم‌لاین (BO-H05) و فاکتور (BO-H06)
-   تسک‌های بعدی‌اند؛ اینجا هیچ دکمه‌ای ادای آن‌ها را درنمی‌آورد.
+6. **عودت فقط برای پرداخت Verified و با `payments.manage`.** دیالوگ مسیر را توضیح می‌دهد:
+   زیر ۳۰ دقیقه reverse خودکار، بعد از آن صف دستی. پاسخ `RefundPending` یعنی درخواست ثبت شده،
+   نه پول برگشته؛ پیام + لینک صف نشان داده می‌شود و سفارش دوباره خوانده می‌شود.
 
 **English**
 
@@ -84,10 +88,15 @@ the server, and each row downloads six light columns — not the shop's entire o
    `runGuardsAndResolvers: 'always'` on the route, or the router replays the cached error forever.
 3. **Honest nulls:** unpaid orders have no gateway/tracking/paidAt and print «پرداخت نشده»; zero
    shipping prints «رایگان»; a discount prints only when real.
-4. **One money rule:** `total = subtotal − discount + shippingCost`, `subtotal = Σ lines`. The
+4. **The payment card is real data.** Transaction status, gateway code with its Persian
+   explanation, the masked card, fee (Rial → Toman for display) and the last inquiry come from the
+   payment record; the gateway is no longer hard-coded (audit finding 8).
+5. **One money rule:** `total = subtotal − discount + shippingCost`, `subtotal = Σ lines`. The
    fixtures derive it and the real API must too.
-5. **Read-only on purpose:** status change (BO-H04), timeline (BO-H05) and invoice (BO-H06) are
-   later tasks; nothing here pretends they exist.
+6. **Refund needs a Verified payment and `payments.manage`.** The dialog explains the path:
+   reverse inside 30 minutes, the manual queue after that. A `RefundPending` answer means the
+   request was recorded, not that the money moved; the message and queue link say so, and the
+   order is re-read.
 
 ## پیش‌نمایش لیست / List preview
 

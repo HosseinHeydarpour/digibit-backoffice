@@ -9,10 +9,19 @@
 // The wire statuses are PascalCase (`Pending`, `Verified`, …) exactly as the
 // backend stores and filters them; the UI must not lowercase them on the way
 // out or the `status=` filter silently matches nothing.
+//
+// `PaymentStatus`, `RefundResult` and `RefundCompleteInput` live in
+// `@shared/models/payment.model` because the order detail page reads them too,
+// and a feature may not import from another feature. They are re-exported here
+// so a payments page keeps one import path.
 
-/** The payment state machine's closed set (`PaymentTransaction.Status`). */
-export type PaymentStatus =
-  'Pending' | 'Verified' | 'Failed' | 'Expired' | 'RefundPending' | 'Refunded';
+import type {
+  PaymentStatus,
+  RefundCompleteInput,
+  RefundResult,
+} from '@shared/models/payment.model';
+
+export type { PaymentStatus, RefundCompleteInput, RefundResult };
 
 /** `GET /admin/payments` one row. */
 export interface PaymentListItem {
@@ -82,19 +91,6 @@ export interface PaymentHealth {
 export interface ReconcileResult {
   readonly reconciled: number;
   readonly unverified: number;
-}
-
-/** `POST /admin/orders/{id}/refund` / `POST /payments/{id}/refund`. */
-export interface RefundResult {
-  readonly status: 'Refunded' | 'RefundPending';
-  readonly orderStatus: string;
-  readonly message: string;
-}
-
-/** `POST …/refund/complete` body. */
-export interface RefundCompleteInput {
-  readonly reference: string;
-  readonly note?: string;
 }
 
 /** One page of the list; mirrors the server's own envelope keys. */

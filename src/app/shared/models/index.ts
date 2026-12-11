@@ -19,5 +19,6 @@ export {
 } from './status-badge.model';
 export type { BreadcrumbItem } from './breadcrumb.model';
 export type { BannerPosition } from './banner.model';
+export type { PaymentStatus, RefundCompleteInput, RefundResult } from './payment.model';
 export type { SessionUser } from './session.model';
 export { toInitials } from './session.model';

@@ -10,15 +10,19 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ToastService } from '@core/services/toast';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { LoadingDirective } from '@shared/directives/loading.directive';
-import type { OrderStatus } from '@shared/models/status-badge.model';
+import { ApiError } from '@shared/models';
+import type { OrderStatus, PaymentStatus } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { formatPersianDate, PersianDatePipe } from '@shared/pipes/persian-date.pipe';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { TomanPipe } from '@shared/pipes/toman.pipe';
+import { paymentErrorCopy } from '@shared/utils/payment-error-copy';
+import { paymentStatusBadgeClass, paymentStatusLabel } from '@shared/utils/payment-status';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Select } from 'primeng/select';
@@ -86,6 +90,8 @@ export class OrderDetail {
 
   private readonly toast = inject(ToastService);
 
+  private readonly permissions = inject(PERMISSIONS);
+
   private readonly destroyRef = inject(DestroyRef);
 
   /** Bound by `withComponentInputBinding()` from `resolve: { detail: … }`. */
@@ -123,6 +129,31 @@ export class OrderDetail {
   /** An unpaid order is marked paid by the gateway or by this manual action. */
   readonly canRegisterManualPayment = computed(() => this.order()?.status === 'pending');
 
+  /** Refund is a finance action: `payments.manage` AND a Verified payment. */
+  readonly canRefund = computed(
+    () =>
+      this.permissions().includes('payments.manage') && this.order()?.payment.status === 'Verified',
+  );
+
+  /**
+   * Which path this request will take. The backend decides from the payment's
+   * timestamp; the dialog merely explains that decision, so there is no path
+   * parameter and no select that would be a dead control (BO-104 tc 5/6).
+   */
+  readonly refundPath = computed<'reverse' | 'manual' | null>(() => {
+    const payment = this.order()?.payment;
+
+    if (payment?.status !== 'Verified' || payment.paidAt === null) {
+      return null;
+    }
+
+    return Date.now() - payment.paidAt <= 30 * 60 * 1000 ? 'reverse' : 'manual';
+  });
+
+  readonly paymentError = computed(() =>
+    paymentErrorCopy(this.order()?.payment.gatewayCode ?? null),
+  );
+
   readonly statusDialog = signal(false);
 
   readonly manualPaymentDialog = signal(false);
@@ -130,6 +161,15 @@ export class OrderDetail {
   readonly cancelDialog = signal(false);
 
   readonly invoiceOpen = signal(false);
+
+  readonly refundDialog = signal(false);
+
+  readonly refunding = signal(false);
+
+  readonly refundError = signal<string | null>(null);
+
+  /** The server's message after a request that parked in the manual queue. */
+  readonly refundNotice = signal<string | null>(null);
 
   readonly saving = signal(false);
 
@@ -175,6 +215,14 @@ export class OrderDetail {
 
   statusLabel(status: OrderStatus): string {
     return orderStatusLabel(status);
+  }
+
+  paymentLabel(status: PaymentStatus): string {
+    return paymentStatusLabel(status);
+  }
+
+  paymentBadgeClass(status: PaymentStatus): string {
+    return paymentStatusBadgeClass(status);
   }
 
   /** Copy the order code; a blocked or missing clipboard stays quiet. */
@@ -359,6 +407,87 @@ export class OrderDetail {
 
   printInvoice(): void {
     window.print();
+  }
+
+  openRefundDialog(): void {
+    if (!this.canRefund()) {
+      return;
+    }
+
+    this.refundError.set(null);
+    this.refundNotice.set(null);
+    this.refundDialog.set(true);
+  }
+
+  onRefundDialogVisibility(open: boolean): void {
+    if (!open && !this.refunding()) {
+      this.refundDialog.set(false);
+    }
+  }
+
+  /**
+   * Requests the refund (BO-104).
+   *
+   * The confirmation dialog names the order and amount; the button's own guard
+   * plus `refunding` make a double click one request. A `RefundPending` answer
+   * is a success of the request, not of the money: the notice names the manual
+   * queue and the link to it, and the order is re-read so the card shows the
+   * server's state instead of an optimistic guess.
+   */
+  confirmRefund(): void {
+    const order = this.order();
+
+    if (!order || !this.canRefund() || this.refunding()) {
+      return;
+    }
+
+    this.refunding.set(true);
+    this.refundError.set(null);
+
+    this.ordersService
+      .requestRefund(order.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.refunding.set(false);
+          this.refundDialog.set(false);
+
+          if (result.status === 'Refunded') {
+            this.toast.success(result.message || 'پرداخت عودت شد.');
+            this.refreshOrder();
+            return;
+          }
+
+          this.refundNotice.set(result.message || 'درخواست به صف عودت دستی رفت.');
+          this.toast.warning(result.message || 'درخواست به صف عودت دستی رفت.');
+          this.refreshOrder();
+        },
+        error: (error: unknown) => {
+          this.refunding.set(false);
+          this.refundError.set(
+            error instanceof ApiError && error.message
+              ? error.message
+              : 'درخواست عودت ناموفق بود؛ وضعیت تغییر نکرد.',
+          );
+        },
+      });
+  }
+
+  /** Re-read the order after a refund so history and status are the server's. */
+  private refreshOrder(): void {
+    const order = this.order();
+
+    if (!order) {
+      return;
+    }
+
+    this.ordersService
+      .get(order.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => this.liveOrder.set(updated),
+        error: () => undefined,
+      });
   }
 
   /**

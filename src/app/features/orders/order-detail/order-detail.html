@@ -188,13 +188,30 @@
       class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
       aria-labelledby="order-payment-title"
     >
-      <h2
-        id="order-payment-title"
-        class="mb-4 flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white"
-      >
-        <i class="pi pi-credit-card text-primary" aria-hidden="true"></i>
-        پرداخت
-      </h2>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2
+          id="order-payment-title"
+          class="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white"
+        >
+          <i class="pi pi-credit-card text-primary" aria-hidden="true"></i>
+          پرداخت
+        </h2>
+
+        @if (canRefund()) {
+          <button
+            type="button"
+            pButton
+            severity="danger"
+            [outlined]="true"
+            (click)="openRefundDialog()"
+            class="min-h-10 max-sm:min-h-11"
+            data-refund
+          >
+            <i class="pi pi-replay text-xs" aria-hidden="true"></i>
+            درخواست عودت
+          </button>
+        }
+      </div>
 
       <dl class="space-y-3 text-sm">
         <div class="flex items-center justify-between gap-3">
@@ -205,6 +222,20 @@
           <dt class="text-gray-500 dark:text-gray-400">درگاه</dt>
           <dd class="text-gray-900 dark:text-white">{{ order.payment.gateway ?? '—' }}</dd>
         </div>
+        @if (order.payment.status; as status) {
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-gray-500 dark:text-gray-400">وضعیت پرداخت</dt>
+            <dd>
+              <span
+                class="inline-flex rounded-full px-3 py-1 text-xs font-medium leading-5"
+                [class]="paymentBadgeClass(status)"
+                data-payment-status
+              >
+                {{ paymentLabel(status) }}
+              </span>
+            </dd>
+          </div>
+        }
         <div class="flex items-center justify-between gap-3">
           <dt class="text-gray-500 dark:text-gray-400">کد رهگیری</dt>
           <dd class="tabular-nums text-gray-900 dark:text-white">
@@ -232,7 +263,93 @@
             }
           </dd>
         </div>
+
+        @if (order.payment.status) {
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-gray-500 dark:text-gray-400">کد پاسخ درگاه</dt>
+            <dd class="tabular-nums text-gray-900 dark:text-white">
+              {{ order.payment.gatewayCode === null ? 'ثبت نشده' : order.payment.gatewayCode }}
+            </dd>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-gray-500 dark:text-gray-400">کارت (ماسک)</dt>
+            <dd>
+              @if (order.payment.cardPanMasked) {
+                <bdi class="font-mono text-gray-900 dark:text-white">{{
+                  order.payment.cardPanMasked
+                }}</bdi>
+              } @else {
+                <span class="text-gray-400 dark:text-gray-500">ثبت نشده</span>
+              }
+            </dd>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-gray-500 dark:text-gray-400">کارمزد (تومان)</dt>
+            <dd class="tabular-nums text-gray-900 dark:text-white">
+              {{ order.payment.fee | toman: { rial: true } }}
+            </dd>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-gray-500 dark:text-gray-400">تلاش‌های verify</dt>
+            <dd class="tabular-nums text-gray-900 dark:text-white">
+              {{ order.payment.attempts | persianDigits }}
+            </dd>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-gray-500 dark:text-gray-400">آخرین استعلام</dt>
+            <dd class="text-gray-900 dark:text-white">
+              @if (order.payment.lastCheckedAt !== null) {
+                {{ order.payment.lastCheckedAt | persianDate: 'long' }}
+              } @else {
+                <span class="text-gray-400 dark:text-gray-500">استعلام نشده</span>
+              }
+            </dd>
+          </div>
+        }
       </dl>
+
+      @if (paymentError(); as copy) {
+        <div
+          class="mt-4 rounded-lg border p-3 text-xs leading-6"
+          [class]="
+            copy.severity === 'success'
+              ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-900/60 dark:bg-green-900/20 dark:text-green-300'
+              : copy.severity === 'error'
+                ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-900/20 dark:text-red-300'
+                : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-300'
+          "
+          data-payment-error
+        >
+          <p class="font-bold">{{ copy.title }}</p>
+          <p>{{ copy.body }}</p>
+        </div>
+      }
+
+      @if (order.payment.lastError) {
+        <p
+          class="mt-3 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-red-50 p-3 text-xs leading-6 text-red-700 dark:bg-red-900/20 dark:text-red-300"
+          [title]="order.payment.lastError"
+          data-payment-last-error
+        >
+          {{ order.payment.lastError }}
+        </p>
+      }
+
+      @if (refundNotice(); as notice) {
+        <div
+          role="status"
+          class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-6 text-amber-900 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-200"
+          data-refund-notice
+        >
+          <p>{{ notice }}</p>
+          <a
+            routerLink="/payments/refunds"
+            class="mt-1 inline-flex min-h-8 items-center font-medium underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 max-sm:min-h-11"
+          >
+            رفتن به صف عودت
+          </a>
+        </div>
+      }
     </section>
   </div>
 
@@ -657,6 +774,97 @@
         class="min-h-10 max-sm:min-h-11"
       >
         لغو سفارش
+      </button>
+    </div>
+  </p-dialog>
+
+  <p-dialog
+    [visible]="refundDialog()"
+    (visibleChange)="onRefundDialogVisibility($event)"
+    header="درخواست عودت وجه"
+    [modal]="true"
+    [style]="{ width: '95vw', maxWidth: '32rem' }"
+  >
+    <div class="space-y-4">
+      <p
+        class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm leading-6 text-red-700 dark:border-red-900/40 dark:bg-red-900/20 dark:text-red-300"
+        role="alert"
+      >
+        این عملیات برگشت‌ناپذیر است. مبلغ به خریدار برمی‌گردد و وضعیت سفارش تغییر می‌کند.
+      </p>
+
+      <dl class="space-y-2 rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-700/30">
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">سفارش</dt>
+          <dd class="font-mono font-medium text-gray-900 dark:text-white">
+            <bdi>#{{ order.code }}</bdi>
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">مبلغ عودت</dt>
+          <dd class="font-bold tabular-nums text-gray-900 dark:text-white">
+            {{ order.total | toman }}
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">شمارهٔ پرداخت</dt>
+          <dd class="text-gray-900 dark:text-white">
+            @if (order.payment.trackingCode) {
+              <bdi class="font-mono">{{ order.payment.trackingCode | persianDigits }}</bdi>
+            } @else {
+              —
+            }
+          </dd>
+        </div>
+      </dl>
+
+      @if (refundPath() === 'reverse') {
+        <p
+          class="rounded-lg border border-green-300 bg-green-50 p-3 text-sm leading-6 text-green-800 dark:border-green-900/60 dark:bg-green-900/20 dark:text-green-300"
+          data-refund-path
+        >
+          <i class="pi pi-bolt text-xs" aria-hidden="true"></i>
+          مسیر پیشنهادی: عودت خودکار درگاه (reverse) — کمتر از ۳۰ دقیقه از پرداخت گذشته است.
+        </p>
+      } @else {
+        <p
+          class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-800 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-300"
+          data-refund-path
+        >
+          <i class="pi pi-clock text-xs" aria-hidden="true"></i>
+          مسیر: صف عودت دستی — بیش از ۳۰ دقیقه از پرداخت گذشته یا reverse درگاه ممکن نیست. تایید
+          واریز در صفحهٔ صف عودت انجام می‌شود.
+        </p>
+      }
+
+      @if (refundError(); as message) {
+        <p role="alert" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+      }
+    </div>
+
+    <div class="mt-4 flex justify-end gap-2">
+      <button
+        type="button"
+        pButton
+        [text]="true"
+        (click)="onRefundDialogVisibility(false)"
+        [disabled]="refunding()"
+        class="min-h-10 max-sm:min-h-11"
+      >
+        انصراف
+      </button>
+      <button
+        type="button"
+        pButton
+        severity="danger"
+        (click)="confirmRefund()"
+        [disabled]="refunding()"
+        pLoading
+        [loading]="refunding()"
+        class="min-h-10 max-sm:min-h-11"
+        data-refund-confirm
+      >
+        درخواست عودت
       </button>
     </div>
   </p-dialog>

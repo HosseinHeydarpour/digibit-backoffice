@@ -1,8 +1,12 @@
+import { signal } from '@angular/core';
+import type { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ToastService } from '@core/services/toast';
+import { ApiError } from '@shared/models';
 import { MessageService } from 'primeng/api';
-import { of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import type { Order } from '../models/order.model';
 import { OrdersService } from '../services/orders.service';
@@ -58,6 +62,13 @@ const ORDER: Order = {
     gateway: 'زرین‌پال',
     trackingCode: '202600007919',
     paidAt: 1_729_152_600_000,
+    status: 'Verified',
+    gatewayCode: 100,
+    cardPanMasked: '502229******5995',
+    fee: 0,
+    attempts: 1,
+    lastCheckedAt: null,
+    lastError: null,
   },
   statusHistory: [
     { id: '7-h1', status: 'pending', note: null, createdAt: 1_729_152_000_000 },
@@ -69,13 +80,23 @@ const ORDER: Order = {
 describe('OrderDetail (BO-H01)', () => {
   let fixture: ComponentFixture<OrderDetail>;
   let router: Router;
+  let permissions: WritableSignal<readonly string[]>;
+  let toast: {
+    success: ReturnType<typeof vi.fn>;
+    warning: ReturnType<typeof vi.fn>;
+    error: ReturnType<typeof vi.fn>;
+  };
   let orders: {
     changeStatus: ReturnType<typeof vi.fn>;
     cancel: ReturnType<typeof vi.fn>;
     registerManualPayment: ReturnType<typeof vi.fn>;
+    requestRefund: ReturnType<typeof vi.fn>;
+    get: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
+    permissions = signal<readonly string[]>(['payments.manage']);
+    toast = { success: vi.fn(), warning: vi.fn(), error: vi.fn() };
     orders = {
       changeStatus: vi.fn((_id: string, input: { status: string }) =>
         of({ ...ORDER, status: input.status }),
@@ -86,6 +107,7 @@ describe('OrderDetail (BO-H01)', () => {
           ...ORDER,
           status: 'paid',
           payment: {
+            ...ORDER.payment,
             method: 'دستی',
             gateway: null,
             trackingCode: input.reference,
@@ -93,14 +115,19 @@ describe('OrderDetail (BO-H01)', () => {
           },
         }),
       ),
+      requestRefund: vi.fn(() =>
+        of({ status: 'Refunded', orderStatus: 'Refunded', message: 'پرداخت عودت شد.' }),
+      ),
+      get: vi.fn(() => of({ ...ORDER, status: 'returned' })),
     };
 
     await TestBed.configureTestingModule({
       imports: [OrderDetail],
       providers: [
         provideRouter([{ path: '**', children: [] }]),
+        { provide: PERMISSIONS, useValue: permissions },
         { provide: MessageService, useValue: { add: vi.fn(), clear: vi.fn() } },
-        { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+        { provide: ToastService, useValue: toast },
         { provide: OrdersService, useValue: orders },
       ],
     }).compileComponents();
@@ -161,7 +188,19 @@ describe('OrderDetail (BO-H01)', () => {
     const pending: Order = {
       ...ORDER,
       status: 'pending',
-      payment: { method: 'پرداخت آنلاین', gateway: null, trackingCode: null, paidAt: null },
+      payment: {
+        method: 'پرداخت آنلاین',
+        gateway: null,
+        trackingCode: null,
+        paidAt: null,
+        status: null,
+        gatewayCode: null,
+        cardPanMasked: null,
+        fee: 0,
+        attempts: 0,
+        lastCheckedAt: null,
+        lastError: null,
+      },
     };
     fixture.componentRef.setInput('detail', { order: pending });
     fixture.detectChanges();
@@ -328,6 +367,121 @@ describe('OrderDetail (BO-H01)', () => {
 
     expect(orders.cancel).toHaveBeenCalledWith('7', { reason: 'انصراف مشتری' });
     expect(text()).toContain('لغو شده');
+  });
+
+  it('shows the refund action only for a Verified payment with payments.manage (BO-104)', () => {
+    fixture.componentRef.setInput('detail', { order: ORDER });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-refund]')).not.toBeNull();
+
+    permissions.set([]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-refund]')).toBeNull();
+
+    permissions.set(['payments.manage']);
+    fixture.componentRef.setInput('detail', {
+      order: { ...ORDER, payment: { ...ORDER.payment, status: 'Pending' } },
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-refund]')).toBeNull();
+  });
+
+  it('names the reverse path under 30 minutes and the manual path after it', () => {
+    fixture.componentRef.setInput('detail', {
+      order: { ...ORDER, payment: { ...ORDER.payment, paidAt: Date.now() - 5 * 60_000 } },
+    });
+    fixture.detectChanges();
+
+    component().openRefundDialog();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-refund-path]')?.textContent).toContain(
+      'reverse',
+    );
+
+    component().onRefundDialogVisibility(false);
+    fixture.componentRef.setInput('detail', {
+      order: { ...ORDER, payment: { ...ORDER.payment, paidAt: Date.now() - 45 * 60_000 } },
+    });
+    fixture.detectChanges();
+
+    component().openRefundDialog();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-refund-path]')?.textContent).toContain(
+      'صف عودت دستی',
+    );
+  });
+
+  it('sends one refund request even when the confirm button is clicked twice', () => {
+    const result$ = new Subject<{
+      status: 'Refunded';
+      orderStatus: string;
+      message: string;
+    }>();
+    orders.requestRefund.mockReturnValue(result$.asObservable());
+    fixture.componentRef.setInput('detail', { order: ORDER });
+    fixture.detectChanges();
+
+    component().openRefundDialog();
+    component().confirmRefund();
+    component().confirmRefund();
+    result$.next({ status: 'Refunded', orderStatus: 'Refunded', message: 'پرداخت عودت شد.' });
+    result$.complete();
+    fixture.detectChanges();
+
+    expect(orders.requestRefund).toHaveBeenCalledTimes(1);
+    expect(orders.get).toHaveBeenCalledWith('7');
+    expect(toast.success).toHaveBeenCalled();
+  });
+
+  it('keeps the dialog open with the 409 message when the refund is refused', () => {
+    orders.requestRefund.mockReturnValue(
+      throwError(() => new ApiError('CONFLICT', 'فقط پرداخت تاییدشده قابل عودت است.', 409)),
+    );
+    fixture.componentRef.setInput('detail', { order: ORDER });
+    fixture.detectChanges();
+
+    component().openRefundDialog();
+    component().confirmRefund();
+    fixture.detectChanges();
+
+    expect(component().refundDialog()).toBe(true);
+    expect(component().refundError()).toContain('تاییدشده');
+  });
+
+  it('parks a RefundPending answer in the queue and links to it', () => {
+    orders.requestRefund.mockReturnValue(
+      of({
+        status: 'RefundPending',
+        orderStatus: 'RefundPending',
+        message: 'ریورس درگاه ممکن نشد؛ نیازمند تسویهٔ دستی',
+      }),
+    );
+    fixture.componentRef.setInput('detail', { order: ORDER });
+    fixture.detectChanges();
+
+    component().openRefundDialog();
+    component().confirmRefund();
+    fixture.detectChanges();
+
+    const notice = fixture.nativeElement.querySelector('[data-refund-notice]') as HTMLElement;
+
+    expect(notice).not.toBeNull();
+    expect(notice.textContent).toContain('نیازمند تسویه');
+    expect(notice.querySelector('a[href="/payments/refunds"]')).not.toBeNull();
+    expect(toast.warning).toHaveBeenCalled();
+  });
+
+  it('explains the gateway code on the payment card', () => {
+    fixture.componentRef.setInput('detail', {
+      order: { ...ORDER, payment: { ...ORDER.payment, gatewayCode: -50 } },
+    });
+    fixture.detectChanges();
+
+    const copy = fixture.nativeElement.querySelector('[data-payment-error]') as HTMLElement;
+
+    expect(copy.textContent).toContain('اختلاف مبلغ');
   });
 
   function component(): OrderDetail {

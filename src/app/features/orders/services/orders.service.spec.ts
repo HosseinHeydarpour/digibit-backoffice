@@ -51,6 +51,13 @@ const ORDER: Order = {
     gateway: 'زرین‌پال',
     trackingCode: '202600007919',
     paidAt: 1728970200000,
+    status: 'Verified',
+    gatewayCode: 100,
+    cardPanMasked: '502229******5995',
+    fee: 0,
+    attempts: 1,
+    lastCheckedAt: null,
+    lastError: null,
   },
   statusHistory: [
     { id: '7-h1', status: 'pending', note: null, createdAt: 1728969600000 },
@@ -202,6 +209,55 @@ describe('OrdersService (BO-H01)', () => {
     expect(order.payment.method).toBe('دستی');
     expect(order.payment.trackingCode).toBe('M-7788');
     expect(order.payment.gateway).toBeNull();
+  });
+
+  it('requestRefund() posts to the admin refund endpoint and returns the server decision', async () => {
+    const resultPromise = firstValueFrom(service.requestRefund('7'));
+
+    const req = httpMock.expectOne(`${environment.API_BASE_URL}/admin/orders/7/refund`);
+    expect(req.request.method).toBe('POST');
+
+    req.flush({ status: 'RefundPending', orderStatus: 'RefundPending', message: 'دستی' });
+
+    await expect(resultPromise).resolves.toEqual({
+      status: 'RefundPending',
+      orderStatus: 'RefundPending',
+      message: 'دستی',
+    });
+  });
+
+  it('maps the real payment fields from the order DTO (BO-104)', async () => {
+    const resultPromise = firstValueFrom(service.get('7'));
+
+    httpMock.expectOne(`${environment.API_BASE_URL}/orders/7`).flush({
+      data: {
+        ...ORDER,
+        payment: {
+          method: 'online',
+          gateway: 'zarinpal',
+          trackingCode: '201',
+          paidAt: 1728970200000,
+          status: 'Verified',
+          gatewayCode: 100,
+          cardPanMasked: '502229******5995',
+          fee: 4000,
+          attempts: 3,
+          lastCheckedAt: 1728970800000,
+          lastError: null,
+        },
+      },
+      message: '',
+    });
+
+    const order = await resultPromise;
+
+    expect(order.payment.status).toBe('Verified');
+    expect(order.payment.gatewayCode).toBe(100);
+    expect(order.payment.cardPanMasked).toBe('502229******5995');
+    expect(order.payment.fee).toBe(4000);
+    expect(order.payment.attempts).toBe(3);
+    expect(order.payment.lastCheckedAt).toBe(1728970800000);
+    expect(order.payment.lastError).toBeNull();
   });
 
   it('normalises a 404 into an ApiError with status 404', async () => {
