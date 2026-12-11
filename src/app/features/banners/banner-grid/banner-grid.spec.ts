@@ -147,6 +147,18 @@ describe('BannerGrid (BO-L01..L07)', () => {
     expect(fixture.nativeElement.querySelectorAll('article').length).toBe(3);
   });
 
+  it('keeps the card actions on one row', async () => {
+    await mount();
+    const footer = fixture.nativeElement.querySelector('[data-card-actions]') as HTMLElement;
+    const edit = fixture.nativeElement.querySelector('[data-edit-banner]') as HTMLElement;
+
+    expect(footer.className).not.toContain('flex-wrap');
+    expect(edit.textContent?.trim()).toBe('');
+    expect(fixture.nativeElement.querySelector('[data-delete-banner]')?.textContent?.trim()).toBe(
+      '',
+    );
+  });
+
   it('filters the groups by position without another request', async () => {
     await mount();
 

@@ -222,49 +222,56 @@
 
                 @if (canManage()) {
                   <div
-                    class="flex flex-wrap items-center gap-1 border-t border-gray-100 pt-2 dark:border-gray-700"
+                    data-card-actions
+                    class="flex items-center justify-between gap-1 border-t border-gray-100 pt-2 dark:border-gray-700"
                   >
-                    <button
-                      type="button"
-                      (click)="move(banner, group, -1)"
-                      [disabled]="index === 0"
-                      [attr.aria-label]="'انتقال بنر ' + banner.title + ' به بالا'"
-                      [attr.data-up-banner]="banner.id"
-                      class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 max-sm:h-11 max-sm:w-11 dark:text-gray-400 dark:hover:bg-gray-700"
-                    >
-                      <i class="pi pi-arrow-up text-xs" aria-hidden="true"></i>
-                    </button>
-                    <button
-                      type="button"
-                      (click)="move(banner, group, 1)"
-                      [disabled]="index === group.items.length - 1"
-                      [attr.aria-label]="'انتقال بنر ' + banner.title + ' به پایین'"
-                      [attr.data-down-banner]="banner.id"
-                      class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 max-sm:h-11 max-sm:w-11 dark:text-gray-400 dark:hover:bg-gray-700"
-                    >
-                      <i class="pi pi-arrow-down text-xs" aria-hidden="true"></i>
-                    </button>
+                    <div class="flex items-center gap-1">
+                      <button
+                        type="button"
+                        (click)="openEdit(banner)"
+                        [attr.aria-label]="'ویرایش بنر ' + banner.title"
+                        [attr.data-edit-banner]="banner.id"
+                        pTooltip="ویرایش"
+                        tooltipPosition="top"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-primary transition hover:bg-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary max-sm:h-11 max-sm:w-11"
+                      >
+                        <i class="pi pi-pencil text-sm" aria-hidden="true"></i>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="removeBanner(banner)"
+                        [attr.aria-label]="'حذف بنر ' + banner.title"
+                        [attr.data-delete-banner]="banner.id"
+                        pTooltip="حذف"
+                        tooltipPosition="top"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-red-600 transition hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 max-sm:h-11 max-sm:w-11 dark:text-red-400 dark:hover:bg-red-900/20"
+                      >
+                        <i class="pi pi-trash text-sm" aria-hidden="true"></i>
+                      </button>
+                    </div>
 
-                    <button
-                      type="button"
-                      (click)="openEdit(banner)"
-                      [attr.aria-label]="'ویرایش بنر ' + banner.title"
-                      [attr.data-edit-banner]="banner.id"
-                      class="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm text-primary transition hover:bg-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary max-sm:min-h-11"
-                    >
-                      <i class="pi pi-pencil text-sm" aria-hidden="true"></i>
-                      ویرایش
-                    </button>
-                    <button
-                      type="button"
-                      (click)="removeBanner(banner)"
-                      [attr.aria-label]="'حذف بنر ' + banner.title"
-                      [attr.data-delete-banner]="banner.id"
-                      class="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm text-red-600 transition hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 max-sm:min-h-11 dark:text-red-400 dark:hover:bg-red-900/20"
-                    >
-                      <i class="pi pi-trash text-sm" aria-hidden="true"></i>
-                      حذف
-                    </button>
+                    <div class="flex items-center gap-1">
+                      <button
+                        type="button"
+                        (click)="move(banner, group, -1)"
+                        [disabled]="index === 0"
+                        [attr.aria-label]="'انتقال بنر ' + banner.title + ' به بالا'"
+                        [attr.data-up-banner]="banner.id"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 max-sm:h-11 max-sm:w-11 dark:text-gray-400 dark:hover:bg-gray-700"
+                      >
+                        <i class="pi pi-arrow-up text-xs" aria-hidden="true"></i>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="move(banner, group, 1)"
+                        [disabled]="index === group.items.length - 1"
+                        [attr.aria-label]="'انتقال بنر ' + banner.title + ' به پایین'"
+                        [attr.data-down-banner]="banner.id"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 max-sm:h-11 max-sm:w-11 dark:text-gray-400 dark:hover:bg-gray-700"
+                      >
+                        <i class="pi pi-arrow-down text-xs" aria-hidden="true"></i>
+                      </button>
+                    </div>
                   </div>
                 }
               </div>

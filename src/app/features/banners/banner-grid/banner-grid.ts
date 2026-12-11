@@ -16,6 +16,7 @@ import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Select } from 'primeng/select';
 import { ToggleSwitch } from 'primeng/toggleswitch';
+import { Tooltip } from 'primeng/tooltip';
 import { BehaviorSubject, catchError, of, switchMap, tap } from 'rxjs';
 
 import { BannerForm } from '../banner-form/banner-form';
@@ -62,6 +63,7 @@ export interface BannerGroup {
     Dialog,
     BannerForm,
     ToggleSwitch,
+    Tooltip,
     PersianDatePipe,
     PersianDigitsPipe,
     AssetUrlPipe,
