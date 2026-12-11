@@ -16,10 +16,12 @@ import { map, type Observable } from 'rxjs';
 
 import type {
   PaymentDetail,
+  PaymentHealth,
   PaymentListItem,
   PaymentPage,
   PaymentQuery,
   PaymentStatus,
+  ReconcileResult,
   RefundCompleteInput,
   RefundQueueItem,
   RefundResult,
@@ -74,6 +76,18 @@ interface RawRefundRow {
   readonly gatewayCode: number | null;
   readonly lastError: string | null;
   readonly verifiedAt: string | number | null;
+}
+
+interface RawHealth {
+  readonly pending2m: number;
+  readonly pending30m: number;
+  readonly refundPending: number;
+  readonly mismatches: number;
+  readonly lastPaymentAt: string | number | null;
+  readonly workerEnabled: boolean;
+  readonly simulatorEnabled: boolean;
+  readonly sandbox: boolean;
+  readonly configured: boolean;
 }
 
 /** ISO string or epoch ms → UTC millis; absent stays absent. */
@@ -239,5 +253,20 @@ export class PaymentsService {
       `/payments/${encodeURIComponent(id)}/refund/complete`,
       input,
     );
+  }
+
+  /** `GET /admin/payments/health` — counts + worker/config flags (BO-106). */
+  health(): Observable<PaymentHealth> {
+    return this.api.get<RawHealth>(`${PAYMENTS_PATH}/health`).pipe(
+      map((health) => ({
+        ...health,
+        lastPaymentAt: nullableMillis(health.lastPaymentAt),
+      })),
+    );
+  }
+
+  /** `POST /admin/payments/reconcile` — the same run the worker performs. */
+  reconcile(): Observable<ReconcileResult> {
+    return this.api.post<ReconcileResult>(`${PAYMENTS_PATH}/reconcile`, {});
   }
 }

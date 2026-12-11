@@ -40,6 +40,8 @@ date to UTC milliseconds, keeps the PascalCase status, and leaves the already-ma
 - `refunds()` — the manual settlement queue; the endpoint already filters to `RefundPending`.
 - `completeRefund(id, { reference, note? })` — finance confirms the bank transfer. The reference
   is mandatory on both ends, and a second confirmation answers 409.
+- `health()` — the counters and worker/config flags; `lastPaymentAt` is mapped to millis.
+- `reconcile()` — a manual reconciliation run, used by the health page after its confirmation.
 
 ## منطق پشت طراحی / Logic
 

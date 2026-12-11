@@ -215,4 +215,54 @@ describe('PaymentsService.list (BO-102)', () => {
 
     await expect(pending).resolves.toMatchObject({ status: 'Refunded' });
   });
+
+  it('health() maps the last payment date to millis and keeps the flags', async () => {
+    const pending = firstValueFrom(service.health());
+
+    httpMock.expectOne(`${environment.API_BASE_URL}/admin/payments/health`).flush({
+      pending2m: 5,
+      pending30m: 2,
+      refundPending: 3,
+      mismatches: 1,
+      lastPaymentAt: '2026-12-11T10:00:00+00:00',
+      workerEnabled: true,
+      simulatorEnabled: false,
+      sandbox: false,
+      configured: true,
+    });
+
+    const health = await pending;
+
+    expect(health.lastPaymentAt).toBe(Date.parse('2026-12-11T10:00:00+00:00'));
+    expect(health.workerEnabled).toBe(true);
+    expect(health.configured).toBe(true);
+  });
+
+  it('health() keeps a null last payment', async () => {
+    const pending = firstValueFrom(service.health());
+
+    httpMock.expectOne(`${environment.API_BASE_URL}/admin/payments/health`).flush({
+      pending2m: 0,
+      pending30m: 0,
+      refundPending: 0,
+      mismatches: 0,
+      lastPaymentAt: null,
+      workerEnabled: false,
+      simulatorEnabled: false,
+      sandbox: true,
+      configured: false,
+    });
+
+    await expect(pending).resolves.toMatchObject({ lastPaymentAt: null });
+  });
+
+  it('reconcile() posts to the admin endpoint and returns the counts', async () => {
+    const pending = firstValueFrom(service.reconcile());
+
+    const request = httpMock.expectOne(`${environment.API_BASE_URL}/admin/payments/reconcile`);
+    expect(request.request.method).toBe('POST');
+    request.flush({ reconciled: 4, unverified: 2 });
+
+    await expect(pending).resolves.toEqual({ reconciled: 4, unverified: 2 });
+  });
 });

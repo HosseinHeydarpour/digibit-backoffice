@@ -9,6 +9,7 @@ import { MessageService } from 'primeng/api';
 import { routes as APP_ROUTES } from '../../app.routes';
 
 import { PaymentDetailPage } from './payment-detail/payment-detail';
+import { PaymentHealthPage } from './payment-health/payment-health';
 import { PaymentList } from './payment-list/payment-list';
 import { PAYMENTS_ROUTES } from './payments.routes';
 import { RefundQueue } from './refund-queue/refund-queue';
@@ -75,6 +76,7 @@ describe('Payments routes (BO-102)', () => {
     expect(loaded.map((route) => route.component)).toEqual([
       PaymentList,
       RefundQueue,
+      PaymentHealthPage,
       PaymentDetailPage,
     ]);
   });
@@ -88,8 +90,8 @@ describe('Payments routes (BO-102)', () => {
     }
   });
 
-  it('declares the refund queue before the :id route so /refunds is not an id', () => {
-    expect(PAYMENTS_ROUTES.map((route) => route.path)).toEqual(['', 'refunds', ':id']);
+  it('declares the queue and health routes before :id', () => {
+    expect(PAYMENTS_ROUTES.map((route) => route.path)).toEqual(['', 'refunds', 'health', ':id']);
   });
 
   it('the detail route resolves its record and re-runs on retry', () => {

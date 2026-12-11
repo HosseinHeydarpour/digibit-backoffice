@@ -1,0 +1,267 @@
+<app-page-header title="سلامت درگاه" description="صف پرداخت، عودت، اختلاف مبلغ و وضعیت کارگر تطبیق">
+  <div page-header-actions class="flex flex-wrap gap-2">
+    <button
+      type="button"
+      pButton
+      severity="secondary"
+      [outlined]="true"
+      (click)="retry()"
+      class="min-h-10 max-sm:min-h-11"
+      data-health-refresh
+    >
+      <i class="pi pi-refresh text-xs" aria-hidden="true"></i>
+      به‌روزرسانی
+    </button>
+    @if (canManage()) {
+      <button
+        type="button"
+        pButton
+        (click)="reconcile()"
+        [disabled]="reconciling()"
+        pLoading
+        [loading]="reconciling()"
+        class="min-h-10 max-sm:min-h-11"
+        data-reconcile
+      >
+        <i class="pi pi-sync text-xs" aria-hidden="true"></i>
+        اجرای تطبیق
+      </button>
+    }
+  </div>
+</app-page-header>
+
+@if (failed() && health() === null) {
+  <div
+    class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+  >
+    <app-error-state title="دریافت وضعیت درگاه ناموفق بود" (retry)="retry()" />
+  </div>
+} @else if (health(); as health) {
+  @if (failed()) {
+    <p
+      role="alert"
+      class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-300"
+      data-stale-warning
+    >
+      آخرین به‌روزرسانی ناموفق بود؛ اعداد زیر از آخرین پاسخ سالم هستند.
+    </p>
+  }
+
+  @if (issues() === 0) {
+    <div
+      role="status"
+      class="mb-4 flex items-center gap-3 rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800 dark:border-green-900/60 dark:bg-green-900/20 dark:text-green-300"
+      data-health-clear
+    >
+      <i class="pi pi-check-circle" aria-hidden="true"></i>
+      هیچ پرداخت معلق، عودت منتظر یا اختلاف مبلغی وجود ندارد.
+    </div>
+  }
+
+  <div class="mb-6 grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 xl:grid-cols-4">
+    <app-stat-card
+      data-pending-2m
+      [value]="pending2m()"
+      label="در انتظار بیش از ۲ دقیقه"
+      icon="pi pi-clock"
+      [tone]="health.pending2m > 0 ? 'warning' : 'positive'"
+      footerText="پنجرهٔ بعدی کارگر تطبیق"
+      [actionable]="true"
+      (cardClick)="openPending()"
+    />
+    <app-stat-card
+      data-pending-30m
+      [value]="pending30m()"
+      label="در انتظار بیش از ۳۰ دقیقه"
+      icon="pi pi-exclamation-triangle"
+      [tone]="health.pending30m > 0 ? 'negative' : 'positive'"
+      footerText="لبهٔ انقضا؛ بررسی فوری"
+      [actionable]="true"
+      (cardClick)="openPending()"
+    />
+    <app-stat-card
+      data-refund-pending
+      [value]="refundPending()"
+      label="در انتظار عودت"
+      icon="pi pi-replay"
+      [tone]="health.refundPending > 0 ? 'warning' : 'positive'"
+      footerText="صف تسویهٔ دستی"
+      [actionable]="true"
+      (cardClick)="openRefunds()"
+    />
+    <app-stat-card
+      data-mismatches
+      [value]="mismatches()"
+      label="اختلاف مبلغ (‎-50)"
+      icon="pi pi-exclamation-circle"
+      [tone]="health.mismatches > 0 ? 'negative' : 'positive'"
+      footerText="نیازمند تطبیق دستی"
+      [actionable]="true"
+      (cardClick)="openMismatches()"
+    />
+  </div>
+
+  @if (!health.workerEnabled) {
+    <div
+      role="alert"
+      class="mb-4 flex items-start gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-900/20 dark:text-red-300"
+      data-worker-warning
+    >
+      <i class="pi pi-exclamation-triangle mt-0.5" aria-hidden="true"></i>
+      <span>
+        کارگر تطبیق خاموش است. پرداخت‌های جاافتاده خودکار نجات پیدا نمی‌کنند و باید دستی تطبیق شوند.
+        تا روشن‌شدن آن، «اجرای تطبیق» را دوره‌ای بزن.
+      </span>
+    </div>
+  }
+
+  @if (health.sandbox) {
+    <div
+      role="alert"
+      class="mb-4 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-200"
+      data-sandbox-warning
+    >
+      <i class="pi pi-exclamation-triangle mt-0.5" aria-hidden="true"></i>
+      <span>
+        درگاه روی حالت آزمایشی (sandbox) است؛ پرداخت‌های واقعی انجام نمی‌شوند. روشن‌بودن آن در محیط
+        تولید مجاز نیست.
+      </span>
+    </div>
+  }
+
+  @if (health.simulatorEnabled) {
+    <div
+      role="alert"
+      class="mb-4 flex items-start gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-900/20 dark:text-red-300"
+      data-simulator-warning
+    >
+      <i class="pi pi-desktop mt-0.5" aria-hidden="true"></i>
+      <span>شبیه‌ساز درگاه روشن است. این حالت فقط برای توسعه است و نباید در تولید اجرا شود.</span>
+    </div>
+  }
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <section
+      class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+      aria-labelledby="health-status-title"
+    >
+      <h2
+        id="health-status-title"
+        class="mb-4 flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white"
+      >
+        <i class="pi pi-heart text-primary" aria-hidden="true"></i>
+        وضعیت کارگر و پیکربندی
+      </h2>
+
+      <dl class="space-y-3 text-sm">
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">کارگر تطبیق</dt>
+          <dd>
+            <span
+              class="inline-flex rounded-full px-3 py-1 text-xs font-medium"
+              [class]="
+                health.workerEnabled
+                  ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                  : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+              "
+              data-worker-status
+            >
+              {{ health.workerEnabled ? 'فعال' : 'غیرفعال' }}
+            </span>
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">پیکربندی درگاه</dt>
+          <dd>
+            <span
+              class="inline-flex rounded-full px-3 py-1 text-xs font-medium"
+              [class]="
+                health.configured
+                  ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                  : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+              "
+              data-configured-status
+            >
+              {{ health.configured ? 'آماده' : 'ناقص' }}
+            </span>
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">حالت محیط</dt>
+          <dd class="text-gray-900 dark:text-white">
+            {{ health.sandbox ? 'آزمایشی (sandbox)' : 'تولید (live)' }}
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">شبیه‌ساز</dt>
+          <dd class="text-gray-900 dark:text-white">
+            {{ health.simulatorEnabled ? 'روشن' : 'خاموش' }}
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-500 dark:text-gray-400">آخرین پرداخت</dt>
+          <dd class="text-gray-900 dark:text-white">
+            @if (health.lastPaymentAt !== null) {
+              {{ health.lastPaymentAt | persianDate: 'long' }}
+            } @else {
+              <span class="text-gray-400 dark:text-gray-500">هنوز پرداختی ثبت نشده</span>
+            }
+          </dd>
+        </div>
+      </dl>
+
+      <p
+        class="mt-4 border-t border-gray-100 pt-4 text-xs leading-6 text-gray-500 dark:border-gray-700 dark:text-gray-400"
+      >
+        <i class="pi pi-link text-xs" aria-hidden="true"></i>
+        آدرس بازگشت پرداخت (PublicBaseUrl) در تنظیمات سرور تعیین می‌شود و در این پاسخ نیست؛ برای
+        تغییرش تنظیمات سرور را ویرایش کن، نه این صفحه را.
+      </p>
+    </section>
+
+    <section
+      class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+      aria-labelledby="health-run-title"
+    >
+      <h2
+        id="health-run-title"
+        class="mb-4 flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white"
+      >
+        <i class="pi pi-sync text-primary" aria-hidden="true"></i>
+        آخرین اجرای دستی
+      </h2>
+
+      @if (lastRun(); as run) {
+        <dl class="space-y-3 text-sm" data-last-run>
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-gray-500 dark:text-gray-400">پرداخت‌های بررسی‌شده</dt>
+            <dd class="tabular-nums text-gray-900 dark:text-white">{{ run.reconciled }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-gray-500 dark:text-gray-400">مورد تاییدنشدهٔ جاروشده</dt>
+            <dd class="tabular-nums text-gray-900 dark:text-white">{{ run.unverified }}</dd>
+          </div>
+        </dl>
+      } @else {
+        <p class="text-sm leading-6 text-gray-500 dark:text-gray-400">
+          هنوز در این نشست تطبیق دستی اجرا نشده است. کارگر خودکار، پرداخت‌های در انتظار را هر دو
+          دقیقه بررسی می‌کند.
+        </p>
+      }
+
+      <div class="mt-4 flex flex-wrap gap-2 text-sm">
+        <a routerLink="/payments" class="font-medium text-primary hover:underline">
+          همهٔ تراکنش‌ها
+        </a>
+        <span class="text-gray-300 dark:text-gray-600" aria-hidden="true">|</span>
+        <a routerLink="/payments/refunds" class="font-medium text-primary hover:underline">
+          صف عودت
+        </a>
+      </div>
+    </section>
+  </div>
+} @else {
+  <div class="p-4">
+    <app-loading-block [loading]="true" variant="cards" [columns]="4" />
+  </div>
+}

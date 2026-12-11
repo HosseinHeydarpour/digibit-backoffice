@@ -12,6 +12,7 @@ import { permissionGuard } from '@core/guards/permission.guard';
 
 import { PaymentDetailPage } from './payment-detail/payment-detail';
 import { paymentDetailResolver } from './payment-detail/payment-detail.resolver';
+import { PaymentHealthPage } from './payment-health/payment-health';
 import { PaymentList } from './payment-list/payment-list';
 import { RefundQueue } from './refund-queue/refund-queue';
 
@@ -38,6 +39,17 @@ export const PAYMENTS_ROUTES: Routes = [
     data: {
       title: 'صف عودت',
       breadcrumb: 'صف عودت',
+      permission: PAYMENTS_PERMISSION,
+    },
+  },
+  {
+    path: 'health',
+    component: PaymentHealthPage,
+    title: 'سلامت درگاه',
+    canActivate: [permissionGuard],
+    data: {
+      title: 'سلامت درگاه',
+      breadcrumb: 'سلامت درگاه',
       permission: PAYMENTS_PERMISSION,
     },
   },

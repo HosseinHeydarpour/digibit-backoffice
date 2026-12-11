@@ -1,6 +1,7 @@
 import { Canvas, Meta } from '@storybook/addon-docs/blocks';
 
 import * as PaymentDetailStories from '../app/features/payments/payment-detail/payment-detail.stories';
+import * as PaymentHealthStories from '../app/features/payments/payment-health/payment-health.stories';
 import * as PaymentListStories from '../app/features/payments/payment-list/payment-list.stories';
 import * as RefundQueueStories from '../app/features/payments/refund-queue/refund-queue.stories';
 
@@ -40,6 +41,9 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
   خروجی صفحه‌به‌صفحه تا `total` می‌رود، چون endpoint سقف ۱۰۰ ردیف در هر صفحه دارد.
 - **صف عودت فقط RefundPending است.** تایید واریز بدون شمارهٔ پیگیری ارسال نمی‌شود؛ نظر سرور
   مرجع است و تایید دوباره 409 می‌گیرد. ردیف فقط بعد از پاسخ موفق از صف خارج می‌شود.
+- **سلامت درگاه دو دقیقه‌ای است.** شمارنده‌های Pending ‎>۲m/‎>۳۰m، عودت و اختلاف ‎-50 هر کدام به
+  لیست فیلترشدهٔ خودشان لینک‌اند. polling هر ۶۰ ثانیه و فقط در تب دیده‌شده اجرا می‌شود؛
+  `PublicBaseUrl` در پاسخ نیست و به‌صورت یادداشت سرور توضیح داده می‌شود.
 
 **English**
 
@@ -59,6 +63,9 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
 - **The refund queue holds only RefundPending.** A confirmation without a bank reference is never
   sent; the server stays the authority and a second confirmation answers 409. The row leaves the
   queue only after the server agrees.
+- **Health is the two-minute view.** Pending ‎>2m/‎>30m, refunds and ‎-50 mismatches each link to
+  their filtered list. Polling runs every 60 seconds and only in a visible tab; `PublicBaseUrl`
+  is not in the response and is explained as a server note.
 
 ## پیش‌نمایش / Preview
 
@@ -95,3 +102,17 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
 <Canvas of={RefundQueueStories.Loading} />
 
 <Canvas of={RefundQueueStories.LoadError} />
+
+## سلامت درگاه / Gateway health
+
+<Canvas of={PaymentHealthStories.Default} />
+
+<Canvas of={PaymentHealthStories.AllClear} />
+
+<Canvas of={PaymentHealthStories.WorkerOff} />
+
+<Canvas of={PaymentHealthStories.UnsafeConfig} />
+
+<Canvas of={PaymentHealthStories.Loading} />
+
+<Canvas of={PaymentHealthStories.LoadError} />
