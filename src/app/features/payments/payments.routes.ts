@@ -13,6 +13,7 @@ import { permissionGuard } from '@core/guards/permission.guard';
 import { PaymentDetailPage } from './payment-detail/payment-detail';
 import { paymentDetailResolver } from './payment-detail/payment-detail.resolver';
 import { PaymentList } from './payment-list/payment-list';
+import { RefundQueue } from './refund-queue/refund-queue';
 
 /** One spelling of the module permission — same string as `menu.ts`. */
 export const PAYMENTS_PERMISSION = 'payments.view';
@@ -26,6 +27,17 @@ export const PAYMENTS_ROUTES: Routes = [
     data: {
       title: 'پرداخت‌ها',
       breadcrumb: 'پرداخت‌ها',
+      permission: PAYMENTS_PERMISSION,
+    },
+  },
+  {
+    path: 'refunds',
+    component: RefundQueue,
+    title: 'صف عودت',
+    canActivate: [permissionGuard],
+    data: {
+      title: 'صف عودت',
+      breadcrumb: 'صف عودت',
       permission: PAYMENTS_PERMISSION,
     },
   },

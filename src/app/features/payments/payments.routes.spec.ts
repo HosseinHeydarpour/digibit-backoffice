@@ -11,6 +11,7 @@ import { routes as APP_ROUTES } from '../../app.routes';
 import { PaymentDetailPage } from './payment-detail/payment-detail';
 import { PaymentList } from './payment-list/payment-list';
 import { PAYMENTS_ROUTES } from './payments.routes';
+import { RefundQueue } from './refund-queue/refund-queue';
 
 @Component({
   selector: 'app-payments-host',
@@ -71,7 +72,11 @@ describe('Payments routes (BO-102)', () => {
     const loaded = await (payments?.loadChildren as () => Promise<Routes>)();
 
     expect(loaded).toBe(PAYMENTS_ROUTES);
-    expect(loaded.map((route) => route.component)).toEqual([PaymentList, PaymentDetailPage]);
+    expect(loaded.map((route) => route.component)).toEqual([
+      PaymentList,
+      RefundQueue,
+      PaymentDetailPage,
+    ]);
   });
 
   it('declares payments.view, a title and a breadcrumb on every route', () => {
@@ -81,6 +86,10 @@ describe('Payments routes (BO-102)', () => {
       expect(route.data?.['breadcrumb']).toBeTruthy();
       expect(route.title).toBeTruthy();
     }
+  });
+
+  it('declares the refund queue before the :id route so /refunds is not an id', () => {
+    expect(PAYMENTS_ROUTES.map((route) => route.path)).toEqual(['', 'refunds', ':id']);
   });
 
   it('the detail route resolves its record and re-runs on retry', () => {

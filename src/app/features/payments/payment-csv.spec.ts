@@ -1,5 +1,5 @@
-import type { PaymentListItem } from './models/payment.model';
-import { buildPaymentsCsv } from './payment-csv';
+import type { PaymentListItem, RefundQueueItem } from './models/payment.model';
+import { buildPaymentsCsv, buildRefundQueueCsv } from './payment-csv';
 
 const ROW: PaymentListItem = {
   id: 'p-1',
@@ -75,5 +75,41 @@ describe('buildPaymentsCsv (BO-102)', () => {
     const csv = buildPaymentsCsv([]);
 
     expect(csv.split('\r\n')).toHaveLength(1);
+  });
+});
+
+describe('buildRefundQueueCsv (BO-105)', () => {
+  const QUEUE_ROW: RefundQueueItem = {
+    id: 'p-1',
+    orderId: 'o-1',
+    orderCode: 'DB-140512-0042',
+    amount: 1_250_000,
+    authority: 'A0000000000000000000000000000wwOGYpd',
+    referenceId: '201',
+    gatewayCode: -63,
+    lastError: 'تسویهٔ دستی',
+    verifiedAt: 1_766_000_060_000,
+  };
+
+  it('starts with a BOM and prints the queue headers', () => {
+    const csv = buildRefundQueueCsv([QUEUE_ROW]);
+
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(csv.split('\r\n')[0]).toContain('کد سفارش');
+    expect(csv.split('\r\n')[0]).toContain('شمارهٔ ارجاع');
+    expect(csv.split('\r\n')[0]).toContain('تاریخ تایید');
+  });
+
+  it('neutralises a formula in the reason', () => {
+    const csv = buildRefundQueueCsv([{ ...QUEUE_ROW, lastError: '=SUM(A1)' }]);
+
+    expect(csv).toContain("'=SUM(A1)");
+  });
+
+  it('prints an empty date cell when verifiedAt is missing', () => {
+    const csv = buildRefundQueueCsv([{ ...QUEUE_ROW, verifiedAt: null }]);
+    const cells = csv.split('\r\n')[1].split(',');
+
+    expect(cells.at(-1)).toBe('');
   });
 });

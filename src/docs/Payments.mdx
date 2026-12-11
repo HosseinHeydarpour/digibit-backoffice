@@ -2,6 +2,7 @@ import { Canvas, Meta } from '@storybook/addon-docs/blocks';
 
 import * as PaymentDetailStories from '../app/features/payments/payment-detail/payment-detail.stories';
 import * as PaymentListStories from '../app/features/payments/payment-list/payment-list.stories';
+import * as RefundQueueStories from '../app/features/payments/refund-queue/refund-queue.stories';
 
 <Meta title="Features/Payments" />
 
@@ -37,6 +38,8 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
   موقت استفاده می‌شود؛ کپی ناموفق پیام موفقیت نمی‌دهد.
 - **CSV امن است.** BOM، سرستون فارسی، وضعیت انسانی و سلول‌های `= + - @` با quote خنثی می‌شوند.
   خروجی صفحه‌به‌صفحه تا `total` می‌رود، چون endpoint سقف ۱۰۰ ردیف در هر صفحه دارد.
+- **صف عودت فقط RefundPending است.** تایید واریز بدون شمارهٔ پیگیری ارسال نمی‌شود؛ نظر سرور
+  مرجع است و تایید دوباره 409 می‌گیرد. ردیف فقط بعد از پاسخ موفق از صف خارج می‌شود.
 
 **English**
 
@@ -53,6 +56,9 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
   temporary textarea is used; a failed copy never claims success.
 - **The CSV is hardened.** BOM, Persian headers, human status labels and quoted `= + - @` cells.
   The export walks pages up to `total` because the endpoint caps a page at 100 rows.
+- **The refund queue holds only RefundPending.** A confirmation without a bank reference is never
+  sent; the server stays the authority and a second confirmation answers 409. The row leaves the
+  queue only after the server agrees.
 
 ## پیش‌نمایش / Preview
 
@@ -77,3 +83,15 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
 <Canvas of={PaymentDetailStories.RefundPending} />
 
 <Canvas of={PaymentDetailStories.LoadError} />
+
+## صف عودت / Refund queue
+
+<Canvas of={RefundQueueStories.Default} />
+
+<Canvas of={RefundQueueStories.ConfirmDialog} />
+
+<Canvas of={RefundQueueStories.Empty} />
+
+<Canvas of={RefundQueueStories.Loading} />
+
+<Canvas of={RefundQueueStories.LoadError} />

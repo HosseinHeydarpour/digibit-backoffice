@@ -1,6 +1,6 @@
 import { formatPersianDate } from '@shared/pipes/persian-date.pipe';
 
-import type { PaymentListItem } from './models/payment.model';
+import type { PaymentListItem, RefundQueueItem } from './models/payment.model';
 import { paymentStatusLabel } from './payment-status';
 
 /** Excel needs the BOM or Persian headers open as mojibake. */
@@ -46,6 +46,33 @@ export function buildPaymentsCsv(rows: readonly PaymentListItem[]): string {
       cell(row.gatewayCode),
       cell(row.attempts),
       cell(formatPersianDate(row.createdAt)),
+    ].join(','),
+  );
+
+  return BOM + [header.join(','), ...lines].join('\r\n');
+}
+
+/** The refund queue's own export: same escaping, only the filtered rows (BO-105). */
+export function buildRefundQueueCsv(rows: readonly RefundQueueItem[]): string {
+  const header = [
+    'کد سفارش',
+    'مبلغ (تومان)',
+    'شمارهٔ ارجاع',
+    'Authority',
+    'کد درگاه',
+    'دلیل',
+    'تاریخ تایید',
+  ];
+
+  const lines = rows.map((row) =>
+    [
+      cell(row.orderCode),
+      cell(row.amount),
+      cell(row.referenceId),
+      cell(row.authority),
+      cell(row.gatewayCode),
+      cell(row.lastError),
+      cell(row.verifiedAt === null ? '' : formatPersianDate(row.verifiedAt)),
     ].join(','),
   );
 

@@ -173,4 +173,46 @@ describe('PaymentsService.list (BO-102)', () => {
 
     await expect(pending).rejects.toMatchObject({ status: 404 });
   });
+
+  it('refunds() reads the queue and maps its dates', async () => {
+    const pending = firstValueFrom(service.refunds());
+
+    httpMock.expectOne(`${environment.API_BASE_URL}/admin/payments/refunds`).flush({
+      items: [
+        {
+          id: 'p-1',
+          orderId: 'o-1',
+          orderCode: 'DB-140512-0042',
+          amount: 1_250_000,
+          authority: 'A0000000000000000000000000000wwOGYpd',
+          referenceId: '201',
+          gatewayCode: -63,
+          lastError: 'تسویهٔ دستی',
+          verifiedAt: '2026-12-11T10:01:00+00:00',
+        },
+      ],
+      total: 1,
+    });
+
+    const rows = await pending;
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.verifiedAt).toBe(Date.parse('2026-12-11T10:01:00+00:00'));
+    expect(rows[0]?.lastError).toBe('تسویهٔ دستی');
+  });
+
+  it('completeRefund() posts the reference and optional note', async () => {
+    const pending = firstValueFrom(
+      service.completeRefund('p-1', { reference: 'REF-1', note: 'واریز شد' }),
+    );
+
+    const request = httpMock.expectOne(`${environment.API_BASE_URL}/payments/p-1/refund/complete`);
+
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ reference: 'REF-1', note: 'واریز شد' });
+
+    request.flush({ status: 'Refunded', orderStatus: 'Refunded', message: 'تایید شد' });
+
+    await expect(pending).resolves.toMatchObject({ status: 'Refunded' });
+  });
 });

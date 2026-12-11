@@ -20,6 +20,9 @@ import type {
   PaymentPage,
   PaymentQuery,
   PaymentStatus,
+  RefundCompleteInput,
+  RefundQueueItem,
+  RefundResult,
 } from '../models/payment.model';
 
 const PAYMENTS_PATH = '/admin/payments';
@@ -59,6 +62,18 @@ interface RawPaymentDetail extends RawPaymentRow {
   readonly cardHash: string | null;
   readonly refundReference: string | null;
   readonly refundedAt: string | number | null;
+}
+
+interface RawRefundRow {
+  readonly id: string;
+  readonly orderId: string;
+  readonly orderCode: string;
+  readonly amount: number;
+  readonly authority: string;
+  readonly referenceId: string | null;
+  readonly gatewayCode: number | null;
+  readonly lastError: string | null;
+  readonly verifiedAt: string | number | null;
 }
 
 /** ISO string or epoch ms → UTC millis; absent stays absent. */
@@ -166,6 +181,21 @@ export function mapPaymentDetail(raw: RawPaymentDetail): PaymentDetail {
   };
 }
 
+/** `GET /admin/payments/refunds` — only the RefundPending rows (BO-105). */
+export function mapRefundQueueItem(raw: RawRefundRow): RefundQueueItem {
+  return {
+    id: raw.id,
+    orderId: raw.orderId,
+    orderCode: raw.orderCode,
+    amount: raw.amount,
+    authority: raw.authority,
+    referenceId: raw.referenceId,
+    gatewayCode: raw.gatewayCode,
+    lastError: raw.lastError,
+    verifiedAt: nullableMillis(raw.verifiedAt),
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class PaymentsService {
   private readonly api = inject(ApiService);
@@ -191,5 +221,23 @@ export class PaymentsService {
     return this.api
       .get<RawPaymentDetail>(`${PAYMENTS_PATH}/${encodeURIComponent(id)}`)
       .pipe(map(mapPaymentDetail));
+  }
+
+  /** `GET /admin/payments/refunds` — the manual settlement queue. */
+  refunds(): Observable<readonly RefundQueueItem[]> {
+    return this.api
+      .get<{ items: readonly RawRefundRow[]; total: number }>(`${PAYMENTS_PATH}/refunds`)
+      .pipe(map((answer) => answer.items.map(mapRefundQueueItem)));
+  }
+
+  /**
+   * `POST /payments/{id}/refund/complete` — finance confirms the bank transfer.
+   * The reference is mandatory on both ends; a second confirmation answers 409.
+   */
+  completeRefund(id: string, input: RefundCompleteInput): Observable<RefundResult> {
+    return this.api.post<RefundResult>(
+      `/payments/${encodeURIComponent(id)}/refund/complete`,
+      input,
+    );
   }
 }
