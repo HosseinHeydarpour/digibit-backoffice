@@ -1,0 +1,58 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as PaymentListStories from '../app/features/payments/payment-list/payment-list.stories';
+
+<Meta title="Features/Payments" />
+
+# پرداخت‌ها / Payments
+
+ماژول پرداخت پنل: لیست تراکنش‌های زرین‌پال، جزئیات، عودت و سلامت درگاه. این صفحه با
+`payments.view` باز می‌شود و نوشتن‌ها `payments.manage` می‌خواهند.
+
+The panel's payments module: the ZarinPal transaction list, detail, refunds and gateway health.
+Reading needs `payments.view`; writes need `payments.manage`.
+
+## کاربرد / Use case
+
+وقتی پشتیبانی باید بداند یک پرداخت تایید شده، در انتظار است یا شکست خورده، و وقتی مالی باید
+عودت را تایید کند. **این صفحه برای پرداخت مشتری نیست**؛ مشتری در checkout خودش پرداخت می‌کند.
+
+Use it when support needs to know whether a payment is verified, pending or failed, and when
+finance must confirm a refund. **This is not the customer's payment page**; checkout owns that.
+
+## رفتارها / Behaviour
+
+- **لیست، جزئیات، صف عودت و سلامت** هر کدام مسیر خودشان را دارند و همه با `permissionGuard`
+  محافظت می‌شوند؛ deep link بدون مجوز به `/forbidden` می‌رود.
+- **فیلترها در URL‌اند.** `status`، `code`، `from`، `to`، `query`، `page` و `size` قابل اشتراک‌اند
+  و Back/Forward را دنبال می‌کنند.
+- **وضعیت‌ها همان مقادیر سرورند.** `Pending`، `Verified`، `Failed`، `Expired`، `RefundPending` و
+  `Refunded`؛ کوچک‌کردن حروف باعث می‌شود فیلتر هیچ ردیفی برنگرداند.
+- **مبلغ تومان است.** `gatewayAmountRial` فقط برای مقایسهٔ درگاه است و در UI نمایش داده نمی‌شود.
+- **کارت فقط ماسک است.** `cardPan` از سرور ماسک‌شده می‌آید و `cardHash` هرگز رندر نمی‌شود.
+- **CSV امن است.** BOM، سرستون فارسی، وضعیت انسانی و سلول‌های `= + - @` با quote خنثی می‌شوند.
+  خروجی صفحه‌به‌صفحه تا `total` می‌رود، چون endpoint سقف ۱۰۰ ردیف در هر صفحه دارد.
+
+**English**
+
+- **List, detail, refund queue and health** each have their own route, guarded by
+  `permissionGuard`; a deep link without the grant lands on `/forbidden`.
+- **Filters live in the URL.** `status`, `code`, `from`, `to`, `query`, `page` and `size` are
+  shareable and follow Back/Forward.
+- **Statuses are the server's values.** Lowercasing them makes the filter match nothing.
+- **Amounts are Toman.** `gatewayAmountRial` exists for the gateway comparison only.
+- **Cards are masks only.** `cardPan` arrives masked; `cardHash` is never rendered.
+- **The CSV is hardened.** BOM, Persian headers, human status labels and quoted `= + - @` cells.
+  The export walks pages up to `total` because the endpoint caps a page at 100 rows.
+
+## پیش‌نمایش / Preview
+
+<Canvas of={PaymentListStories.Default} />
+
+<Canvas of={PaymentListStories.Empty} />
+
+<Canvas of={PaymentListStories.Loading} />
+
+<Canvas of={PaymentListStories.LoadError} />
+
+<Canvas of={PaymentListStories.FilteredEmpty} />

@@ -10,6 +10,11 @@ import { routes as APP_ROUTES } from '../../app.routes';
 
 import { BreadcrumbService } from './breadcrumb';
 
+// Real-router navigation lazy-loads chunks; under the full suite the default 5s
+// can expire while other workers compile, so this file's integration tests get
+// a wider window. A green run must not depend on which worker won the CPU.
+vi.setConfig({ testTimeout: 15_000 });
+
 const SESSION_USER: SessionUser = {
   id: 'test',
   fullName: 'کاربر آزمون',

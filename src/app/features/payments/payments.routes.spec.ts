@@ -1,0 +1,113 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router, RouterOutlet, type Route, type Routes } from '@angular/router';
+import { PermissionsService } from '@core/auth/permissions.service';
+import { MessageService } from 'primeng/api';
+
+import { routes as APP_ROUTES } from '../../app.routes';
+
+import { PaymentList } from './payment-list/payment-list';
+import { PAYMENTS_ROUTES } from './payments.routes';
+
+@Component({
+  selector: 'app-payments-host',
+  imports: [RouterOutlet],
+  template: '<router-outlet />',
+})
+class Host {}
+
+@Component({ selector: 'app-forbidden-marker', template: '<p>403 marker</p>' })
+class ForbiddenMarker {}
+
+const ROUTES: Routes = [
+  {
+    path: '',
+    children: [
+      { path: 'payments', children: PAYMENTS_ROUTES },
+      { path: 'forbidden', component: ForbiddenMarker },
+    ],
+  },
+];
+
+function setup(allowed: boolean): {
+  fixture: ReturnType<typeof TestBed.createComponent<Host>>;
+  router: Router;
+} {
+  TestBed.configureTestingModule({
+    imports: [Host],
+    providers: [
+      provideRouter(ROUTES),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      {
+        provide: PermissionsService,
+        useValue: {
+          permissions: signal(allowed ? ['payments.view'] : []),
+          hasPermission: () => allowed,
+        },
+      },
+      { provide: MessageService, useValue: { add: vi.fn(), clear: vi.fn() } },
+    ],
+  });
+
+  const fixture = TestBed.createComponent(Host);
+  const router = TestBed.inject(Router);
+
+  return { fixture, router };
+}
+
+describe('Payments routes (BO-102)', () => {
+  it('mounts the module lazily in app.routes.ts', async () => {
+    const layout = APP_ROUTES.find((route) => route.path === '');
+    const payments = layout?.children?.find((route) => route.path === 'payments') as
+      Route | undefined;
+
+    expect(payments).toBeDefined();
+    expect(payments?.data?.['permission']).toBe('payments.view');
+
+    const loaded = await (payments?.loadChildren as () => Promise<Routes>)();
+
+    expect(loaded).toBe(PAYMENTS_ROUTES);
+    expect(loaded[0]?.component).toBe(PaymentList);
+  });
+
+  it('declares payments.view, a title and a breadcrumb on the list route', () => {
+    const route = PAYMENTS_ROUTES[0];
+
+    expect(route.data?.['permission']).toBe('payments.view');
+    expect(route.data?.['title']).toBe('پرداخت‌ها');
+    expect(route.data?.['breadcrumb']).toBe('پرداخت‌ها');
+    expect(route.title).toBe('پرداخت‌ها');
+  });
+
+  it('renders the list with payments.view', async () => {
+    const { fixture, router } = setup(true);
+    const httpMock = TestBed.inject(HttpTestingController);
+
+    const navigation = router.navigateByUrl('/payments');
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    httpMock
+      .expectOne((request) => request.url.endsWith('/admin/payments'))
+      .flush({ items: [], total: 0, page: 1, pageSize: 20 });
+
+    await navigation;
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-payment-list')).toBeTruthy();
+  });
+
+  it('sends a direct URL without the grant to /forbidden', async () => {
+    const { fixture, router } = setup(false);
+
+    await router.navigateByUrl('/payments');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-forbidden-marker')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-payment-list')).toBeNull();
+  });
+});

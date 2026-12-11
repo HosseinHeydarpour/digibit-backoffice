@@ -1,0 +1,30 @@
+// src/app/features/payments/payments.routes.ts
+//
+// The payments module's routes (BO-102..BO-106). `app.routes.ts` keeps one
+// `loadChildren` pointer and the module owns its pages, resolvers and `data`.
+//
+// Every page declares the SAME `payments.view` grant the sidebar item carries,
+// and `permissionGuard` sends a direct URL without it to `/forbidden`; the
+// parent `canMatch` in `app.routes.ts` refuses to download the chunk at all.
+
+import { Routes } from '@angular/router';
+import { permissionGuard } from '@core/guards/permission.guard';
+
+import { PaymentList } from './payment-list/payment-list';
+
+/** One spelling of the module permission — same string as `menu.ts`. */
+export const PAYMENTS_PERMISSION = 'payments.view';
+
+export const PAYMENTS_ROUTES: Routes = [
+  {
+    path: '',
+    component: PaymentList,
+    title: 'پرداخت‌ها',
+    canActivate: [permissionGuard],
+    data: {
+      title: 'پرداخت‌ها',
+      breadcrumb: 'پرداخت‌ها',
+      permission: PAYMENTS_PERMISSION,
+    },
+  },
+];

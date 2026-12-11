@@ -1,0 +1,342 @@
+<app-page-header
+  title="پرداخت‌ها"
+  description="تراکنش‌های درگاه زرین‌پال، استعلام و تطبیق"
+  [showBreadcrumb]="false"
+/>
+
+<section
+  class="rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
+  aria-label="فهرست تراکنش‌های پرداخت"
+>
+  <div class="flex flex-col gap-3 border-b border-gray-200 p-4 dark:border-gray-700">
+    <div class="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
+      <p-iconfield class="w-full lg:min-w-56 lg:flex-1">
+        <p-inputicon class="pi pi-search" />
+        <input
+          pInputText
+          [formControl]="queryControl"
+          class="w-full"
+          placeholder="کد سفارش، شمارهٔ ارجاع یا Authority"
+          aria-label="جستجوی تراکنش‌ها"
+        />
+      </p-iconfield>
+
+      <p-select
+        inputId="payments-status"
+        ariaLabel="وضعیت پرداخت"
+        [ngModel]="state().status"
+        (onChange)="onStatusFilter($event.value)"
+        [options]="statusSelectOptions"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        class="w-full lg:w-48"
+        styleClass="w-full"
+      />
+
+      <div class="w-full lg:w-36">
+        <label for="payments-code" class="mb-1 block text-xs text-gray-500 dark:text-gray-400">
+          کد درگاه
+        </label>
+        <input
+          pInputText
+          id="payments-code"
+          [formControl]="codeControl"
+          dir="ltr"
+          inputmode="numeric"
+          class="w-full text-left"
+          placeholder="مثلاً -50"
+          aria-label="کد پاسخ درگاه"
+        />
+      </div>
+
+      <div class="w-full lg:w-40">
+        <label for="payments-from" class="mb-1 block text-xs text-gray-500 dark:text-gray-400">
+          از تاریخ
+        </label>
+        <app-jalali-datepicker
+          [control]="fromControl"
+          inputId="payments-from"
+          placeholder="از تاریخ"
+          [overlay]="true"
+        />
+      </div>
+
+      <div class="w-full lg:w-40">
+        <label for="payments-to" class="mb-1 block text-xs text-gray-500 dark:text-gray-400">
+          تا تاریخ
+        </label>
+        <app-jalali-datepicker
+          [control]="toControl"
+          inputId="payments-to"
+          placeholder="تا تاریخ"
+          [overlay]="true"
+        />
+      </div>
+
+      @if (hasFilters()) {
+        <button
+          type="button"
+          pButton
+          [text]="true"
+          severity="secondary"
+          (click)="clearFilters()"
+          aria-label="پاک کردن فیلترها"
+          class="min-h-10 shrink-0 self-start max-sm:min-h-11 lg:self-auto"
+        >
+          <i class="pi pi-filter-slash text-xs" aria-hidden="true"></i>
+        </button>
+      }
+
+      <button
+        type="button"
+        pButton
+        [outlined]="true"
+        severity="secondary"
+        (click)="exportCsv()"
+        [disabled]="exporting()"
+        pLoading
+        [loading]="exporting()"
+        class="min-h-10 max-sm:min-h-11 lg:ms-auto"
+      >
+        <i class="pi pi-download text-xs" aria-hidden="true"></i>
+        خروجی CSV
+      </button>
+    </div>
+
+    @if (dateError(); as message) {
+      <p role="alert" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+    }
+
+    @if (codeError(); as message) {
+      <p role="alert" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+    }
+
+    @if (exportError(); as message) {
+      <p role="alert" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+    }
+  </div>
+
+  @if (isFetching() && page() !== null) {
+    <div
+      class="h-1 w-full overflow-hidden bg-primary/10"
+      role="progressbar"
+      aria-label="در حال به‌روزرسانی تراکنش‌ها"
+    >
+      <div class="h-full w-1/3 animate-pulse rounded-full bg-primary"></div>
+    </div>
+  }
+
+  @switch (outcome()) {
+    @case ('loading') {
+      <div class="p-4">
+        <app-loading-block [loading]="true" variant="table" [rows]="state().size" />
+      </div>
+    }
+
+    @case ('error') {
+      <div class="p-6">
+        <app-error-state
+          [title]="itemsError()!"
+          [description]="'لطفاً دوباره تلاش کنید.'"
+          (retry)="retry()"
+        />
+      </div>
+    }
+
+    @case ('empty') {
+      @if (hasFilters()) {
+        <app-empty-state
+          icon="pi pi-filter"
+          title="تراکنشی با این فیلترها پیدا نشد"
+          description="بازه، وضعیت یا کد را تغییر بده یا فیلترها را پاک کن."
+          actionLabel="پاک کردن فیلترها"
+          (action)="clearFilters()"
+        />
+      } @else if (state().page > 1) {
+        <app-empty-state
+          icon="pi pi-inbox"
+          title="در این صفحه تراکنشی نیست"
+          description="به صفحهٔ اول برگردید."
+          actionLabel="بازگشت به صفحهٔ اول"
+          (action)="goToPage(1)"
+        />
+      } @else {
+        <app-empty-state
+          icon="pi pi-credit-card"
+          title="هنوز تراکنشی ثبت نشده"
+          description="تراکنش‌ها با اولین پرداخت آنلاین ساخته می‌شوند."
+        />
+      }
+    }
+
+    @case ('data') {
+      <div class="overflow-x-auto">
+        <p-table [value]="tableRows()" dataKey="id" [rowHover]="true">
+          <ng-template pTemplate="header">
+            <tr>
+              <th scope="col">کد سفارش</th>
+              <th scope="col">مبلغ (تومان)</th>
+              <th scope="col">وضعیت</th>
+              <th scope="col" class="hidden lg:table-cell">شمارهٔ ارجاع</th>
+              <th scope="col" class="hidden md:table-cell">کد درگاه</th>
+              <th scope="col" class="hidden xl:table-cell">تلاش</th>
+              <th scope="col" class="hidden md:table-cell">تاریخ ثبت</th>
+              <th scope="col"><span class="sr-only">جزئیات</span></th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-item>
+            <tr (click)="openPayment(item.id)">
+              <td class="whitespace-nowrap">
+                <a
+                  [routerLink]="['/orders', item.orderId]"
+                  (click)="$event.stopPropagation()"
+                  class="inline-flex min-h-8 items-center font-mono text-sm font-medium text-primary hover:underline max-sm:min-h-11"
+                  [attr.aria-label]="'سفارش ' + item.orderCode"
+                >
+                  <bdi>#{{ item.orderCode }}</bdi>
+                </a>
+                <div
+                  class="max-w-40 truncate text-xs text-gray-500 dark:text-gray-400"
+                  [title]="item.authority"
+                >
+                  <bdi>{{ item.authority }}</bdi>
+                </div>
+              </td>
+              <td class="whitespace-nowrap tabular-nums">
+                {{ item.amount | toman: { unit: false } }}
+              </td>
+              <td>
+                <span
+                  class="inline-flex rounded-full px-3 py-1 text-xs font-medium leading-5"
+                  [class]="statusBadgeClass(item.status)"
+                >
+                  {{ statusLabel(item.status) }}
+                </span>
+              </td>
+              <td class="hidden whitespace-nowrap lg:table-cell">
+                @if (item.referenceId) {
+                  <bdi class="font-mono">{{ item.referenceId }}</bdi>
+                } @else {
+                  <span class="text-gray-400 dark:text-gray-500">ثبت نشده</span>
+                }
+              </td>
+              <td class="hidden whitespace-nowrap tabular-nums md:table-cell">
+                {{ item.gatewayCode === null ? '—' : item.gatewayCode }}
+              </td>
+              <td class="hidden whitespace-nowrap tabular-nums xl:table-cell">
+                {{ item.attempts | persianDigits }}
+              </td>
+              <td class="hidden whitespace-nowrap md:table-cell">
+                {{ item.createdAt | persianDate: 'short' }}
+              </td>
+              <td class="whitespace-nowrap text-end">
+                <a
+                  [routerLink]="['/payments', item.id]"
+                  (click)="$event.stopPropagation()"
+                  class="inline-flex min-h-8 items-center gap-1 rounded px-2 text-sm font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary max-sm:min-h-11"
+                  [attr.aria-label]="'جزئیات تراکنش ' + item.orderCode"
+                >
+                  جزئیات
+                  <i class="pi pi-angle-left text-xs" aria-hidden="true"></i>
+                </a>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <div
+        class="flex flex-col gap-3 border-t border-gray-200 p-4 dark:border-gray-700 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <p class="text-xs text-gray-500 dark:text-gray-400" data-payment-range>
+          {{ rangeStart() | persianDigits }} تا {{ rangeEnd() | persianDigits }} از
+          {{ total() | persianDigits }}
+        </p>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <p-select
+            inputId="payments-page-size"
+            ariaLabel="تعداد ردیف در صفحه"
+            [ngModel]="state().size"
+            (onChange)="onPageSizeChange($event.value)"
+            [options]="pageSizeSelectOptions"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            class="w-24"
+            styleClass="w-full"
+          />
+
+          <nav class="hidden items-center gap-1 sm:flex" aria-label="صفحه‌بندی تراکنش‌ها">
+            <button
+              type="button"
+              class="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
+              [disabled]="state().page === 1"
+              (click)="goToPage(state().page - 1)"
+              aria-label="صفحهٔ قبل"
+            >
+              <i class="pi pi-angle-right text-xs" aria-hidden="true"></i>
+            </button>
+
+            @for (item of pageWindow(); track $index) {
+              @if (item === null) {
+                <span class="px-1 text-gray-400" aria-hidden="true">…</span>
+              } @else {
+                <button
+                  type="button"
+                  class="flex h-9 min-w-9 items-center justify-center rounded-lg border px-2 text-sm tabular-nums transition"
+                  [class]="
+                    item === state().page
+                      ? 'border-primary bg-primary text-white'
+                      : 'border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700'
+                  "
+                  [attr.aria-current]="item === state().page ? 'page' : null"
+                  [attr.aria-label]="'صفحهٔ ' + item"
+                  (click)="goToPage(item)"
+                >
+                  {{ item | persianDigits }}
+                </button>
+              }
+            }
+
+            <button
+              type="button"
+              class="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
+              [disabled]="state().page >= pages()"
+              (click)="goToPage(state().page + 1)"
+              aria-label="صفحهٔ بعد"
+            >
+              <i class="pi pi-angle-left text-xs" aria-hidden="true"></i>
+            </button>
+          </nav>
+
+          <div class="flex items-center gap-2 sm:hidden">
+            <button
+              type="button"
+              class="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-600 disabled:opacity-40 dark:border-gray-700 dark:text-gray-300"
+              [disabled]="state().page === 1"
+              (click)="goToPage(state().page - 1)"
+              aria-label="صفحهٔ قبل"
+            >
+              <i class="pi pi-angle-right text-xs" aria-hidden="true"></i>
+            </button>
+            <span class="text-xs text-gray-500 tabular-nums dark:text-gray-400">
+              صفحهٔ {{ state().page | persianDigits }} از {{ pages() | persianDigits }}
+            </span>
+            <button
+              type="button"
+              class="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-600 disabled:opacity-40 dark:border-gray-700 dark:text-gray-300"
+              [disabled]="state().page >= pages()"
+              (click)="goToPage(state().page + 1)"
+              aria-label="صفحهٔ بعد"
+            >
+              <i class="pi pi-angle-left text-xs" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</section>

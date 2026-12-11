@@ -122,6 +122,16 @@ export const routes: Routes = [
         title: 'سفارش‌ها',
         loadChildren: () => import('@features/orders/orders.routes').then((m) => m.ORDERS_ROUTES),
       },
+      // Payments owns its routes (BO-102): the transaction list, later the
+      // detail, refund queue and health page live in one lazy chunk.
+      {
+        path: 'payments',
+        canMatch: [authGuard, permissionMatchGuard],
+        data: { title: 'پرداخت‌ها', breadcrumb: 'پرداخت‌ها', permission: 'payments.view' },
+        title: 'پرداخت‌ها',
+        loadChildren: () =>
+          import('@features/payments/payments.routes').then((m) => m.PAYMENTS_ROUTES),
+      },
       // Customers owns its routes the same way (BO-I01): the list arrives as
       // its own lazy chunk, and BO-I02 adds the profile under `:id`. The parent
       // crumb is what lets the profile show «مشتریان / پروفایل مشتری».

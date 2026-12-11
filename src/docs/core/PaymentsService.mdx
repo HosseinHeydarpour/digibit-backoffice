@@ -1,0 +1,60 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/PaymentsService" />
+
+# PaymentsService
+
+`src/app/features/payments/services/payments.service.ts`
+
+یک دروازهٔ واحد برای API پرداخت‌های پنل. صفحه‌ها هیچ‌وقت URL یا شکل پاسخ را خودشان نمی‌سازند.
+
+One gateway for the panel's payments API. Pages never build the URL or decode the response shape themselves.
+
+## کاربرد / Use case
+
+**این را بخوان وقتی** یک صفحهٔ پرداخت اضافه می‌کنی یا فیلتر/فیلد تازه‌ای از `/admin/payments` می‌خواهی.
+**این را برای checkout عمومی به کار نبر.** این سرویس فقط پنل مدیریت است و به `/admin/payments` می‌رود؛
+مسیر پرداخت مشتری در استورفرانت است.
+
+**Read this when** you add a payments screen or a new filter/field from `/admin/payments`.
+**Do not use it for the public checkout.** This is the admin panel only; the customer's payment
+path lives in the storefront.
+
+## نحوهٔ استفاده / How to use
+
+```ts
+readonly page = toSignal(
+  this.payments.list({ status: 'Verified', page: 2, pageSize: 20 }),
+  { initialValue: null },
+);
+```
+
+`list(query)` returns the server's `{ items, total, page, pageSize }`. The service maps each ISO
+date to UTC milliseconds, keeps the PascalCase status, and leaves the already-masked card alone.
+
+- `buildPaymentQuery` — the only filter serializer. `from`/`to` are millis in the page and ISO
+  strings on the wire; empty text, a missing code and non-positive paging are dropped.
+- `mapPaymentListItem` — the wire row → the panel's model. Exported so its spec needs no TestBed.
+
+## منطق پشت طراحی / Logic
+
+- **مبلغ دو واحد دارد.** `amount` تومان است و `gatewayAmountRial` ریال؛ UI فقط تومان نشان می‌دهد.
+  اگر یک روز این دو با هم قاطی شوند، verify با `-50` می‌خورد — تصمیم US-D01.
+- **وضعیت‌ها PascalCase می‌مانند.** سرور روی مقدار ذخیره‌شده فیلتر می‌کند؛ `verified` کوچک هیچ
+  ردیفی برنمی‌گرداند. این سرویس نه lowercase می‌کند و نه label می‌سازد.
+- **تاریخ‌ها یک‌جا تبدیل می‌شوند.** هر صفحه‌ای که خودش `Date.parse` بنویسد یک فرمت‌کنندهٔ سوم است.
+- **شکل صفحه سرور است، نه `Page<T>` مشترک.** این endpoint پاسخ `{items,total,page,pageSize}` را
+  مستقیم می‌دهد؛ `getPage` انتظار envelope دیگری دارد، پس نقشه‌برداری همین‌جاست.
+- **در این فایل چه چیزی عمداً نیست:** هیچ کش، هیچ polling و هیچ تصمیم UI. صفحه تصمیم می‌گیرد
+  کِی دوباره بخواند؛ سرویس فقط یک تماس می‌گیرد.
+
+**English**
+
+- **Money has two units.** `amount` is Toman and `gatewayAmountRial` is Rial; the UI prints Toman.
+  Mixing them is exactly the `-50` mismatch (US-D01).
+- **Statuses stay PascalCase.** The server filters on the stored value; lowercase `verified` matches
+  no row. The service neither lowercases nor labels.
+- **Dates are parsed once.** A page that calls `Date.parse` itself becomes a third formatter.
+- **The page shape is the server's own object**, not the shared `Page<T>` envelope, so `getPage`
+  does not fit and the mapping lives here.
+- **Deliberately absent:** caching, polling and any UI decision. The page decides when to refetch.
