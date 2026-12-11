@@ -57,6 +57,17 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
 const PHONE_PATTERN = /^09\d{9}$/;
 const POSTAL_PATTERN = /^\d{10}$/;
 
+/** The gateway's merchant id is a canonical 36-character UUID (US-D08/SEC-32). */
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** One select row; the two unimplemented gateways stay visible but disabled (US-D08). */
+interface GatewayOption {
+  readonly label: string;
+  readonly value: PaymentGateway;
+  readonly disabled: boolean;
+  readonly reason?: string;
+}
+
 /** The store logo shares the brand/banner limits (PNG/JPG/WebP, 2 MB). */
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const LOGO_MAX = 2 * 1024 * 1024;
@@ -141,6 +152,10 @@ export class SettingsPage {
 
   readonly merchantKeyMasked = signal('');
 
+  readonly hasMerchantKey = signal(false);
+
+  private readonly lastSandbox = signal(false);
+
   readonly apiKeyMasked = signal('');
 
   readonly logoUrl = signal('');
@@ -197,9 +212,11 @@ export class SettingsPage {
 
   readonly paymentForm = new FormGroup({
     gateway: new FormControl<PaymentGateway>('zarinpal', { nonNullable: true }),
-    merchantId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    merchantKey: new FormControl('', { nonNullable: true }),
-    sandbox: new FormControl(true, { nonNullable: true }),
+    merchantId: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(UUID_PATTERN)],
+    }),
+    sandbox: new FormControl(false, { nonNullable: true }),
   });
 
   readonly smsForm = new FormGroup({
@@ -223,11 +240,21 @@ export class SettingsPage {
     ogImage: new FormControl('', { nonNullable: true }),
   });
 
-  get gatewayOptions(): SelectOption<PaymentGateway>[] {
+  get gatewayOptions(): GatewayOption[] {
     return [
-      { label: 'زرین‌پال', value: 'zarinpal' },
-      { label: 'زیبال', value: 'zibal' },
-      { label: 'آی‌دی‌پی', value: 'idpay' },
+      { label: 'زرین‌پال', value: 'zarinpal', disabled: false },
+      {
+        label: 'زیبال',
+        value: 'zibal',
+        disabled: true,
+        reason: 'در این نسخه پیاده‌سازی نشده است.',
+      },
+      {
+        label: 'آی‌دی‌پی',
+        value: 'idpay',
+        disabled: true,
+        reason: 'در این نسخه پیاده‌سازی نشده است.',
+      },
     ];
   }
 
@@ -456,6 +483,35 @@ export class SettingsPage {
     this.locationForm.markAsDirty();
   }
 
+  /**
+   * A sandbox change is a two-step action: the switch writes its own value
+   * first, then this handler asks. Refusing calls `writeValue` back, because a
+   * one-way form binding alone would leave the knob flipped (BO-G07's trap).
+   */
+  async onSandboxChange(checked: boolean, toggle: ToggleSwitch): Promise<void> {
+    if (checked === this.lastSandbox()) {
+      return;
+    }
+
+    const confirmed = await this.confirm.confirm({
+      header: checked ? 'روشن‌کردن حالت آزمایشی' : 'خاموش‌کردن حالت آزمایشی',
+      message: checked
+        ? 'در حالت آزمایشی هیچ پرداخت واقعی انجام نمی‌شود. روشن‌کردن آن در محیط تولید مجاز نیست و سرور ذخیره را رد می‌کند. ادامه می‌دهی؟'
+        : 'با خاموش‌کردن حالت آزمایشی، پرداخت‌های بعدی واقعی خواهند بود. ادامه می‌دهی؟',
+      acceptLabel: checked ? 'روشن کن' : 'خاموش کن',
+      danger: checked,
+    });
+
+    if (!confirmed) {
+      const current = this.lastSandbox();
+      this.paymentForm.controls.sandbox.setValue(current);
+      toggle.writeValue(current);
+      return;
+    }
+
+    this.lastSandbox.set(checked);
+  }
+
   onLogoSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -507,6 +563,8 @@ export class SettingsPage {
     const errors = control.errors ?? {};
 
     if (errors['email']) return 'ایمیل معتبر نیست.';
+    if (errors['pattern'] && name === 'merchantId')
+      return 'مرچنت کد باید یک UUID ۳۶ کاراکتری باشد.';
     if (errors['pattern'] && name === 'phone') return 'شماره با ۰۹ شروع شود و ۱۱ رقم باشد.';
     if (errors['pattern'] && name === 'postalCode') return 'کد پستی باید ۱۰ رقم باشد.';
     if (errors['pattern']) return 'آدرس باید با http(s):// شروع شود.';
@@ -534,6 +592,8 @@ export class SettingsPage {
 
   private hydrate(settings: Settings): void {
     this.merchantKeyMasked.set(settings.payment.merchantKeyMasked);
+    this.hasMerchantKey.set(settings.payment.hasMerchantKey);
+    this.lastSandbox.set(settings.payment.sandbox);
     this.apiKeyMasked.set(settings.sms.apiKeyMasked);
     this.logoUrl.set(settings.store.logoUrl);
     this.revokeLogo();
@@ -559,7 +619,6 @@ export class SettingsPage {
     this.paymentForm.reset({
       gateway: settings.payment.gateway,
       merchantId: settings.payment.merchantId,
-      merchantKey: '',
       sandbox: settings.payment.sandbox,
     });
     this.smsForm.reset({
@@ -604,7 +663,6 @@ export class SettingsPage {
         gateway: payment.gateway,
         merchantId: payment.merchantId.trim(),
         sandbox: payment.sandbox,
-        ...(payment.merchantKey.trim() === '' ? {} : { merchantKey: payment.merchantKey.trim() }),
       },
       sms: {
         provider: sms.provider,

@@ -299,22 +299,43 @@
       <div id="panel-payment" role="tabpanel" class="p-6">
         <form [formGroup]="paymentForm" class="space-y-4">
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <app-form-field controlName="gateway" label="درگاه پرداخت" inputId="payment-gateway">
+            <app-form-field
+              controlName="gateway"
+              label="درگاه پرداخت"
+              inputId="payment-gateway"
+              [error]="fieldError(paymentForm, 'gateway')"
+            >
               <p-select
                 inputId="payment-gateway"
                 formControlName="gateway"
                 [options]="gatewayOptions"
                 optionLabel="label"
                 optionValue="value"
+                optionDisabled="disabled"
                 appendTo="body"
                 class="w-full"
                 styleClass="w-full"
-              />
+              >
+                <ng-template pTemplate="item" let-option>
+                  <span class="flex flex-col">
+                    <span>{{ option.label }}</span>
+                    @if (option.reason) {
+                      <span class="text-xs text-gray-500 dark:text-gray-400">{{
+                        option.reason
+                      }}</span>
+                    }
+                  </span>
+                </ng-template>
+                <ng-template pTemplate="selectedItem" let-option>
+                  <span>{{ option.label }}</span>
+                </ng-template>
+              </p-select>
             </app-form-field>
             <app-form-field
               controlName="merchantId"
               label="مرچنت کد"
               inputId="payment-merchant"
+              hint="UUID ۳۶ کاراکتری زرین‌پال"
               [error]="fieldError(paymentForm, 'merchantId')"
             >
               <input
@@ -323,36 +344,49 @@
                 formControlName="merchantId"
                 dir="ltr"
                 class="w-full"
+                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
               />
             </app-form-field>
           </div>
 
-          <app-form-field
-            controlName="merchantKey"
-            label="کلید درگاه (کلید جدید)"
-            inputId="payment-key"
-            [hint]="'ذخیره‌شده: ' + (merchantKeyMasked() || 'هنوز کلیدی ذخیره نشده')"
+          <div
+            class="rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs leading-6 text-gray-600 dark:border-gray-700 dark:bg-gray-700/30 dark:text-gray-300"
+            data-payment-key-note
           >
-            <input
-              pInputText
-              id="payment-key"
-              formControlName="merchantKey"
-              dir="ltr"
-              class="w-full"
-              placeholder="خالی بگذار تا کلید فعلی بماند"
-            />
-          </app-form-field>
+            <p>
+              <i class="pi pi-lock text-xs" aria-hidden="true"></i>
+              زرین‌پال به کلید محرمانه نیاز ندارد؛ مرچنت کد همان UUID است.
+              @if (hasMerchantKey()) {
+                کلید ذخیره‌شده فقط ماسک‌شده نمایش داده می‌شود:
+                <bdi dir="ltr" class="font-mono">{{ merchantKeyMasked() }}</bdi>
+              }
+            </p>
+            <p class="mt-1" data-public-base-note>
+              <i class="pi pi-link text-xs" aria-hidden="true"></i>
+              آدرس بازگشت پرداخت (PublicBaseUrl) و دامنهٔ ثبت‌شده در تنظیمات سرور تعیین می‌شوند؛ این
+              صفحه آن‌ها را تغییر نمی‌دهد.
+            </p>
+          </div>
 
           <div class="flex items-center gap-3">
-            <p-toggleswitch inputId="payment-sandbox" formControlName="sandbox" />
+            <p-toggleswitch
+              #sandboxToggle
+              inputId="payment-sandbox"
+              formControlName="sandbox"
+              (onChange)="onSandboxChange($event.checked, sandboxToggle)"
+            />
             <label for="payment-sandbox" class="text-sm text-gray-700 dark:text-gray-300"
               >حالت آزمایشی (sandbox)</label
             >
           </div>
+          @if (fieldError(paymentForm, 'sandbox'); as message) {
+            <p role="alert" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+          }
           @if (paymentForm.controls.sandbox.value) {
-            <p class="text-xs text-red-600 dark:text-red-400">
+            <p role="alert" class="text-xs text-red-600 dark:text-red-400" data-sandbox-warning>
               <i class="pi pi-exclamation-triangle text-xs" aria-hidden="true"></i>
-              در حالت آزمایشی پرداخت‌ها واقعی نیستند؛ برای فروش واقعی خاموشش کن.
+              در حالت آزمایشی پرداخت‌ها واقعی نیستند؛ برای فروش واقعی خاموشش کن. در محیط تولید سرور
+              ذخیرهٔ sandbox را رد می‌کند.
             </p>
           }
         </form>

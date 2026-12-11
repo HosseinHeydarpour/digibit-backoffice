@@ -21,7 +21,7 @@ How the sidebar decides which items a signed-in user is allowed to see.
 
 > ### ⚠️ پنهان‌کردن یک آیتم منو امنیت نیست
 >
-> `filterMenu()` فقط تصمیم می‌گیرد چه چیزی **رندر** شود. تا وقتی route guard (BO-D07) نرسیده، یک route پنهان همچنان با تایپ URL آن قابل دسترسی است، و API هیچ ایده‌ای ندارد که منو فیلتر شده. **مرز واقعی، اعتبارسنجی سمت سرور است** — §6 در `ARCHITECTURE.md` در این مورد صریح است. هیچ‌وقت یک منوی فیلترشده را کنترل دسترسی ندان، و هیچ‌وقت یک بررسی را از سرور به منو منتقل نکن به این بهانه که «لینک هر حالا پنهان است».
+> `filterMenu()` فقط تصمیم می‌گیرد چه چیزی **رندر** شود. `permissionGuard` مسیرها را هم می‌بندد، اما هر دو فقط UI هستند: API هیچ ایده‌ای ندارد که منو فیلتر شده. **مرز واقعی، اعتبارسنجی سمت سرور است** — §6 در `ARCHITECTURE.md` در این مورد صریح است. هیچ‌وقت یک منوی فیلترشده را کنترل دسترسی ندان، و هیچ‌وقت یک بررسی را از سرور به منو منتقل نکن به این بهانه که «لینک هر حالا پنهان است».
 
 **Read this when** you are adding a menu entry, adding a permission, or trying to
 understand why an item is missing for one account and present for another.
@@ -30,8 +30,8 @@ understand why an item is missing for one account and present for another.
 
 > ### ⚠️ Hiding a menu item is not security
 >
-> `filterMenu()` only decides what is **rendered**. Until the route guard (BO-D07) lands,
-> a hidden route is still reachable by typing its URL, and the API has no idea the menu
+> `filterMenu()` only decides what is **rendered**. `permissionGuard` also closes the routes,
+> but both are UI only: the API has no idea the menu
 > was filtered. **The real boundary is server-side validation** — `ARCHITECTURE.md` §6 is
 > explicit about this. Never treat a filtered menu as access control, and never move a
 > check from the server into the menu because "the link is hidden anyway".
@@ -56,12 +56,14 @@ understand why an item is missing for one account and present for another.
 
 1. literal را به union `Permission` در `menu.model.ts` اضافه کن.
 2. در `MENU` از آن استفاده کن.
-3. آن را در seed مربوط به mock اعطا کن تا توسعهٔ محلی همچنان آیتم را نشان دهد.
+3. آن را به `ALL_PERMISSIONS` در `permission-catalog.ts` اضافه کن تا wildcard مدیر ارشد آن را هم بگستراند.
 
 ```ts
 export type Permission =
   | 'products.view'
   | 'orders.view'
+  | 'payments.view'
+  | 'payments.manage'
   | 'customers.view'
   | 'content.view'
   | 'comments.view'
@@ -71,7 +73,7 @@ export type Permission =
 
 1. Add the literal to the `Permission` union in `menu.model.ts`.
 2. Use it in `MENU`.
-3. Grant it in the mock seed so local development still shows the item.
+3. Add it to `ALL_PERMISSIONS` in `permission-catalog.ts` so the SuperAdmin wildcard expands to it.
 
 ### تأمین فهرست / Providing the list
 
@@ -163,7 +165,7 @@ protected readonly menu = computed(() => filterMenu(MENU, this.permissions()));
 ### چه چیزی عمداً اینجا نیست
 
 - **هیچ مدل نقش (role) نیست.** نقش‌ها یک مفهوم سمت سرورند که روی permissionها نگاشت می‌شوند. مدل‌سازی `SuperAdmin`/`ProductManager`/… در فرانت‌اند آن نگاشت را تکرار می‌کرد و جای دومی برای فاصله گرفتن به آن می‌داد.
-- **هیچ route guardی نیست.** BO-D07. هشدار بالای این صفحه را ببین.
+- **هیچ route guard محلی نیست.** `permissionGuard` در `core/guards/` است و routeها آن را فراخوانی می‌کنند؛ اما همان‌طور که بالاتر گفتیم، مرز نهایی سرور است.
 - **هیچ کشی برای `filterMenu` نیست.** فیلتری روی حدود یک دوجین آبجکت است که فقط وقتی signal مربوط به permission عوض شود دوباره محاسبه می‌شود.
 
 ### Why `Permission` is a union and not `string`
@@ -230,6 +232,7 @@ both need the same derived list, and deriving it twice is how the two would dive
 - **No role model.** Roles are a server concept that maps onto permissions. Modelling
   `SuperAdmin`/`ProductManager`/… in the front end would duplicate the mapping and give it
   a second place to drift.
-- **No route guard.** BO-D07. See the warning at the top of this page.
+- **No local route guard.** `permissionGuard` lives in `core/guards/` and the routes call it;
+  the server is still the final boundary, as noted above.
 - **No `filterMenu` caching.** It is a filter over about a dozen objects, recomputed only
   when the permission signal changes.

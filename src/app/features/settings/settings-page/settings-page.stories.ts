@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
-import { NEVER, Observable, of } from 'rxjs';
+import { NEVER, Observable, of, throwError } from 'rxjs';
 
 import type { Settings } from '../models/settings.model';
 import { SettingsService } from '../services/settings.service';
@@ -30,7 +30,7 @@ const SETTINGS: Settings = {
   },
   payment: {
     gateway: 'zarinpal',
-    merchantId: 'zp-merchant-1234',
+    merchantId: '11111111-1111-4111-8111-111111111111',
     merchantKeyMasked: '•••• 6789',
     hasMerchantKey: true,
     sandbox: true,
@@ -119,6 +119,43 @@ export const Loading: Story = {
         {
           provide: SettingsService,
           useValue: { ...new SettingsServiceStub(), get: () => NEVER },
+        },
+      ],
+    },
+  }),
+};
+
+/** The payment tab: one enabled gateway, two disabled with their reason, no key input. */
+export const PaymentTab: Story = {
+  render: () => ({
+    template: '<app-settings-page />',
+    moduleMetadata: {
+      providers: [
+        { provide: SettingsService, useValue: new SettingsServiceStub() },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { queryParamMap: convertToParamMap({ tab: 'payment' }) },
+            queryParamMap: of(convertToParamMap({ tab: 'payment' })),
+          },
+        },
+      ],
+    },
+  }),
+};
+
+/** `GET /settings` failed: the retry/error block instead of a half-filled form. */
+export const LoadError: Story = {
+  render: () => ({
+    template: '<app-settings-page />',
+    moduleMetadata: {
+      providers: [
+        {
+          provide: SettingsService,
+          useValue: {
+            ...new SettingsServiceStub(),
+            get: () => throwError(() => new Error('offline')),
+          },
         },
       ],
     },

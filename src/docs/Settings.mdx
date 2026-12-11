@@ -6,11 +6,11 @@ import * as SettingsStories from '../app/features/settings/settings-page/setting
 
 # تنظیمات / Settings
 
-صفحهٔ تنظیمات (BO-M01 تا BO-M07) با چهار تب: اطلاعات فروشگاه، درگاه پرداخت، پیامک و سئو.
-همهٔ تب‌ها یک تراکنش‌اند: یک «ذخیرهٔ همه» و یک شمارندهٔ تغییرات.
+صفحهٔ تنظیمات (BO-M01 تا BO-M07 و BO-101) با پنج تب: اطلاعات فروشگاه، موقعیت مکانی، درگاه
+پرداخت، پیامک و سئو. همهٔ تب‌ها یک تراکنش‌اند: یک «ذخیرهٔ همه» و یک شمارندهٔ تغییرات.
 
-The settings page (BO-M01..M07) with four tabs: store, payment, SMS and SEO. All tabs are one
-transaction: one «save all» and one dirty counter.
+The settings page (BO-M01..M07 and BO-101) with five tabs: store, location, payment, SMS and SEO.
+All tabs are one transaction: one «save all» and one dirty counter.
 
 ## کاربرد / Use case
 
@@ -22,28 +22,50 @@ Use it when the super admin must change shop, gateway and SMS details without co
 
 ## رفتارها / Behaviour
 
-- **چهار تب، چهار فرم، یک ذخیره.** هر تب `FormGroup` خودش را دارد، اما نوار پایین همه را با یک
+- **پنج تب، پنج فرم، یک ذخیره.** هر تب `FormGroup` خودش را دارد، اما نوار پایین همه را با یک
   `PUT /settings` می‌فرستد و شمارندهٔ تغییرات مجموع گروه‌های dirty است.
 - **تب در URL است.** `?tab=payment` قابل اشتراک است و رفرش همان تب را باز می‌کند.
 - **تب dirty با تأیید عوض می‌شود.** تغییرات دور ریخته نمی‌شوند؛ فقط تب عوض می‌شود. ترک صفحه با
   `canDeactivate` می‌پرسد و رفرش با `beforeunload`.
-- **کلیدها فقط نوشتنی‌اند.** ورودی کلید خالی شروع می‌شود و ماسک «•••• 6789» کنارش است: خالی
-  گذاشتن یعنی کلید فعلی بماند، تایپ کردن یعنی جایگزین شود، و پاسخ سرور هرگز کلید کامل را ندارد.
-- **درگاه آزمایشی هشدار قرمز دارد** تا فروش واقعی با sandbox اشتباه نشود.
+- **فقط زرین‌پال قابل انتخاب است.** زیبال و آی‌دی‌پی در فهرست دیده می‌شوند اما غیرفعال‌اند و
+  دلیلشان زیر همان گزینه نوشته شده است (US-D08). انتخاب یک درگاه پیاده‌نشده از سمت کلاینت و
+  سرور با خطای فیلد رد می‌شود.
+- **مرچنت کد UUID ۳۶ کاراکتری است.** الگوی کلاینت و `Guid.TryParseExact` سرور یکی است؛ مقدار
+  دلخواه پیش از ارسال با پیام فارسی زیر فیلد رد می‌شود.
+- **زرین‌پال کلید محرمانه ندارد.** ورودی کلید حذف شده است. اگر کلید قدیمی در دیتابیس مانده باشد،
+  فقط ماسکش («•••• 6789») خوانده می‌شود و هرگز در فرم یا payload نمی‌رود.
+- **آدرس بازگشت در تنظیمات سرور است.** `PublicBaseUrl` فیلد API نیست؛ تب پرداخت فقط یک یادداشت
+  خواندنی نشان می‌دهد که دامنهٔ کال‌بک از تنظیمات سرور می‌آید.
+- **تغییر sandbox دو مرحله‌ای است.** هشدار قرمز روی فرم می‌ماند و هر تغییر با دیالوگ تأیید
+  انجام می‌شود؛ رد کردن دیالوگ، سوئیچ را به مقدار قبلی برمی‌گرداند. در محیط تولید سرور ذخیرهٔ
+  sandbox را با خطای `payment.sandbox` رد می‌کند.
+- **خطای ۴۰۰/۴۲۲ سرور زیر همان فیلد می‌نشیند.** کلیدهای `payment.merchantId`، `payment.gateway`
+  و `payment.sandbox` با همان مسیر گروه/فیلد به کنترل مربوطه نگاشت می‌شوند و مقادیر فرم حفظ
+  می‌شوند.
 - **پیامک آزمایشی** فقط وقتی فرستنده و کلید ذخیره شده باشند جواب می‌دهد؛ قالب OTP باید `{code}`
   داشته باشد و سرور هم همین را بررسی می‌کند.
 - **سئو پیش‌نمایش دارد:** عنوان ۷۰ و توضیحات ۱۶۰ کاراکتر، شمارندهٔ زنده و کارت نتیجهٔ جستجو.
 
 **English**
 
-- **Four tabs, four forms, one save.** Each tab owns its `FormGroup`, but the bottom bar sends them
+- **Five tabs, five forms, one save.** Each tab owns its `FormGroup`, but the bottom bar sends them
   all in one `PUT /settings`; the dirty counter is the sum of the dirty groups.
 - **The tab lives in the URL.** `?tab=payment` is shareable and a refresh reopens it.
 - **A dirty tab switch asks first.** Edits are kept; only the tab changes. `canDeactivate` guards
   in-app exits and `beforeunload` guards a refresh.
-- **Keys are write-only.** The key input starts empty beside a «•••• 6789» mask: empty keeps the
-  stored key, typing replaces it, and the response never carries the full key.
-- **Sandbox mode has a red warning** so a live shop cannot be left on the test gateway by accident.
+- **Only ZarinPal is selectable.** Zibal and IDPay stay visible but disabled, each with its reason
+  (US-D08). A request that still names one is refused by both the client and the server.
+- **The merchant id is a 36-character UUID.** The client pattern and the server's
+  `Guid.TryParseExact` agree; an arbitrary value is rejected under the field before sending.
+- **ZarinPal has no secret key.** The key input is gone. A legacy stored key is shown only as a mask
+  («•••• 6789») and never travels back in the form or payload.
+- **The callback base is server configuration.** `PublicBaseUrl` is not part of the API; the payment
+  tab carries a read-only note that the callback domain comes from the server settings.
+- **Sandbox changes take two steps.** A red warning stays on the form and every change asks for
+  confirmation; refusing restores the switch. In production the server rejects a sandbox save with
+  `payment.sandbox`.
+- **A server 400/422 lands under its field.** The keys `payment.merchantId`, `payment.gateway` and
+  `payment.sandbox` map back to their control, and every edit stays on the page.
 - **Test SMS** works once a sender and key are stored; the OTP template must contain `{code}` and
   the server enforces the same rule.
 - **SEO has a preview:** title 70, description 160, live counters and a search-result card.
@@ -52,4 +74,8 @@ Use it when the super admin must change shop, gateway and SMS details without co
 
 <Canvas of={SettingsStories.Default} />
 
+<Canvas of={SettingsStories.PaymentTab} />
+
 <Canvas of={SettingsStories.Loading} />
+
+<Canvas of={SettingsStories.LoadError} />

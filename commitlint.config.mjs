@@ -33,6 +33,7 @@ export default {
         'categories',
         'brands',
         'orders',
+        'payments',
         'customers',
         'coupons',
         'shipping',

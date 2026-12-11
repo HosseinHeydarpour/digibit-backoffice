@@ -33,7 +33,7 @@ const SEED: Settings = {
   },
   payment: {
     gateway: 'zarinpal',
-    merchantId: 'zp-1',
+    merchantId: '11111111-1111-4111-8111-111111111111',
     merchantKeyMasked: '•••• 6789',
     hasMerchantKey: true,
     sandbox: true,
@@ -241,7 +241,7 @@ describe('SettingsPage (BO-M01..M07)', () => {
 
     component.storeForm.controls.name.setValue('نام تازه');
     component.storeForm.markAsDirty();
-    component.paymentForm.controls.merchantKey.setValue('zp_new_9999');
+    component.paymentForm.controls.sandbox.setValue(false);
     component.paymentForm.markAsDirty();
     component.save();
     service.save$.next(structuredClone(SEED) as Settings);
@@ -250,7 +250,7 @@ describe('SettingsPage (BO-M01..M07)', () => {
     const sent = service.saved as SettingsUpdate;
 
     expect(sent.store.name).toBe('نام تازه');
-    expect(sent.payment.merchantKey).toBe('zp_new_9999');
+    expect(sent.payment.sandbox).toBe(false);
     expect(component.dirtyCount()).toBe(0);
     expect(toast.success).toHaveBeenCalled();
   });
@@ -299,7 +299,7 @@ describe('SettingsPage (BO-M01..M07)', () => {
     expect(component.saveError()).toContain('{code}');
   });
 
-  it('omits the key fields when they are left empty', async () => {
+  it('never sends a merchant key for ZarinPal and omits the SMS key when empty', async () => {
     await setup();
 
     component.storeForm.controls.city.setValue('کرج');
@@ -362,5 +362,115 @@ describe('SettingsPage (BO-M01..M07)', () => {
     await settle(fixture);
 
     expect(toast.success).toHaveBeenCalledWith('پیامک آزمایشی ارسال شد.');
+  });
+
+  it('rejects a merchant id that is not a 36-character UUID', async () => {
+    await setup();
+
+    component.paymentForm.controls.merchantId.setValue('merchant-1');
+    component.paymentForm.markAsDirty();
+    component.save();
+    await settle(fixture);
+
+    expect(service.saved).toBeNull();
+    expect(component.paymentForm.controls.merchantId.errors?.['pattern']).toBeTruthy();
+    component.paymentForm.controls.merchantId.markAsTouched();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('UUID ۳۶ کاراکتری');
+  });
+
+  it('accepts the canonical UUID the backend stores', async () => {
+    await setup();
+
+    component.paymentForm.controls.merchantId.setValue('a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d');
+    component.paymentForm.markAsDirty();
+    component.save();
+    service.save$.next(structuredClone(SEED) as Settings);
+    await settle(fixture);
+
+    expect((service.saved as SettingsUpdate).payment.merchantId).toBe(
+      'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+    );
+  });
+
+  it('leaves only ZarinPal selectable and explains the disabled gateways', async () => {
+    await setup();
+
+    const disabled = component.gatewayOptions.filter((option) => option.disabled);
+
+    expect(disabled.map((option) => option.value)).toEqual(['zibal', 'idpay']);
+    expect(disabled.every((option) => option.reason?.includes('پیاده‌سازی نشده'))).toBe(true);
+    expect(component.gatewayOptions.find((option) => option.value === 'zarinpal')?.disabled).toBe(
+      false,
+    );
+  });
+
+  it('shows no merchant-key input and only the stored mask', async () => {
+    await setup({ tab: 'payment' });
+
+    expect(fixture.nativeElement.querySelector('#payment-key')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('•••• 6789');
+    expect(fixture.nativeElement.querySelector('[data-payment-key-note]')?.textContent).toContain(
+      'زرین‌پال به کلید محرمانه نیاز ندارد',
+    );
+  });
+
+  it('shows the PublicBaseUrl note as read-only server configuration', async () => {
+    await setup({ tab: 'payment' });
+
+    const note = fixture.nativeElement.querySelector('[data-public-base-note]');
+
+    expect(note).not.toBeNull();
+    expect(note.textContent).toContain('تنظیمات سرور');
+    expect(note.querySelector('input')).toBeNull();
+  });
+
+  it('asks before turning sandbox off and keeps the accepted value', async () => {
+    await setup();
+    const toggle = { writeValue: vi.fn() };
+
+    component.paymentForm.controls.sandbox.setValue(false);
+    await component.onSandboxChange(
+      false,
+      toggle as unknown as Parameters<SettingsPage['onSandboxChange']>[1],
+    );
+
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ header: 'خاموش‌کردن حالت آزمایشی' }),
+    );
+    expect(component.paymentForm.controls.sandbox.value).toBe(false);
+  });
+
+  it('puts the sandbox switch back when the confirmation is refused', async () => {
+    await setup();
+    const toggle = { writeValue: vi.fn() };
+    confirm.mockResolvedValue(false);
+
+    component.paymentForm.controls.sandbox.setValue(false);
+    await component.onSandboxChange(
+      false,
+      toggle as unknown as Parameters<SettingsPage['onSandboxChange']>[1],
+    );
+
+    expect(component.paymentForm.controls.sandbox.value).toBe(true);
+    expect(toggle.writeValue).toHaveBeenCalledWith(true);
+  });
+
+  it('puts a 400 payment field error under the matching control', async () => {
+    await setup({ tab: 'payment' });
+
+    service.failSave = new ApiError('VALIDATION', 'invalid', 400, {
+      'payment.gateway': ['درگاه انتخاب‌شده در این نسخه پیاده‌سازی نشده است.'],
+    });
+
+    component.paymentForm.controls.merchantId.setValue('a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d');
+    component.paymentForm.markAsDirty();
+    component.save();
+    await settle(fixture);
+
+    expect(component.paymentForm.controls.gateway.errors?.['server']).toBe(
+      'درگاه انتخاب‌شده در این نسخه پیاده‌سازی نشده است.',
+    );
+    expect(component.activeTab()).toBe('payment');
   });
 });
