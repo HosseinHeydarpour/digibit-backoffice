@@ -783,6 +783,9 @@
     (visibleChange)="onRefundDialogVisibility($event)"
     header="درخواست عودت وجه"
     [modal]="true"
+    [closable]="!refunding()"
+    [closeOnEscape]="!refunding()"
+    [dismissableMask]="!refunding()"
     [style]="{ width: '95vw', maxWidth: '32rem' }"
   >
     <div class="space-y-4">

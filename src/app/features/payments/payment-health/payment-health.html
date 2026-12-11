@@ -235,11 +235,15 @@
         <dl class="space-y-3 text-sm" data-last-run>
           <div class="flex items-center justify-between gap-3">
             <dt class="text-gray-500 dark:text-gray-400">پرداخت‌های بررسی‌شده</dt>
-            <dd class="tabular-nums text-gray-900 dark:text-white">{{ run.reconciled }}</dd>
+            <dd class="tabular-nums text-gray-900 dark:text-white">
+              {{ run.reconciled | persianDigits }}
+            </dd>
           </div>
           <div class="flex items-center justify-between gap-3">
             <dt class="text-gray-500 dark:text-gray-400">مورد تاییدنشدهٔ جاروشده</dt>
-            <dd class="tabular-nums text-gray-900 dark:text-white">{{ run.unverified }}</dd>
+            <dd class="tabular-nums text-gray-900 dark:text-white">
+              {{ run.unverified | persianDigits }}
+            </dd>
           </div>
         </dl>
       } @else {

@@ -16,7 +16,7 @@ import { PageHeader } from '@shared/components/page-header/page-header';
 import { StatCard } from '@shared/components/stat-card/stat-card';
 import { LoadingDirective } from '@shared/directives/loading.directive';
 import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
-import { formatDigits } from '@shared/pipes/persian-digits.pipe';
+import { formatDigits, PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { ButtonDirective } from 'primeng/button';
 
 import type { PaymentHealth } from '../models/payment.model';
@@ -44,6 +44,7 @@ const POLL_MS = 60_000;
     ButtonDirective,
     LoadingDirective,
     PersianDatePipe,
+    PersianDigitsPipe,
     ErrorState,
     LoadingBlock,
   ],

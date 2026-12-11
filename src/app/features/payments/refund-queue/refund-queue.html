@@ -200,6 +200,9 @@
   (visibleChange)="onDialogVisibility($event)"
   header="تایید واریز عودت"
   [modal]="true"
+  [closable]="!submitting()"
+  [closeOnEscape]="!submitting()"
+  [dismissableMask]="!submitting()"
   [style]="{ width: '95vw', maxWidth: '32rem' }"
 >
   @if (dialogItem(); as item) {
