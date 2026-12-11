@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { AfterViewInit, Component, ViewChild, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import type { OrderStatus } from '@shared/models/status-badge.model';
@@ -141,6 +141,29 @@ type Story = StoryObj<OrderDetail>;
 /** A delivered order: full lifecycle history, a real discount, paid shipping. */
 export const Delivered: Story = {
   args: { detail: { order: BASE_ORDER } },
+};
+
+/** The refund confirmation, opened on the same delivered order. */
+@Component({
+  selector: 'app-order-detail-refund-host',
+  imports: [OrderDetail],
+  template: '<app-order-detail [detail]="detail" />',
+})
+class RefundDialogHost implements AfterViewInit {
+  readonly detail = { order: BASE_ORDER };
+
+  @ViewChild(OrderDetail) page!: OrderDetail;
+
+  ngAfterViewInit(): void {
+    this.page.openRefundDialog();
+  }
+}
+
+export const RefundDialog: Story = {
+  render: () => ({
+    template: '<app-order-detail-refund-host />',
+    moduleMetadata: { imports: [RefundDialogHost] },
+  }),
 };
 
 /** Not paid yet: no gateway, no tracking, «پرداخت نشده» — nulls, not empty strings. */

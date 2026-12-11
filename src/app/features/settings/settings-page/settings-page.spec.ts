@@ -111,11 +111,15 @@ describe('SettingsPage (BO-M01..M07)', () => {
     }
   });
 
-  async function setup(query: Record<string, string> = {}): Promise<void> {
+  async function setup(query: Record<string, string> = {}, result?: Settings): Promise<void> {
     confirm = vi.fn().mockResolvedValue(true);
     navigate = vi.fn().mockResolvedValue(true);
     toast = { success: vi.fn() };
     service = new SettingsServiceStub();
+
+    if (result) {
+      service.result = structuredClone(result) as Settings;
+    }
 
     await TestBed.configureTestingModule({
       imports: [SettingsPage],
@@ -472,5 +476,66 @@ describe('SettingsPage (BO-M01..M07)', () => {
       'درگاه انتخاب‌شده در این نسخه پیاده‌سازی نشده است.',
     );
     expect(component.activeTab()).toBe('payment');
+  });
+
+  it('warns with a danger confirmation when sandbox is turned on', async () => {
+    await setup();
+    const toggle = { writeValue: vi.fn() };
+    const sandboxToggle = toggle as unknown as Parameters<SettingsPage['onSandboxChange']>[1];
+
+    component.paymentForm.controls.sandbox.setValue(false);
+    await component.onSandboxChange(false, sandboxToggle);
+    component.paymentForm.controls.sandbox.setValue(true);
+    await component.onSandboxChange(true, sandboxToggle);
+
+    expect(confirm).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        header: 'روشن‌کردن حالت آزمایشی',
+        danger: true,
+      }),
+    );
+  });
+
+  it('puts a server sandbox error under the switch area', async () => {
+    await setup({ tab: 'payment' });
+
+    service.failSave = new ApiError('VALIDATION', 'invalid', 400, {
+      'payment.sandbox': ['حالت سندباکس در محیط تولید مجاز نیست.'],
+    });
+
+    component.paymentForm.controls.merchantId.setValue('a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d');
+    component.paymentForm.markAsDirty();
+    component.save();
+    await settle(fixture);
+
+    expect(component.paymentForm.controls.sandbox.errors?.['server']).toBe(
+      'حالت سندباکس در محیط تولید مجاز نیست.',
+    );
+  });
+
+  it('trims the merchant id before sending it', async () => {
+    await setup();
+
+    component.paymentForm.controls.merchantId.setValue('  a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d  ');
+    component.paymentForm.markAsDirty();
+    component.save();
+    service.save$.next(structuredClone(SEED) as Settings);
+    await settle(fixture);
+
+    expect((service.saved as SettingsUpdate).payment.merchantId).toBe(
+      'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+    );
+  });
+
+  it('does not print a mask when no merchant key is stored', async () => {
+    await setup({ tab: 'payment' }, {
+      ...structuredClone(SEED),
+      payment: { ...SEED.payment, merchantKeyMasked: '', hasMerchantKey: false },
+    } as Settings);
+
+    expect(fixture.nativeElement.textContent).not.toContain('••••');
+    expect(fixture.nativeElement.querySelector('[data-payment-key-note]')?.textContent).toContain(
+      'زرین‌پال به کلید محرمانه نیاز ندارد',
+    );
   });
 });

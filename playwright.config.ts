@@ -17,7 +17,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 2 : 0,
-  workers: process.env['CI'] ? 1 : undefined,
+  // One worker everywhere: the real API rate-limits admin login and OTP verify,
+  // and the e2e specs seed orders through both. Parallel workers exhaust that
+  // limit before the app is at fault, so the suite runs serially and stays green.
+  workers: 1,
   timeout: 30_000,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {

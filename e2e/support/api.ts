@@ -28,6 +28,66 @@ export async function adminToken(request: APIRequestContext): Promise<string> {
   return body.accessToken;
 }
 
+/** One order's code, for an e2e spec that seeded it by id. */
+export async function orderCode(
+  request: APIRequestContext,
+  token: string,
+  id: string,
+): Promise<string> {
+  const order = await json<{ code: string }>(
+    await request.get(`${API}/orders/${id}`, { headers: bearer(token) }),
+  );
+
+  return order.code;
+}
+
+/**
+ * The first order that already has a payment, read without creating one.
+ *
+ * The payments e2e prefers this over seeding: every seeded order costs an OTP
+ * verify, and the API rate-limits those, so a suite that already contains paid
+ * orders must not pay that cost again.
+ */
+export async function findPaidOrder(
+  request: APIRequestContext,
+  token: string,
+): Promise<{ id: string; code: string } | null> {
+  const page = await json<{ items: Array<{ id: string; code: string }> }>(
+    await request.get(`${API}/orders?pageSize=30`, { headers: bearer(token) }),
+  );
+
+  for (const item of page.items) {
+    const detail = await json<{ payment?: { status?: string | null } }>(
+      await request.get(`${API}/orders/${item.id}`, { headers: bearer(token) }),
+    );
+
+    if (detail.payment?.status) {
+      return { id: item.id, code: item.code };
+    }
+  }
+
+  return null;
+}
+
+/** An admin account with an exact permission list, reused by the 403 spec. */
+export async function createAdminUser(
+  request: APIRequestContext,
+  token: string,
+  email: string,
+  password: string,
+  permissions: readonly string[],
+): Promise<void> {
+  const response = await request.post(`${API}/admin/users`, {
+    headers: bearer(token),
+    data: { email, fullName: 'کاربر تست دسترسی', password, permissions },
+  });
+
+  // A previous run may have created it; 409 means the account is already there.
+  if (!response.ok() && response.status() !== 409) {
+    throw new Error(`createAdminUser → ${response.status()} ${await response.text()}`);
+  }
+}
+
 /** A category for the product form; the first existing one is reused. */
 export async function ensureCategory(request: APIRequestContext, token: string): Promise<string> {
   const list = await json<Array<{ id: string }>>(

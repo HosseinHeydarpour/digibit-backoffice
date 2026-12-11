@@ -207,4 +207,41 @@ describe('PaymentDetailPage (BO-103)', () => {
 
     expect(fixture.nativeElement.querySelector('a[href="/orders/o-1"]')).not.toBeNull();
   });
+
+  it('copies through the textarea fallback when the clipboard API is missing', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    Object.defineProperty(document, 'execCommand', {
+      value: vi.fn().mockReturnValue(true),
+      configurable: true,
+    });
+    const { component, toast } = await mount({ payment: PAYMENT });
+
+    component.copyReference('201');
+
+    expect(toast.success).toHaveBeenCalledWith('شمارهٔ ارجاع کپی شد.');
+  });
+
+  it('labels the expired state in Persian', async () => {
+    const { fixture } = await mount({ payment: { ...PAYMENT, status: 'Expired' } });
+
+    expect(fixture.nativeElement.textContent).toContain('منقضی');
+  });
+
+  it('labels the refunded state in Persian', async () => {
+    const { fixture } = await mount({ payment: { ...PAYMENT, status: 'Refunded' } });
+
+    expect(fixture.nativeElement.textContent).toContain('عودت‌شده');
+  });
+
+  it('prints «ثبت نشده» for a missing card mask', async () => {
+    const { fixture } = await mount({ payment: { ...PAYMENT, cardPan: null } });
+
+    expect(fixture.nativeElement.textContent).toContain('ثبت نشده');
+  });
+
+  it('prints a calm sentence when the gateway left no message', async () => {
+    const { fixture } = await mount({ payment: { ...PAYMENT, gatewayMessage: null } });
+
+    expect(fixture.nativeElement.textContent).toContain('پیامی از درگاه ثبت نشده است.');
+  });
 });

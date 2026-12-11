@@ -11,7 +11,7 @@ import { expect, test } from '@playwright/test';
  */
 const AXE = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
 
-const PAGES = ['/dashboard', '/profile'];
+const PAGES = ['/dashboard', '/profile', '/payments'];
 
 for (const path of PAGES) {
   test(`${path} has no serious accessibility violations`, async ({ page }) => {

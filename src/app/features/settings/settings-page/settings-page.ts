@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import type { AbstractControl, ValidationErrors } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
@@ -59,6 +60,17 @@ const POSTAL_PATTERN = /^\d{10}$/;
 
 /** The gateway's merchant id is a canonical 36-character UUID (US-D08/SEC-32). */
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The merchant id, trimmed before the pattern. A value copied from the gateway
+ * panel often carries a leading or trailing space; the payload trims it anyway,
+ * so the validator must not reject what the save would send.
+ */
+function uuidValidator(control: AbstractControl): ValidationErrors | null {
+  const value = typeof control.value === 'string' ? control.value.trim() : '';
+
+  return UUID_PATTERN.test(value) ? null : { pattern: true };
+}
 
 /** One select row; the two unimplemented gateways stay visible but disabled (US-D08). */
 interface GatewayOption {
@@ -214,7 +226,7 @@ export class SettingsPage {
     gateway: new FormControl<PaymentGateway>('zarinpal', { nonNullable: true }),
     merchantId: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(UUID_PATTERN)],
+      validators: [Validators.required, uuidValidator],
     }),
     sandbox: new FormControl(false, { nonNullable: true }),
   });

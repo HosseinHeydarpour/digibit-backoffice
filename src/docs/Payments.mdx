@@ -73,6 +73,27 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
   `filterMenu` drops an empty group. The same grant sits on the lazy routes, so a direct URL
   without it lands on `/forbidden`; each page's breadcrumb comes from `data.breadcrumb`.
 
+## تست و کاتالوگ / Tests and catalogue
+
+- **واحد:** `payment-paging`، `payment-csv`، `payment-error-copy`، سرویس پرداخت، resolverها و هر
+  صفحهٔ پرداخت spec خودشان را دارند. تست‌ها با سرویس stub اجرا می‌شوند، پس به API وابسته نیستند.
+- **e2e:** `e2e/payments.spec.ts` روی API واقعی، یک سفارش پرداخت‌شده می‌سازد و لیست، جزئیات،
+  کارت پرداخت سفارش، دیالوگ عودت، سلامت/تطبیق، صف، خطای ۵۰۰ با retry، ۳۲۰/۳۷۵ و ۴۰۳ را می‌سنجد.
+- **a11y:** `/payments` در `e2e/a11y.spec.ts` با axe و در `e2e/responsive.spec.ts` در ۳۷۵px است.
+- **Storybook:** هر صفحه استوری `autodocs` با حالت‌های داده/خالی/بارگذاری/خطا دارد و MDX همین
+  صفحه آن‌ها را کنار هم می‌آورد.
+
+**English**
+
+- **Unit:** `payment-paging`, `payment-csv`, `payment-error-copy`, the service, the resolvers and
+  every page have their own spec. They run against a stub service, so no API is needed.
+- **E2E:** `e2e/payments.spec.ts` runs against the real API, seeds a paid order and covers the
+  list, detail, the order's payment card, the refund dialog, health/reconcile, the queue, a 500
+  with retry, 320/375 and 403.
+- **A11y:** `/payments` is in `e2e/a11y.spec.ts` (axe) and `e2e/responsive.spec.ts` (375px).
+- **Storybook:** every page has an `autodocs` story with data/empty/loading/error states, and this
+  MDX page collects them.
+
 ## پیش‌نمایش / Preview
 
 <Canvas of={PaymentListStories.Default} />

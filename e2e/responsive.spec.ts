@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test';
  */
 test.use({ viewport: { width: 375, height: 812 } });
 
-for (const path of ['/dashboard', '/products', '/categories']) {
+for (const path of ['/dashboard', '/products', '/categories', '/payments']) {
   test(`${path} does not scroll the page sideways at 375px`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator('app-page-header')).toBeVisible();
