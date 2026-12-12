@@ -26,7 +26,7 @@ import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
 import { ToggleSwitch } from 'primeng/toggleswitch';
-import { switchMap, of } from 'rxjs';
+import { forkJoin, of, switchMap } from 'rxjs';
 
 import { LocationPicker } from '../location-picker/location-picker';
 import type {
@@ -83,6 +83,19 @@ interface GatewayOption {
 /** The store logo shares the brand/banner limits (PNG/JPG/WebP, 2 MB). */
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const LOGO_MAX = 2 * 1024 * 1024;
+
+/** Both logo pickers accept the same files; the server repeats the limits. */
+function logoFileError(file: File): string | null {
+  if (!LOGO_TYPES.includes(file.type)) {
+    return 'فقط تصویر PNG، JPG یا WebP مجاز است.';
+  }
+
+  if (file.size > LOGO_MAX) {
+    return 'حجم لوگو نباید بیشتر از ۲ مگابایت باشد.';
+  }
+
+  return null;
+}
 
 function tabFromUrl(value: string | null): SettingsTab {
   return TABS.includes(value as SettingsTab) ? (value as SettingsTab) : 'store';
@@ -159,6 +172,8 @@ export class SettingsPage {
 
   readonly logoError = signal<string | null>(null);
 
+  readonly enamadLogoError = signal<string | null>(null);
+
   /** Bumped by every form event; makes `dirtyCount` recompute on changes. */
   private readonly formEvents = signal(0);
 
@@ -177,6 +192,14 @@ export class SettingsPage {
   private readonly logoObjectUrl = signal('');
 
   readonly logoPreview = computed(() => this.logoObjectUrl() || this.logoUrl());
+
+  readonly enamadLogoUrl = signal('');
+
+  private readonly enamadLogoFile = signal<File | null>(null);
+
+  private readonly enamadLogoObjectUrl = signal('');
+
+  readonly enamadLogoPreview = computed(() => this.enamadLogoObjectUrl() || this.enamadLogoUrl());
 
   readonly storeForm = new FormGroup({
     name: new FormControl('', {
@@ -339,7 +362,10 @@ export class SettingsPage {
 
     window.addEventListener('beforeunload', onBeforeUnload);
     this.destroyRef.onDestroy(() => window.removeEventListener('beforeunload', onBeforeUnload));
-    this.destroyRef.onDestroy(() => this.revokeLogo());
+    this.destroyRef.onDestroy(() => {
+      this.revokeLogo();
+      this.revokeEnamadLogo();
+    });
   }
 
   tabInvalid(tab: SettingsTab): boolean {
@@ -433,12 +459,22 @@ export class SettingsPage {
 
     this.saving.set(true);
 
-    const file = this.logoFile();
+    const logo = this.logoFile();
+    const enamad = this.enamadLogoFile();
 
-    of(file)
+    forkJoin({
+      logo: logo ? this.settings.uploadLogo(logo) : of(null),
+      enamad: enamad ? this.settings.uploadLogo(enamad) : of(null),
+    })
       .pipe(
-        switchMap((picked) => (picked ? this.settings.uploadLogo(picked) : of(null))),
-        switchMap((uploaded) => this.settings.save(this.toUpdate(uploaded?.url ?? this.logoUrl()))),
+        switchMap((uploaded) =>
+          this.settings.save(
+            this.toUpdate(
+              uploaded.logo?.url ?? this.logoUrl(),
+              uploaded.enamad?.url ?? this.enamadLogoUrl(),
+            ),
+          ),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
@@ -532,14 +568,10 @@ export class SettingsPage {
       return;
     }
 
-    if (!LOGO_TYPES.includes(file.type)) {
-      this.logoError.set('فقط تصویر PNG، JPG یا WebP مجاز است.');
-      input.value = '';
-      return;
-    }
+    const error = logoFileError(file);
 
-    if (file.size > LOGO_MAX) {
-      this.logoError.set('حجم لوگو نباید بیشتر از ۲ مگابایت باشد.');
+    if (error !== null) {
+      this.logoError.set(error);
       input.value = '';
       return;
     }
@@ -556,6 +588,37 @@ export class SettingsPage {
     this.logoFile.set(null);
     this.logoUrl.set('');
     this.logoError.set(null);
+    this.storeForm.markAsDirty();
+  }
+
+  onEnamadLogoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    const error = logoFileError(file);
+
+    if (error !== null) {
+      this.enamadLogoError.set(error);
+      input.value = '';
+      return;
+    }
+
+    this.revokeEnamadLogo();
+    this.enamadLogoFile.set(file);
+    this.enamadLogoError.set(null);
+    this.enamadLogoObjectUrl.set(URL.createObjectURL(file));
+    this.storeForm.markAsDirty();
+  }
+
+  removeEnamadLogo(): void {
+    this.revokeEnamadLogo();
+    this.enamadLogoFile.set(null);
+    this.enamadLogoUrl.set('');
+    this.enamadLogoError.set(null);
     this.storeForm.markAsDirty();
   }
 
@@ -608,8 +671,11 @@ export class SettingsPage {
     this.lastSandbox.set(settings.payment.sandbox);
     this.apiKeyMasked.set(settings.sms.apiKeyMasked);
     this.logoUrl.set(settings.store.logoUrl);
+    this.enamadLogoUrl.set(settings.store.enamadLogoUrl);
     this.revokeLogo();
+    this.revokeEnamadLogo();
     this.logoFile.set(null);
+    this.enamadLogoFile.set(null);
 
     this.storeForm.reset({
       name: settings.store.name,
@@ -658,7 +724,7 @@ export class SettingsPage {
     }[tab];
   }
 
-  private toUpdate(logoUrl: string): SettingsUpdate {
+  private toUpdate(logoUrl: string, enamadLogoUrl: string): SettingsUpdate {
     const store = this.storeForm.getRawValue();
     const location = this.locationForm.getRawValue();
     const payment = this.paymentForm.getRawValue();
@@ -666,7 +732,7 @@ export class SettingsPage {
     const seo = this.seoForm.getRawValue();
 
     return {
-      store: { ...store, logoUrl },
+      store: { ...store, logoUrl, enamadLogoUrl },
       location: {
         latitude: location.latitude,
         longitude: location.longitude,
@@ -698,6 +764,15 @@ export class SettingsPage {
     if (url !== '') {
       URL.revokeObjectURL(url);
       this.logoObjectUrl.set('');
+    }
+  }
+
+  private revokeEnamadLogo(): void {
+    const url = this.enamadLogoObjectUrl();
+
+    if (url !== '') {
+      URL.revokeObjectURL(url);
+      this.enamadLogoObjectUrl.set('');
     }
   }
 }

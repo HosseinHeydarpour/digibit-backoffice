@@ -14,6 +14,7 @@ export interface StoreSettings {
   readonly postalCode: string;
   readonly address: string;
   readonly logoUrl: string;
+  readonly enamadLogoUrl: string;
   readonly instagram: string;
   readonly telegram: string;
   readonly whatsapp: string;

@@ -12,6 +12,9 @@ import { SettingsService } from '../services/settings.service';
 
 import { SettingsPage } from './settings-page';
 
+const createObjectURL = URL.createObjectURL;
+const revokeObjectURL = URL.revokeObjectURL;
+
 const SEED: Settings = {
   store: {
     name: 'دیجی‌بیت مارکت',
@@ -23,6 +26,7 @@ const SEED: Settings = {
     postalCode: '1234567890',
     address: 'ولیعصر',
     logoUrl: '',
+    enamadLogoUrl: '',
     instagram: '',
     telegram: '',
     whatsapp: '',
@@ -56,6 +60,8 @@ class SettingsServiceStub {
 
   saved: SettingsUpdate | null = null;
 
+  readonly uploaded: File[] = [];
+
   failSave: unknown = null;
 
   get() {
@@ -76,7 +82,8 @@ class SettingsServiceStub {
     return of({ message: 'پیامک آزمایشی ارسال شد.' });
   }
 
-  uploadLogo() {
+  uploadLogo(file: File) {
+    this.uploaded.push(file);
     return of({ url: '/mock/logo.png' });
   }
 }
@@ -95,6 +102,10 @@ describe('SettingsPage (BO-M01..M07)', () => {
   let toast: { success: ReturnType<typeof vi.fn> };
 
   beforeAll(() => {
+    // jsdom implements neither; the logo previews call both.
+    URL.createObjectURL = vi.fn(() => 'blob:enamad-preview');
+    URL.revokeObjectURL = vi.fn();
+
     // PrimeNG overlays (select, inputnumber) probe ResizeObserver; jsdom has none.
     if (typeof window !== 'undefined' && !('ResizeObserver' in window)) {
       (window as unknown as Record<string, unknown>)['ResizeObserver'] = class ResizeObserver {
@@ -109,6 +120,11 @@ describe('SettingsPage (BO-M01..M07)', () => {
         }
       };
     }
+  });
+
+  afterAll(() => {
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL;
   });
 
   async function setup(query: Record<string, string> = {}, result?: Settings): Promise<void> {
@@ -357,6 +373,25 @@ describe('SettingsPage (BO-M01..M07)', () => {
     component.onLogoSelected({ target: input } as unknown as Event);
 
     expect(component.logoError()).toContain('PNG');
+  });
+
+  it('uploads the eNamad seal and sends its URL with the settings', async () => {
+    await setup();
+
+    const input = document.createElement('input');
+    const file = new File(['x'], 'enamad.png', { type: 'image/png' });
+    Object.defineProperty(input, 'files', { value: [file] });
+
+    component.onEnamadLogoSelected({ target: input } as unknown as Event);
+
+    expect(component.enamadLogoPreview()).toBe('blob:enamad-preview');
+
+    component.save();
+    service.save$.next(structuredClone(SEED) as Settings);
+    await settle(fixture);
+
+    expect(service.uploaded).toEqual([file]);
+    expect((service.saved as SettingsUpdate).store.enamadLogoUrl).toBe('/mock/logo.png');
   });
 
   it('sends a test SMS and reports the answer', async () => {
