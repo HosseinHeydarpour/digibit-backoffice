@@ -26,7 +26,7 @@ import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
 import { ToggleSwitch } from 'primeng/toggleswitch';
-import { forkJoin, of, switchMap } from 'rxjs';
+import { of, switchMap } from 'rxjs';
 
 import { LocationPicker } from '../location-picker/location-picker';
 import type {
@@ -84,7 +84,7 @@ interface GatewayOption {
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const LOGO_MAX = 2 * 1024 * 1024;
 
-/** Both logo pickers accept the same files; the server repeats the limits. */
+/** One rule for the store-logo picker; the server repeats the limits. */
 function logoFileError(file: File): string | null {
   if (!LOGO_TYPES.includes(file.type)) {
     return 'فقط تصویر PNG، JPG یا WebP مجاز است.';
@@ -95,6 +95,68 @@ function logoFileError(file: File): string | null {
   }
 
   return null;
+}
+
+const ENAMAD_HOST = 'trustseal.enamad.ir';
+const HREF_PATTERN = /href\s*=\s*(['"])(.*?)\1/i;
+
+/**
+ * The eNamad panel hands out a full `<a><img></a>` snippet, but the link inside
+ * is the value we store. Accepting both the snippet and the bare URL keeps
+ * copy-paste simple without trusting arbitrary links.
+ */
+function enamadParts(value: string): { url: string; id: string; code: string } | null {
+  const text = value.trim();
+
+  if (text === '') {
+    return null;
+  }
+
+  const href = HREF_PATTERN.exec(text)?.[2] ?? text;
+  const unescaped = href.replace(/&amp;/g, '&').trim();
+
+  let parsed: URL;
+
+  try {
+    parsed = new URL(unescaped);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== 'https:' || parsed.hostname !== ENAMAD_HOST) {
+    return null;
+  }
+
+  const id = parsed.searchParams.get('id');
+  const code = parsed.searchParams.get('Code') ?? parsed.searchParams.get('code');
+
+  if (!id || !code) {
+    return null;
+  }
+
+  return {
+    url: `${parsed.origin}${parsed.pathname}${parsed.search}`,
+    id,
+    code,
+  };
+}
+
+function enamadUrlFromInput(value: string): string | null {
+  return enamadParts(value)?.url ?? null;
+}
+
+function enamadSealUrl(value: string): string | null {
+  const parts = enamadParts(value);
+
+  return parts === null
+    ? null
+    : `https://${ENAMAD_HOST}/logo.aspx?id=${encodeURIComponent(parts.id)}&Code=${encodeURIComponent(parts.code)}`;
+}
+
+function enamadUrlValidator(control: AbstractControl): ValidationErrors | null {
+  const value = typeof control.value === 'string' ? control.value.trim() : '';
+
+  return value === '' || enamadParts(value) !== null ? null : { enamad: true };
 }
 
 function tabFromUrl(value: string | null): SettingsTab {
@@ -172,8 +234,6 @@ export class SettingsPage {
 
   readonly logoError = signal<string | null>(null);
 
-  readonly enamadLogoError = signal<string | null>(null);
-
   /** Bumped by every form event; makes `dirtyCount` recompute on changes. */
   private readonly formEvents = signal(0);
 
@@ -192,14 +252,6 @@ export class SettingsPage {
   private readonly logoObjectUrl = signal('');
 
   readonly logoPreview = computed(() => this.logoObjectUrl() || this.logoUrl());
-
-  readonly enamadLogoUrl = signal('');
-
-  private readonly enamadLogoFile = signal<File | null>(null);
-
-  private readonly enamadLogoObjectUrl = signal('');
-
-  readonly enamadLogoPreview = computed(() => this.enamadLogoObjectUrl() || this.enamadLogoUrl());
 
   readonly storeForm = new FormGroup({
     name: new FormControl('', {
@@ -222,6 +274,7 @@ export class SettingsPage {
       validators: [Validators.required, Validators.pattern(POSTAL_PATTERN)],
     }),
     address: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    enamadUrl: new FormControl('', { nonNullable: true, validators: [enamadUrlValidator] }),
     instagram: new FormControl('', {
       nonNullable: true,
       validators: [Validators.pattern(URL_PATTERN)],
@@ -234,6 +287,13 @@ export class SettingsPage {
       nonNullable: true,
       validators: [Validators.pattern(URL_PATTERN)],
     }),
+  });
+
+  /** The seal preview follows the typed link; null hides the preview. */
+  readonly enamadSealPreview = computed(() => {
+    this.formEvents();
+
+    return enamadSealUrl(this.storeForm.controls.enamadUrl.value);
   });
 
   readonly locationForm = new FormGroup({
@@ -362,10 +422,7 @@ export class SettingsPage {
 
     window.addEventListener('beforeunload', onBeforeUnload);
     this.destroyRef.onDestroy(() => window.removeEventListener('beforeunload', onBeforeUnload));
-    this.destroyRef.onDestroy(() => {
-      this.revokeLogo();
-      this.revokeEnamadLogo();
-    });
+    this.destroyRef.onDestroy(() => this.revokeLogo());
   }
 
   tabInvalid(tab: SettingsTab): boolean {
@@ -459,22 +516,12 @@ export class SettingsPage {
 
     this.saving.set(true);
 
-    const logo = this.logoFile();
-    const enamad = this.enamadLogoFile();
+    const file = this.logoFile();
 
-    forkJoin({
-      logo: logo ? this.settings.uploadLogo(logo) : of(null),
-      enamad: enamad ? this.settings.uploadLogo(enamad) : of(null),
-    })
+    of(file)
       .pipe(
-        switchMap((uploaded) =>
-          this.settings.save(
-            this.toUpdate(
-              uploaded.logo?.url ?? this.logoUrl(),
-              uploaded.enamad?.url ?? this.enamadLogoUrl(),
-            ),
-          ),
-        ),
+        switchMap((picked) => (picked ? this.settings.uploadLogo(picked) : of(null))),
+        switchMap((uploaded) => this.settings.save(this.toUpdate(uploaded?.url ?? this.logoUrl()))),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
@@ -591,37 +638,6 @@ export class SettingsPage {
     this.storeForm.markAsDirty();
   }
 
-  onEnamadLogoSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    const error = logoFileError(file);
-
-    if (error !== null) {
-      this.enamadLogoError.set(error);
-      input.value = '';
-      return;
-    }
-
-    this.revokeEnamadLogo();
-    this.enamadLogoFile.set(file);
-    this.enamadLogoError.set(null);
-    this.enamadLogoObjectUrl.set(URL.createObjectURL(file));
-    this.storeForm.markAsDirty();
-  }
-
-  removeEnamadLogo(): void {
-    this.revokeEnamadLogo();
-    this.enamadLogoFile.set(null);
-    this.enamadLogoUrl.set('');
-    this.enamadLogoError.set(null);
-    this.storeForm.markAsDirty();
-  }
-
   fieldError(form: FormGroup, name: string): string | null {
     const control = form.get(name);
 
@@ -643,6 +659,8 @@ export class SettingsPage {
     if (errors['pattern'] && name === 'phone') return 'شماره با ۰۹ شروع شود و ۱۱ رقم باشد.';
     if (errors['pattern'] && name === 'postalCode') return 'کد پستی باید ۱۰ رقم باشد.';
     if (errors['pattern']) return 'آدرس باید با http(s):// شروع شود.';
+    if (errors['enamad'])
+      return 'لینک اینماد باید از trustseal.enamad.ir باشد و id و Code داشته باشد.';
     if (errors['minlength']) return 'حداقل ۳ کاراکتر.';
     if (errors['maxlength'] && name === 'metaTitle') return 'حداکثر ۷۰ کاراکتر.';
     if (errors['maxlength'] && name === 'metaDescription') return 'حداکثر ۱۶۰ کاراکتر.';
@@ -671,11 +689,8 @@ export class SettingsPage {
     this.lastSandbox.set(settings.payment.sandbox);
     this.apiKeyMasked.set(settings.sms.apiKeyMasked);
     this.logoUrl.set(settings.store.logoUrl);
-    this.enamadLogoUrl.set(settings.store.enamadLogoUrl);
     this.revokeLogo();
-    this.revokeEnamadLogo();
     this.logoFile.set(null);
-    this.enamadLogoFile.set(null);
 
     this.storeForm.reset({
       name: settings.store.name,
@@ -686,6 +701,7 @@ export class SettingsPage {
       city: settings.store.city,
       postalCode: settings.store.postalCode,
       address: settings.store.address,
+      enamadUrl: settings.store.enamadUrl,
       instagram: settings.store.instagram,
       telegram: settings.store.telegram,
       whatsapp: settings.store.whatsapp,
@@ -724,7 +740,7 @@ export class SettingsPage {
     }[tab];
   }
 
-  private toUpdate(logoUrl: string, enamadLogoUrl: string): SettingsUpdate {
+  private toUpdate(logoUrl: string): SettingsUpdate {
     const store = this.storeForm.getRawValue();
     const location = this.locationForm.getRawValue();
     const payment = this.paymentForm.getRawValue();
@@ -732,7 +748,11 @@ export class SettingsPage {
     const seo = this.seoForm.getRawValue();
 
     return {
-      store: { ...store, logoUrl, enamadLogoUrl },
+      store: {
+        ...store,
+        logoUrl,
+        enamadUrl: enamadUrlFromInput(store.enamadUrl) ?? '',
+      },
       location: {
         latitude: location.latitude,
         longitude: location.longitude,
@@ -764,15 +784,6 @@ export class SettingsPage {
     if (url !== '') {
       URL.revokeObjectURL(url);
       this.logoObjectUrl.set('');
-    }
-  }
-
-  private revokeEnamadLogo(): void {
-    const url = this.enamadLogoObjectUrl();
-
-    if (url !== '') {
-      URL.revokeObjectURL(url);
-      this.enamadLogoObjectUrl.set('');
     }
   }
 }

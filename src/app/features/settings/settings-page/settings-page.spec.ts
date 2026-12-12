@@ -12,8 +12,8 @@ import { SettingsService } from '../services/settings.service';
 
 import { SettingsPage } from './settings-page';
 
-const createObjectURL = URL.createObjectURL;
-const revokeObjectURL = URL.revokeObjectURL;
+const ENAMAD_URL = 'https://trustseal.enamad.ir/?id=9234670&Code=uxRDGtOjUY6yiB4ZDcPH8ru09iA3NGeN';
+const ENAMAD_SNIPPET = `<a referrerpolicy='origin' target='_blank' href='${ENAMAD_URL}'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9234670&Code=uxRDGtOjUY6yiB4ZDcPH8ru09iA3NGeN' alt='' style='cursor:pointer'></a>`;
 
 const SEED: Settings = {
   store: {
@@ -26,7 +26,7 @@ const SEED: Settings = {
     postalCode: '1234567890',
     address: 'ولیعصر',
     logoUrl: '',
-    enamadLogoUrl: '',
+    enamadUrl: '',
     instagram: '',
     telegram: '',
     whatsapp: '',
@@ -60,8 +60,6 @@ class SettingsServiceStub {
 
   saved: SettingsUpdate | null = null;
 
-  readonly uploaded: File[] = [];
-
   failSave: unknown = null;
 
   get() {
@@ -82,8 +80,7 @@ class SettingsServiceStub {
     return of({ message: 'پیامک آزمایشی ارسال شد.' });
   }
 
-  uploadLogo(file: File) {
-    this.uploaded.push(file);
+  uploadLogo() {
     return of({ url: '/mock/logo.png' });
   }
 }
@@ -102,10 +99,6 @@ describe('SettingsPage (BO-M01..M07)', () => {
   let toast: { success: ReturnType<typeof vi.fn> };
 
   beforeAll(() => {
-    // jsdom implements neither; the logo previews call both.
-    URL.createObjectURL = vi.fn(() => 'blob:enamad-preview');
-    URL.revokeObjectURL = vi.fn();
-
     // PrimeNG overlays (select, inputnumber) probe ResizeObserver; jsdom has none.
     if (typeof window !== 'undefined' && !('ResizeObserver' in window)) {
       (window as unknown as Record<string, unknown>)['ResizeObserver'] = class ResizeObserver {
@@ -120,11 +113,6 @@ describe('SettingsPage (BO-M01..M07)', () => {
         }
       };
     }
-  });
-
-  afterAll(() => {
-    URL.createObjectURL = createObjectURL;
-    URL.revokeObjectURL = revokeObjectURL;
   });
 
   async function setup(query: Record<string, string> = {}, result?: Settings): Promise<void> {
@@ -375,23 +363,42 @@ describe('SettingsPage (BO-M01..M07)', () => {
     expect(component.logoError()).toContain('PNG');
   });
 
-  it('uploads the eNamad seal and sends its URL with the settings', async () => {
+  it('saves the eNamad link, normalizing a pasted snippet', async () => {
     await setup();
 
-    const input = document.createElement('input');
-    const file = new File(['x'], 'enamad.png', { type: 'image/png' });
-    Object.defineProperty(input, 'files', { value: [file] });
-
-    component.onEnamadLogoSelected({ target: input } as unknown as Event);
-
-    expect(component.enamadLogoPreview()).toBe('blob:enamad-preview');
-
+    component.storeForm.controls.enamadUrl.setValue(ENAMAD_SNIPPET);
+    component.storeForm.markAsDirty();
     component.save();
     service.save$.next(structuredClone(SEED) as Settings);
     await settle(fixture);
 
-    expect(service.uploaded).toEqual([file]);
-    expect((service.saved as SettingsUpdate).store.enamadLogoUrl).toBe('/mock/logo.png');
+    expect((service.saved as SettingsUpdate).store.enamadUrl).toBe(ENAMAD_URL);
+  });
+
+  it('builds the seal preview from the pasted link', async () => {
+    await setup();
+
+    component.storeForm.controls.enamadUrl.setValue(ENAMAD_SNIPPET);
+    fixture.detectChanges();
+
+    expect(component.enamadSealPreview()).toBe(
+      'https://trustseal.enamad.ir/logo.aspx?id=9234670&Code=uxRDGtOjUY6yiB4ZDcPH8ru09iA3NGeN',
+    );
+  });
+
+  it('refuses a link that is not from trustseal.enamad.ir', async () => {
+    await setup();
+
+    component.storeForm.controls.enamadUrl.setValue('https://example.com/?id=1&Code=x');
+    component.storeForm.markAsDirty();
+    component.save();
+    await settle(fixture);
+
+    expect(service.saved).toBeNull();
+    expect(component.storeForm.controls.enamadUrl.errors?.['enamad']).toBeTruthy();
+    component.storeForm.controls.enamadUrl.markAsTouched();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('trustseal.enamad.ir');
   });
 
   it('sends a test SMS and reports the answer', async () => {

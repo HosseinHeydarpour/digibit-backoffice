@@ -20,7 +20,7 @@ const SETTINGS: Settings = {
     postalCode: '1234567890',
     address: 'خیابان ولیعصر، کوچهٔ شهید نوری، پلاک ۱۲',
     logoUrl: '',
-    enamadLogoUrl: '',
+    enamadUrl: '',
     instagram: 'https://instagram.com/digibit',
     telegram: '',
     whatsapp: '',
