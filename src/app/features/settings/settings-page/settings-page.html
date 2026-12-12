@@ -229,35 +229,20 @@
           <div class="space-y-2 border-t border-gray-100 pt-4 dark:border-gray-700">
             <app-form-field
               controlName="enamadUrl"
-              label="لینک اینماد"
+              label="کد اینماد"
               inputId="store-enamad"
-              hint="کد HTML یا لینک نشان را از پنل اینماد کپی کن؛ تصویر نشان از trustseal.enamad.ir ساخته می‌شود."
-              [error]="fieldError(storeForm, 'enamadUrl')"
+              hint="همین کد HTML را که از پنل اینماد کپی کردی، بدون تغییر بچسبان؛ عیناً در فوتر قرار می‌گیرد."
             >
-              <input
-                pInputText
+              <textarea
+                pTextarea
                 id="store-enamad"
                 formControlName="enamadUrl"
                 dir="ltr"
-                class="w-full"
-                placeholder="https://trustseal.enamad.ir/?id=…&Code=…"
-              />
+                rows="4"
+                class="w-full font-mono text-xs"
+                placeholder="<a ...><img ...></a>"
+              ></textarea>
             </app-form-field>
-            @if (enamadSealPreview(); as url) {
-              <div
-                class="flex items-center gap-3 rounded-lg border border-gray-200 p-3 dark:border-gray-700"
-              >
-                <img
-                  [src]="url"
-                  alt="پیش‌نمایش نشان اینماد"
-                  class="h-16 w-auto"
-                  referrerpolicy="origin"
-                />
-                <span class="text-xs text-gray-500 dark:text-gray-400"
-                  >در فوتر سایت، همین نشان با لینک بالا کلیک‌خور نمایش داده می‌شود.</span
-                >
-              </div>
-            }
           </div>
         </form>
       </div>

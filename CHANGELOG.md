@@ -20,8 +20,8 @@ All notable changes to the backoffice. Format: [Keep a Changelog](https://keepac
   drag-and-drop renumbers both levels, and the form offers path-labelled depth-aware parents.
 - A Playwright scenario that creates root → child → grandchild and asserts all three rows; the
   e2e job runs the pinned backend on PostgreSQL.
-- Settings can store the eNamad trust-seal link (or its HTML snippet); the storefront footer
-  renders the official clickable seal and falls back to the bundled image when empty.
+- Settings can store the exact eNamad HTML snippet; the storefront footer renders it verbatim
+  and falls back to the bundled image when empty.
 
 ### Fixed
 

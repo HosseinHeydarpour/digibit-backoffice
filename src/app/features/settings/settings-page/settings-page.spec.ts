@@ -12,8 +12,7 @@ import { SettingsService } from '../services/settings.service';
 
 import { SettingsPage } from './settings-page';
 
-const ENAMAD_URL = 'https://trustseal.enamad.ir/?id=9234670&Code=uxRDGtOjUY6yiB4ZDcPH8ru09iA3NGeN';
-const ENAMAD_SNIPPET = `<a referrerpolicy='origin' target='_blank' href='${ENAMAD_URL}'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9234670&Code=uxRDGtOjUY6yiB4ZDcPH8ru09iA3NGeN' alt='' style='cursor:pointer'></a>`;
+const ENAMAD_SNIPPET = `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9234670&Code=uxRDGtOjUY6yiB4ZDcPH8ru09iA3NGeN'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9234670&Code=uxRDGtOjUY6yiB4ZDcPH8ru09iA3NGeN' alt='' style='cursor:pointer' code='uxRDGtOjUY6yiB4ZDcPH8ru09iA3NGeN'></a>`;
 
 const SEED: Settings = {
   store: {
@@ -363,7 +362,7 @@ describe('SettingsPage (BO-M01..M07)', () => {
     expect(component.logoError()).toContain('PNG');
   });
 
-  it('saves the eNamad link, normalizing a pasted snippet', async () => {
+  it('sends the exact eNamad snippet unchanged', async () => {
     await setup();
 
     component.storeForm.controls.enamadUrl.setValue(ENAMAD_SNIPPET);
@@ -372,33 +371,7 @@ describe('SettingsPage (BO-M01..M07)', () => {
     service.save$.next(structuredClone(SEED) as Settings);
     await settle(fixture);
 
-    expect((service.saved as SettingsUpdate).store.enamadUrl).toBe(ENAMAD_URL);
-  });
-
-  it('builds the seal preview from the pasted link', async () => {
-    await setup();
-
-    component.storeForm.controls.enamadUrl.setValue(ENAMAD_SNIPPET);
-    fixture.detectChanges();
-
-    expect(component.enamadSealPreview()).toBe(
-      'https://trustseal.enamad.ir/logo.aspx?id=9234670&Code=uxRDGtOjUY6yiB4ZDcPH8ru09iA3NGeN',
-    );
-  });
-
-  it('refuses a link that is not from trustseal.enamad.ir', async () => {
-    await setup();
-
-    component.storeForm.controls.enamadUrl.setValue('https://example.com/?id=1&Code=x');
-    component.storeForm.markAsDirty();
-    component.save();
-    await settle(fixture);
-
-    expect(service.saved).toBeNull();
-    expect(component.storeForm.controls.enamadUrl.errors?.['enamad']).toBeTruthy();
-    component.storeForm.controls.enamadUrl.markAsTouched();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('trustseal.enamad.ir');
+    expect((service.saved as SettingsUpdate).store.enamadUrl).toBe(ENAMAD_SNIPPET);
   });
 
   it('sends a test SMS and reports the answer', async () => {

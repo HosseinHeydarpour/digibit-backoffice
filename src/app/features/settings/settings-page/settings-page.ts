@@ -97,68 +97,6 @@ function logoFileError(file: File): string | null {
   return null;
 }
 
-const ENAMAD_HOST = 'trustseal.enamad.ir';
-const HREF_PATTERN = /href\s*=\s*(['"])(.*?)\1/i;
-
-/**
- * The eNamad panel hands out a full `<a><img></a>` snippet, but the link inside
- * is the value we store. Accepting both the snippet and the bare URL keeps
- * copy-paste simple without trusting arbitrary links.
- */
-function enamadParts(value: string): { url: string; id: string; code: string } | null {
-  const text = value.trim();
-
-  if (text === '') {
-    return null;
-  }
-
-  const href = HREF_PATTERN.exec(text)?.[2] ?? text;
-  const unescaped = href.replace(/&amp;/g, '&').trim();
-
-  let parsed: URL;
-
-  try {
-    parsed = new URL(unescaped);
-  } catch {
-    return null;
-  }
-
-  if (parsed.protocol !== 'https:' || parsed.hostname !== ENAMAD_HOST) {
-    return null;
-  }
-
-  const id = parsed.searchParams.get('id');
-  const code = parsed.searchParams.get('Code') ?? parsed.searchParams.get('code');
-
-  if (!id || !code) {
-    return null;
-  }
-
-  return {
-    url: `${parsed.origin}${parsed.pathname}${parsed.search}`,
-    id,
-    code,
-  };
-}
-
-function enamadUrlFromInput(value: string): string | null {
-  return enamadParts(value)?.url ?? null;
-}
-
-function enamadSealUrl(value: string): string | null {
-  const parts = enamadParts(value);
-
-  return parts === null
-    ? null
-    : `https://${ENAMAD_HOST}/logo.aspx?id=${encodeURIComponent(parts.id)}&Code=${encodeURIComponent(parts.code)}`;
-}
-
-function enamadUrlValidator(control: AbstractControl): ValidationErrors | null {
-  const value = typeof control.value === 'string' ? control.value.trim() : '';
-
-  return value === '' || enamadParts(value) !== null ? null : { enamad: true };
-}
-
 function tabFromUrl(value: string | null): SettingsTab {
   return TABS.includes(value as SettingsTab) ? (value as SettingsTab) : 'store';
 }
@@ -274,7 +212,7 @@ export class SettingsPage {
       validators: [Validators.required, Validators.pattern(POSTAL_PATTERN)],
     }),
     address: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    enamadUrl: new FormControl('', { nonNullable: true, validators: [enamadUrlValidator] }),
+    enamadUrl: new FormControl('', { nonNullable: true }),
     instagram: new FormControl('', {
       nonNullable: true,
       validators: [Validators.pattern(URL_PATTERN)],
@@ -287,13 +225,6 @@ export class SettingsPage {
       nonNullable: true,
       validators: [Validators.pattern(URL_PATTERN)],
     }),
-  });
-
-  /** The seal preview follows the typed link; null hides the preview. */
-  readonly enamadSealPreview = computed(() => {
-    this.formEvents();
-
-    return enamadSealUrl(this.storeForm.controls.enamadUrl.value);
   });
 
   readonly locationForm = new FormGroup({
@@ -659,8 +590,6 @@ export class SettingsPage {
     if (errors['pattern'] && name === 'phone') return 'شماره با ۰۹ شروع شود و ۱۱ رقم باشد.';
     if (errors['pattern'] && name === 'postalCode') return 'کد پستی باید ۱۰ رقم باشد.';
     if (errors['pattern']) return 'آدرس باید با http(s):// شروع شود.';
-    if (errors['enamad'])
-      return 'لینک اینماد باید از trustseal.enamad.ir باشد و id و Code داشته باشد.';
     if (errors['minlength']) return 'حداقل ۳ کاراکتر.';
     if (errors['maxlength'] && name === 'metaTitle') return 'حداکثر ۷۰ کاراکتر.';
     if (errors['maxlength'] && name === 'metaDescription') return 'حداکثر ۱۶۰ کاراکتر.';
@@ -748,11 +677,7 @@ export class SettingsPage {
     const seo = this.seoForm.getRawValue();
 
     return {
-      store: {
-        ...store,
-        logoUrl,
-        enamadUrl: enamadUrlFromInput(store.enamadUrl) ?? '',
-      },
+      store: { ...store, logoUrl },
       location: {
         latitude: location.latitude,
         longitude: location.longitude,
