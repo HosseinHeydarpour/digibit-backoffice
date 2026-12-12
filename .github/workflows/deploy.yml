@@ -1,0 +1,50 @@
+name: Deploy panel
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of the build to deploy (the archive must already be on the server)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-admin
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and ship
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Package
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          tar -czf "digibit-admin-$TAG.tar.gz" -C dist/backoffice/browser .
+
+      - name: Ship to the server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H 5.160.246.41 >> ~/.ssh/known_hosts 2>/dev/null
+          scp -i ~/.ssh/id_ed25519 "digibit-admin-$TAG.tar.gz" deploy@5.160.246.41:/tmp/
+          ssh -i ~/.ssh/id_ed25519 deploy@5.160.246.41 \
+            "sudo -n /usr/local/sbin/digibit-deploy-admin.sh $TAG"
