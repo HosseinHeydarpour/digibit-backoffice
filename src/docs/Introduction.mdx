@@ -94,6 +94,21 @@ plain `storybook` binary will **not** work in this project — see
 
 ---
 
+## پنل از دید گوگل خارج است / The panel stays out of search
+
+پنل مدیریت یک ابزار داخلی است، نه صفحهٔ فروش. `src/index.html` متای
+`noindex, nofollow` دارد و `public/robots.txt` همهٔ مسیرها را می‌بندد؛ nginx هم
+هدر `X-Robots-Tag` را روی همین دامنه می‌فرستد. اگر روزی دامنهٔ پنل عوض شد، هر سه
+لایه را با هم عوض کن: یکی‌شان تنها کافی نیست و متای noindex است که صفحه را از
+ایندکس بیرون می‌آورد — `robots.txt` فقط جلوی crawl را می‌گیرد.
+
+The admin panel is an internal tool, not a storefront page. `src/index.html` carries
+`noindex, nofollow`, `public/robots.txt` closes every path, and nginx sends
+`X-Robots-Tag` for the same host. If the panel domain ever changes, update all three:
+the meta tag is what removes a page from the index; `robots.txt` only stops the crawl.
+
+---
+
 ## استاندارد مستندسازی / The documentation standard
 
 هر ورودی در این Storybook به همان سه سؤال، به همان ترتیب، جواب می‌دهد. این عمدی است:
