@@ -1,25 +1,21 @@
-name: Deploy panel
+name: Panel pipeline
 
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "Tag of the build to deploy (the archive must already be on the server)"
-        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-admin
+  group: panel-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Build and ship
+    name: Build and deploy
     runs-on: ubuntu-latest
+    environment: production
     steps:
       - uses: actions/checkout@v4
 
@@ -33,11 +29,11 @@ jobs:
 
       - name: Package
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          TAG="${GITHUB_REF_NAME}"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           tar -czf "digibit-admin-$TAG.tar.gz" -C dist/backoffice/browser .
 
-      - name: Ship to the server
+      - name: Ship
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
@@ -48,3 +44,12 @@ jobs:
           scp -i ~/.ssh/id_ed25519 "digibit-admin-$TAG.tar.gz" deploy@5.160.246.41:/tmp/
           ssh -i ~/.ssh/id_ed25519 deploy@5.160.246.41 \
             "sudo -n /usr/local/sbin/digibit-deploy-admin.sh $TAG"
+
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' https://admin.digibitshop.ir/)
+            if [ "$code" = "200" ]; then echo "panel is up"; exit 0; fi
+            sleep 3
+          done
+          echo "panel did not answer"; exit 1
