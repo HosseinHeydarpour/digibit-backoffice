@@ -313,12 +313,16 @@ this form is the banner itself.
 از فروشگاه با ناحیهٔ رنگی بنر نشان داده می‌شود. چهار موقعیت داری: اسلایدر بالا، دو بنر
 میانه و بنر تمام‌عرض زیر برندها. «بدون تاریخ پایان» فیلد پایان را برمی‌دارد و بنر تا حذف
 دستی می‌ماند. بنر فعال باید تصویر داشته باشد و دکمهٔ افزودن بالای گرید drawer است.
+صفحهٔ مقصد از فهرست مقصدهای زنده انتخاب می‌شود (خانه، محصولات، دسته، محصول، صفحه، مقاله)
+و سرور همان مقصد را دوباره چک می‌کند؛ مسیر حذف‌شده ذخیره نمی‌شود.
 
 **How to use.** Pick a position; the field's screenshot shows that region of the real
 storefront with the banner area highlighted. Four slots exist: the top slider, two
 middle banners and the full-width strip under the brands. «بدون تاریخ پایان» removes
 the end field and keeps the banner until it is deleted. An active banner needs an
-image, and the create button sits above the grid in the drawer.
+image, and the create button sits above the grid in the drawer. The destination comes
+from the live target list (home, products, category, product, page, article) and the
+server re-checks it, so a removed path cannot be saved.
 
 **منطق / Logic.** API فعلی `to` را الزامی می‌داند، پس «بدون تاریخ پایان» به‌صورت آخرین
 روز سال ۹۹۹۹ ذخیره می‌شود و فیلتر فروشگاه همان را «هرگز منقضی» می‌بیند؛ فرم همین مقدار

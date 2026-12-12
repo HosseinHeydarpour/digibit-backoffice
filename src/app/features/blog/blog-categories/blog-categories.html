@@ -68,6 +68,14 @@
             <span class="text-xs text-gray-500 dark:text-gray-400"
               >{{ category.postCount | persianDigits }} مقاله</span
             >
+            @if (category.postCount === 0) {
+              <span
+                class="rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                title="دسته بدون مقالهٔ منتشرشده در نقشهٔ سایت نمی‌آید."
+              >
+                بدون مقاله
+              </span>
+            }
 
             <span
               class="rounded-full px-2 py-1 text-xs font-medium"
@@ -181,6 +189,16 @@
         />
       </div>
     </div>
+
+    @if (editing(); as edited) {
+      @if (edited.postCount === 0) {
+        <p
+          class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-700 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-300"
+        >
+          این دسته هنوز مقالهٔ منتشرشده ندارد؛ تا انتشار اولین مقاله در نقشهٔ سایت نمی‌آید.
+        </p>
+      }
+    }
 
     @if (saveError(); as message) {
       <p

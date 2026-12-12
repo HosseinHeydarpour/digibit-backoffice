@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ConfirmService } from '@core/services/confirm';
 import { LoadingDirective } from '@shared/directives/loading.directive';
 import { ApiError } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
@@ -144,6 +145,7 @@ export class CategoryForm {
   private readonly categories = inject(CategoriesService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirm = inject(ConfirmService);
 
   /** The node being edited, or `null` for a new root category. */
   readonly category = input<CategoryNode | null>(null);
@@ -361,7 +363,7 @@ export class CategoryForm {
    * A validation failure marks controls and stops; a server 422 keeps the dialog
    * open with its fields mapped; a 201/200 reports the saved node upward.
    */
-  save(): void {
+  async save(): Promise<void> {
     if (this.saving()) {
       return;
     }
@@ -388,6 +390,20 @@ export class CategoryForm {
     ) {
       this.duplicateName.set(true);
       return;
+    }
+
+    if (editing && editing.slug !== value.slug.trim()) {
+      const confirmed = await this.confirm.confirm({
+        message:
+          'آدرس قبلی این دسته ۳۰۱ می‌شود و لینک‌های قدیمی به آدرس جدید می‌روند. ادامه می‌دهی؟',
+        header: 'تغییر آدرس دسته',
+        acceptLabel: 'ذخیره و ۳۰۱',
+        rejectLabel: 'انصراف',
+      });
+
+      if (!confirmed) {
+        return;
+      }
     }
 
     this.saving.set(true);

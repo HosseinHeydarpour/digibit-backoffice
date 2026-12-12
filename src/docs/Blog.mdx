@@ -48,6 +48,9 @@ work actually happens.
 - **Publishing needs a body, an active category and a cover.** The button explains
   the missing piece, `blog.publish` is separate from `blog.manage`, and the server
   repeats every rule.
+- **An empty blog category is flagged.** A category with zero published articles gets a
+  «بدون مقاله» badge and a dialog note: it is excluded from the sitemap until the first
+  article is published. Changing its slug asks first; the old URL answers 301.
 - **کاور از کتابخانهٔ رسانه می‌آید.** انتخاب تصویر یا بارگذاری تازه، هر دو
   `coverMediaAssetId` را پر می‌کنند؛ فایل تازه همان لحظه در کتابخانه ذخیره می‌شود.
 - **The cover comes from the media library.** Picking an existing asset or uploading

@@ -64,7 +64,12 @@
               <td
                 class="hidden whitespace-nowrap px-6 py-4 text-start text-sm text-gray-500 sm:table-cell dark:text-gray-400"
               >
-                <bdi class="font-mono" dir="ltr">/{{ page.slug }}</bdi>
+                <bdi class="font-mono" dir="ltr">/page/{{ page.slug }}</bdi>
+                @if (isReservedSlug(page.slug)) {
+                  <span class="mt-1 block text-xs font-normal text-amber-600 dark:text-amber-400">
+                    این آدرس با مسیر اختصاصی /{{ page.slug }} تداخل دارد.
+                  </span>
+                }
               </td>
               <td
                 class="hidden whitespace-nowrap px-6 py-4 text-start text-sm text-gray-500 md:table-cell dark:text-gray-400"

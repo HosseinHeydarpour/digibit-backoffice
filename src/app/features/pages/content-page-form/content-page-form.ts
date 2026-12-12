@@ -61,6 +61,14 @@ export class ContentPageForm implements OnChanges {
   readonly saveError = signal<string | null>(null);
 
   readonly form = new FormGroup({
+    slug: new FormControl('', {
+      nonNullable: true,
+      validators: [
+        Validators.required,
+        Validators.maxLength(80),
+        Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+      ],
+    }),
     title: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.minLength(3), Validators.maxLength(80)],
@@ -100,6 +108,7 @@ export class ContentPageForm implements OnChanges {
 
       this.saveError.set(null);
       this.form.reset({
+        slug: page?.slug ?? '',
         title: page?.title ?? '',
         body: page?.body ?? '',
         metaTitle: page?.metaTitle ?? '',
@@ -108,7 +117,7 @@ export class ContentPageForm implements OnChanges {
     }
   }
 
-  save(): void {
+  async save(): Promise<void> {
     const page = this.page();
 
     if (this.saving() || !page) {
@@ -120,8 +129,22 @@ export class ContentPageForm implements OnChanges {
     this.clearServerErrors();
 
     if (this.form.invalid) {
-      this.saveError.set('عنوان و متن صفحه را کامل کن.');
+      this.saveError.set('عنوان، آدرس و متن صفحه را کامل کن.');
       return;
+    }
+
+    if (page.slug !== this.form.controls.slug.value.trim()) {
+      const confirmed = await this.confirm.confirm({
+        message:
+          'آدرس قبلی این صفحه ۳۰۱ می‌شود و لینک‌های قدیمی به آدرس جدید می‌روند. ادامه می‌دهی؟',
+        header: 'تغییر آدرس صفحه',
+        acceptLabel: 'ذخیره و ۳۰۱',
+        rejectLabel: 'انصراف',
+      });
+
+      if (!confirmed) {
+        return;
+      }
     }
 
     this.saving.set(true);
@@ -172,6 +195,7 @@ export class ContentPageForm implements OnChanges {
     const value = this.form.getRawValue();
 
     return {
+      slug: value.slug.trim(),
       title: value.title.trim(),
       body: value.body.trim(),
       metaTitle: value.metaTitle.trim(),

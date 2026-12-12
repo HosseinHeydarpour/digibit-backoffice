@@ -14,11 +14,11 @@ import type { ContentPage } from '../models/content-page.model';
 import { PagesService } from '../services/pages.service';
 
 /**
- * Fixed content pages — `/pages` (BO-L08).
+ * Content pages — `/pages` (BO-L08).
  *
- * Four rows that never change identity (about/contact/terms/faq); only their
- * text and SEO fields are editable. There is deliberately no create or delete:
- * the site routes exist, and removing one would 404 a public URL.
+ * Text, SEO fields and the slug are editable; the server records a 301 from the
+ * old slug. `contact` and `faq` are flagged because their dedicated routes
+ * already own those words. There is deliberately no create or delete.
  */
 @Component({
   selector: 'app-content-page-list',
@@ -44,6 +44,11 @@ export class ContentPageList {
   readonly editing = signal<ContentPage | null>(null);
 
   readonly canManage = computed(() => this.permissions().includes('content.manage'));
+
+  /** Slugs whose dedicated route already exists (`/contact`, `/faq`). */
+  isReservedSlug(slug: string): boolean {
+    return slug === 'contact' || slug === 'faq';
+  }
 
   readonly rows = toSignal<readonly ContentPage[] | null>(
     this.reload$.pipe(

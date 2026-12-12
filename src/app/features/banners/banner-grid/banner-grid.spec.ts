@@ -60,6 +60,17 @@ class BannersServiceStub {
 
   reorderCalls: { position: BannerPosition; ids: readonly string[] }[] = [];
 
+  linkTargets() {
+    return of({
+      fixedTargets: [{ label: 'همه محصولات', value: '/products' }],
+      categories: [],
+      products: [],
+      pages: [],
+      blogCategories: [],
+      blogPosts: [],
+    });
+  }
+
   list(): Observable<Banner[]> {
     if (this.hang) return NEVER;
 

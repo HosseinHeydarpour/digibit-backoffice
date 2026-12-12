@@ -18,6 +18,22 @@ export interface BannerUploadResult {
   readonly url: string;
 }
 
+/** One selectable internal destination, already shaped as a storefront path. */
+export interface BannerLinkTarget {
+  readonly label: string;
+  readonly value: string;
+}
+
+/** `GET /admin/banners/link-targets` — only targets that currently resolve. */
+export interface BannerLinkTargets {
+  readonly fixedTargets: readonly BannerLinkTarget[];
+  readonly categories: readonly BannerLinkTarget[];
+  readonly products: readonly BannerLinkTarget[];
+  readonly pages: readonly BannerLinkTarget[];
+  readonly blogCategories: readonly BannerLinkTarget[];
+  readonly blogPosts: readonly BannerLinkTarget[];
+}
+
 type BannerRaw = Omit<Banner, 'from' | 'to'> & { from: string | number; to: string | number };
 
 function millis(value: string | number): number {
@@ -45,6 +61,16 @@ export class BannersService {
     return this.api
       .get<BannerRaw[]>(BANNERS_PATH, { includeInactive: true })
       .pipe(map((rows) => rows.map(mapBanner)));
+  }
+
+  /**
+   * `GET /admin/banners/link-targets` → every live internal destination.
+   *
+   * The server validates the same list on save; this call exists so the picker
+   * cannot offer a dead page in the first place.
+   */
+  linkTargets(): Observable<BannerLinkTargets> {
+    return this.api.get<BannerLinkTargets>('/admin/banners/link-targets');
   }
 
   /** `GET /banners/:id` → one banner. */

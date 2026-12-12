@@ -181,7 +181,7 @@ export class BlogCategories {
     this.dialogOpen.set(true);
   }
 
-  save(): void {
+  async save(): Promise<void> {
     if (this.saving()) {
       return;
     }
@@ -203,6 +203,21 @@ export class BlogCategories {
       isActive: value.isActive,
     };
     const editing = this.editing();
+
+    if (editing && editing.slug !== input.slug) {
+      const confirmed = await this.confirm.confirm({
+        message:
+          'آدرس قبلی این دسته ۳۰۱ می‌شود و لینک‌های قدیمی به آدرس جدید می‌روند. ادامه می‌دهی؟',
+        header: 'تغییر آدرس دسته',
+        acceptLabel: 'ذخیره و ۳۰۱',
+        rejectLabel: 'انصراف',
+      });
+
+      if (!confirmed) {
+        return;
+      }
+    }
+
     this.saving.set(true);
 
     (editing

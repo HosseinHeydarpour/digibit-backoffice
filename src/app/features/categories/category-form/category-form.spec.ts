@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { ConfirmService } from '@core/services/confirm';
 import type { ComponentFixture } from '@angular/core/testing';
 import { ApiError } from '@shared/models';
 import type { Observable } from 'rxjs';
@@ -67,6 +68,7 @@ const revokeObjectURL = URL.revokeObjectURL;
 describe('CategoryForm (BO-G02)', () => {
   let fixture: ComponentFixture<CategoryForm>;
   let service: CategoriesServiceStub;
+  const confirm = vi.fn().mockResolvedValue(true);
 
   beforeAll(() => {
     URL.createObjectURL = vi.fn(() => 'blob:category-image');
@@ -80,10 +82,14 @@ describe('CategoryForm (BO-G02)', () => {
 
   beforeEach(async () => {
     service = new CategoriesServiceStub();
+    confirm.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [CategoryForm],
-      providers: [{ provide: CategoriesService, useValue: service }],
+      providers: [
+        { provide: CategoriesService, useValue: service },
+        { provide: ConfirmService, useValue: { confirm } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CategoryForm);
@@ -195,6 +201,19 @@ describe('CategoryForm (BO-G02)', () => {
     expect(service.updated).toHaveLength(1);
     expect(service.updated[0].id).toBe('c-1');
     expect(service.updated[0].dto.name).toBe('لوازم تحریر و اداری');
+  });
+
+  it('U-05: changing the slug asks before the old URL is retired', async () => {
+    fixture.componentRef.setInput('category', ROOT);
+    fixture.detectChanges();
+    component().form.controls.slug.setValue('stationery-new');
+    component().onSlugInput();
+
+    await component().save();
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(service.updated).toHaveLength(1);
+    expect(service.updated[0].dto.slug).toBe('stationery-new');
   });
 
   it('tc 8: cancel reports upward without saving', () => {

@@ -1,10 +1,10 @@
 // src/app/features/pages/models/content-page.model.ts
 //
-// Types only. The four slugs are FIXED by the site (about/contact/terms/faq);
-// the editor changes their content, never their identity.
+// Types only. The slug is editable: the server records a 301 from the old one
+// and the storefront follows it, so changing it never burns an incoming link.
 
 export interface ContentPage {
-  /** Fixed route key: `about`, `contact`, `terms`, `faq`. */
+  /** Route key under `/page/`. `contact` and `faq` are reserved. */
   readonly slug: string;
   readonly title: string;
   readonly body: string;
@@ -14,8 +14,9 @@ export interface ContentPage {
   readonly updatedAt: number;
 }
 
-/** What the editor sends; the slug and timestamp stay server-owned. */
+/** What the editor sends; the timestamp stays server-owned. */
 export interface ContentPageInput {
+  readonly slug: string;
   readonly title: string;
   readonly body: string;
   readonly metaTitle: string;

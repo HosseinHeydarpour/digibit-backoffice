@@ -80,6 +80,7 @@ describe('ContentPageForm (BO-L08)', () => {
       {
         slug: 'about',
         input: {
+          slug: 'about',
           title: 'درباره تازه',
           body: 'متن تازه',
           metaTitle: 'عنوان',
@@ -88,6 +89,18 @@ describe('ContentPageForm (BO-L08)', () => {
       },
     ]);
     expect(emitted).toBe(true);
+  });
+
+  it('asks before changing the slug and sends the new one with the old route', async () => {
+    await mount(PAGE);
+    component.form.controls.slug.setValue('about-us');
+
+    await component.save();
+
+    expect(confirm.confirm).toHaveBeenCalledTimes(1);
+    expect(service.updates).toHaveLength(1);
+    expect(service.updates[0].slug).toBe('about');
+    expect(service.updates[0].input.slug).toBe('about-us');
   });
 
   it('refuses an empty body or a too-short title', async () => {

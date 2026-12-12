@@ -43,6 +43,7 @@ describe('PagesService (BO-L08)', () => {
   it('updates one page by slug', async () => {
     const promise = firstValueFrom(
       service.update('about', {
+        slug: 'about',
         title: 'درباره تازه',
         body: 'متن تازه',
         metaTitle: '',

@@ -4,6 +4,7 @@ import { Observable, of, throwError } from 'rxjs';
 
 import type { Banner, BannerInput } from '../models/banner.model';
 import { BannersService } from '../services/banners.service';
+import type { BannerLinkTargets } from '../services/banners.service';
 
 import { BannerForm, BANNER_NO_END_DATE } from './banner-form';
 
@@ -31,6 +32,20 @@ class BannersServiceStub {
   uploads = 0;
 
   failWith: unknown = null;
+
+  linkTargets(): Observable<BannerLinkTargets> {
+    return of({
+      fixedTargets: [
+        { label: 'خانه', value: '/' },
+        { label: 'همه محصولات', value: '/products' },
+      ],
+      categories: [{ label: 'دسته — موبایل', value: '/category/mobile' }],
+      products: [],
+      pages: [],
+      blogCategories: [],
+      blogPosts: [],
+    });
+  }
 
   upload(): Observable<{ url: string }> {
     this.uploads += 1;
@@ -85,6 +100,15 @@ describe('BannerForm (BO-L02/L03/L05)', () => {
     component.save();
     await fixture.whenStable();
   }
+
+  it('offers live link targets and keeps a stale stored link visible', async () => {
+    await mount({ ...BANNER, link: '/category/gone' });
+
+    const values = component.pageOptions.map((option) => option.value);
+
+    expect(values).toContain('/category/mobile');
+    expect(values).toContain('/category/gone');
+  });
 
   it('starts a create form with an internal link and a 14-day window', async () => {
     await mount(null);

@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   OnChanges,
+  OnInit,
   computed,
   inject,
   input,
@@ -28,6 +29,7 @@ import { of, switchMap } from 'rxjs';
 import { BANNER_POSITION_LABELS } from '../banner-labels';
 import type { Banner, BannerInput } from '../models/banner.model';
 import { BannersService } from '../services/banners.service';
+import type { BannerLinkTarget, BannerLinkTargets } from '../services/banners.service';
 
 import { bannerAspectClass, bannerAspectLabel, validateBannerImage } from './banner-image';
 import {
@@ -127,10 +129,15 @@ function toMillis(value: string | null, endOfDay: boolean): number {
   templateUrl: './banner-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BannerForm implements OnChanges {
+export class BannerForm implements OnChanges, OnInit {
   private readonly banners = inject(BannersService);
 
   private readonly destroyRef = inject(DestroyRef);
+
+  /** Live internal destinations; null until the first lookup answers. */
+  private readonly targets = signal<BannerLinkTargets | null>(null);
+
+  readonly targetsError = signal(false);
 
   /** `null` = create. */
   readonly banner = input<Banner | null>(null);
@@ -201,14 +208,36 @@ export class BannerForm implements OnChanges {
     ];
   }
 
+  /**
+   * Fixed routes plus every live category, product, content page, blog post and
+   * blog category. A stored link that is no longer in the list stays visible as
+   * «آدرس فعلی» so editing it is explicit, and the server rejects it on save.
+   */
   get pageOptions(): SelectOption<string>[] {
-    return [
-      { label: 'خانه', value: '/' },
-      { label: 'محصولات', value: '/products' },
-      { label: 'دسته‌بندی‌ها', value: '/categories' },
-      { label: 'درباره ما', value: '/about' },
-      { label: 'تماس با ما', value: '/contact' },
-    ];
+    const targets = this.targets();
+    const options: BannerLinkTarget[] = targets
+      ? [
+          ...targets.fixedTargets,
+          ...targets.categories,
+          ...targets.products,
+          ...targets.pages,
+          ...targets.blogCategories,
+          ...targets.blogPosts,
+        ]
+      : [
+          { label: 'خانه', value: '/' },
+          { label: 'همه محصولات', value: '/products' },
+          { label: 'وبلاگ', value: '/blog' },
+          { label: 'سوالات متداول', value: '/faq' },
+          { label: 'تماس با ما', value: '/contact' },
+        ];
+    const current = this.form.controls.internalLink.value;
+
+    if (current && !options.some((option) => option.value === current)) {
+      options.unshift({ label: `آدرس فعلی — ${current}`, value: current });
+    }
+
+    return options;
   }
 
   readonly preview = computed(() => this.objectUrl() || this.imageUrl());
@@ -221,6 +250,16 @@ export class BannerForm implements OnChanges {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.revokeObjectUrl());
+  }
+
+  ngOnInit(): void {
+    this.banners
+      .linkTargets()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (targets) => this.targets.set(targets),
+        error: () => this.targetsError.set(true),
+      });
   }
 
   ngOnChanges(changes: SimpleChanges): void {

@@ -1,5 +1,15 @@
 <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4">
   <app-form-field
+    controlName="slug"
+    label="آدرس صفحه"
+    inputId="page-slug"
+    hint="حروف کوچک انگلیسی، رقم و خط تیره. تغییر آن آدرس قبلی را ۳۰۱ می‌کند."
+    [error]="fieldError('slug')"
+  >
+    <input pInputText id="page-slug" formControlName="slug" dir="ltr" class="w-full" />
+  </app-form-field>
+
+  <app-form-field
     controlName="title"
     label="عنوان صفحه"
     inputId="page-title"

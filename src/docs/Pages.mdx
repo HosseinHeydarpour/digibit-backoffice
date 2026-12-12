@@ -6,19 +6,22 @@ import * as ContentPageStories from '../app/features/pages/content-page-list/con
 
 # صفحات محتوایی / Content pages
 
-مدیریت چهار صفحهٔ ثابت سایت (BO-L08): درباره ما، تماس با ما، قوانین و مقررات، سوالات متداول.
-هر صفحه در یک دیالوگ ویرایش می‌شود: عنوان، متن، پیش‌نمایش زندهٔ متن و فیلدهای سئو.
+مدیریت صفحات محتوایی سایت (BO-L08): درباره ما، قوانین، حریم خصوصی و رویهٔ مرجوعی. هر صفحه در
+یک دیالوگ ویرایش می‌شود: آدرس، عنوان، متن، پیش‌نمایش زندهٔ متن و فیلدهای سئو. `contact` و `faq`
+آدرس رزرو دارند چون مسیر اختصاصی خودشان را دارند.
 
-The four fixed pages (BO-L08): about, contact, terms and FAQ. Each is edited in a dialog with a
-title, a plain-text body, a live preview and SEO fields.
+The content pages (BO-L08): about, terms, privacy and returns. Each is edited in a dialog with a
+slug, title, plain-text body, live preview and SEO fields. `contact` and `faq` are reserved
+because their dedicated routes already exist.
 
 ## کاربرد / Use case
 
-وقتی محتوا باید متن «درباره ما» یا «قوانین» را بدون دست‌زدن به کد عوض کند. مسیر هر صفحه ثابت
-است، پس ساخت و حذف وجود ندارد؛ فقط محتوا و متادیتا عوض می‌شود.
+وقتی محتوا باید متن «درباره ما» یا «قوانین» را بدون دست‌زدن به کد عوض کند. ساخت و حذف وجود
+ندارد؛ محتوا، متادیتا و آدرس عوض می‌شوند. تغییر آدرس تأیید می‌خواهد و مسیر قبلی ۳۰۱ می‌شود.
 
-Use it when content needs to change the «about» or «terms» text without code. The route of each
-page is fixed, so there is no create or delete; only content and metadata change.
+Use it when content needs to change the «about» or «terms» text without code. There is no create
+or delete; content, metadata and the slug change. A slug change asks first and the old path
+answers 301.
 
 ## رفتارها / Behaviour
 
@@ -28,7 +31,9 @@ page is fixed, so there is no create or delete; only content and metadata change
 - **خروج با تغییرات ذخیره‌نشده می‌پرسد.** دیالوگ دکمهٔ بستن و Escape ندارد؛ فقط «ذخیره» و
   «انصراف» که در صورت dirty بودن تأیید می‌گیرد.
 - **سئو جدا:** عنوان متا ۷۰ و توضیحات ۱۶۰ کاراکتر با شمارنده؛ خطای سرور زیر همان فیلد می‌آید.
-- **حذف وجود ندارد.** صفحات ثابت مسیر عمومی دارند و حذفشان سایت را ۴۰۴ می‌کند.
+- **آدرس رزرو هشدار دارد.** `contact` و `faq` در فهرست با برچسب کهربایی علامت می‌خورند، چون
+  مسیر اختصاصی `/contact` و `/faq` از قبل وجود دارد.
+- **حذف وجود ندارد.** صفحات مسیر عمومی دارند و حذفشان سایت را ۴۰۴ می‌کند.
 
 **English**
 
@@ -39,7 +44,9 @@ page is fixed, so there is no create or delete; only content and metadata change
   Cancel (which confirms when dirty).
 - **SEO apart:** meta title 70 and description 160 with counters; a server error lands under its
   field.
-- **No delete.** Fixed pages have public routes; deleting one would 404 the site.
+- **A reserved slug is flagged.** `contact` and `faq` carry an amber badge in the list because
+  `/contact` and `/faq` already have dedicated routes.
+- **No delete.** Pages have public routes; deleting one would 404 the site.
 
 ## پیش‌نمایش / Preview
 

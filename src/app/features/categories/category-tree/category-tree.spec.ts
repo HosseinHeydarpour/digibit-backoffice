@@ -4,6 +4,7 @@ import type { WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 import { PERMISSIONS } from '@core/auth/permissions.token';
+import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
 import { OFFLINE_MESSAGE } from '@shared/utils/connectivity';
 import type { MenuItemCommandEvent } from 'primeng/api';
@@ -147,6 +148,10 @@ describe('CategoryTree (BO-G01/G02/G03)', () => {
         { provide: CategoriesService, useValue: service },
         { provide: ToastService, useValue: toast },
         { provide: PERMISSIONS, useValue: permissions },
+        {
+          provide: ConfirmService,
+          useValue: { confirm: vi.fn().mockResolvedValue(true) },
+        },
       ],
     }).compileComponents();
 

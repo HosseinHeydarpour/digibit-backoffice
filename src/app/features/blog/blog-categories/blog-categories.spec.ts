@@ -127,6 +127,23 @@ describe('BlogCategories (BO-L12)', () => {
     ]);
   });
 
+  it('warns when a category has no published articles', async () => {
+    await mount();
+
+    expect(fixture.nativeElement.textContent).toContain('بدون مقاله');
+  });
+
+  it('asks before changing a category slug', async () => {
+    await mount();
+    component.openEdit(ROWS[1]);
+    component.form.controls.slug.setValue('news-new');
+
+    await component.save();
+
+    expect(confirm.confirm).toHaveBeenCalledTimes(1);
+    expect(service.updated).toEqual([{ id: 'c2', order: 2 }]);
+  });
+
   it('does not delete a category with articles even if called directly', async () => {
     await mount();
 
