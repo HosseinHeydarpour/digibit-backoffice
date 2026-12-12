@@ -67,7 +67,7 @@ jobs:
       # The pin keeps the verified contract reproducible. Update it together with
       # the backend contract, not on every backend push.
       - name: Pin the backend contract commit
-        run: git -C backend checkout --quiet de415e3
+        run: git -C backend checkout --quiet d82ac71
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -101,6 +101,10 @@ jobs:
           npm run e2e
         env:
           CI: 'true'
+          # The suite logs in more often than a real client; the API defaults stay
+          # at 20/min and 300/min for everyone else.
+          RateLimit__AuthPermitLimit: '1000'
+          RateLimit__PermitLimit: '100000'
 
       - uses: actions/upload-artifact@v4
         if: failure()
