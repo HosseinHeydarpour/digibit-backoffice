@@ -20,7 +20,7 @@
     @for (group of menu(); track group.label) {
       <div>
         <p
-          class="mb-2 px-4 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500"
+          class="mb-2 px-4 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
         >
           {{ group.label }}
         </p>
@@ -29,7 +29,7 @@
             <li>
               <a
                 [routerLink]="item.routerLink"
-                routerLinkActive="bg-primary/10 text-primary dark:bg-primary/20"
+                routerLinkActive="bg-primary/10 text-primary-900 dark:bg-primary/20 dark:text-primary-100"
                 (click)="itemActivated.emit()"
                 class="flex items-center rounded-lg px-4 py-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
               >
