@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { ConfirmService } from '@core/services/confirm';
 import type { ComponentFixture } from '@angular/core/testing';
+import { ConfirmService } from '@core/services/confirm';
 import { ApiError } from '@shared/models';
 import type { Observable } from 'rxjs';
 import { of, throwError } from 'rxjs';
