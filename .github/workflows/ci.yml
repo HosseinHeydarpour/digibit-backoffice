@@ -105,6 +105,8 @@ jobs:
           # at 20/min and 300/min for everyone else.
           RateLimit__AuthPermitLimit: '1000'
           RateLimit__PermitLimit: '100000'
+          # The backend is checked out inside this repository in CI.
+          BACKEND_ROOT: backend
 
       - uses: actions/upload-artifact@v4
         if: failure()

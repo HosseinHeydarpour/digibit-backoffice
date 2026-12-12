@@ -4,6 +4,12 @@ import { adminToken } from './support/api';
 import { deleteBlogPost, ensureBlogCategory } from './support/blog-api';
 
 /**
+ * The backend checkout sits next to this repository locally, and inside it in
+ * CI, so the fixture root comes from the environment with a local default.
+ */
+const BACKEND_ROOT = process.env['BACKEND_ROOT'] ?? '../backend';
+
+/**
  * Blog backoffice (BO-L09..L13), against the real API.
  *
  * The article is a draft with a timestamped slug, so a rerun never collides and
@@ -53,7 +59,7 @@ test('publishes an article with a cover', async ({ page, request }) => {
   await page
     .locator('input[type="file"]')
     .last()
-    .setInputFiles('../backend/src/Digibit.Api/wwwroot/assets/images/blog/blog-1.jpg');
+    .setInputFiles(`${BACKEND_ROOT}/src/Digibit.Api/wwwroot/assets/images/blog/blog-1.jpg`);
   await expect(page.locator('img[alt="کاور مقاله"]')).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole('button', { name: 'انتشار همین حالا' }).click();
