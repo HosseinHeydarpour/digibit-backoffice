@@ -268,10 +268,10 @@ ORDER_STATUS_META['shipped']; // { label: 'ارسال شده', severity: 'succes
 وضعیت را **PascalCase** نگه می‌دارد (`Verified`، نه `verified`) و فیلتر سرور روی همان مقدار
 ذخیره‌شده مقایسه می‌کند.
 
-| نوع | مقادیر |
-| --- | --- |
-| `PaymentStatus` | `Pending` `Verified` `Failed` `Expired` `RefundPending` `Refunded` |
-| `RefundResult.status` | `Refunded` `RefundPending` |
+| نوع                   | مقادیر                                                             |
+| --------------------- | ------------------------------------------------------------------ |
+| `PaymentStatus`       | `Pending` `Verified` `Failed` `Expired` `RefundPending` `Refunded` |
+| `RefundResult.status` | `Refunded` `RefundPending`                                         |
 
 `RefundResult` پاسخ هر دو مسیر عودت است: reverse زیر ۳۰ دقیقه `Refunded` می‌دهد و مسیر دستی
 `RefundPending`؛ پیام فارسی سرور در همان پاسخ است و UI نباید وضعیت را از روی متن حدس بزند.

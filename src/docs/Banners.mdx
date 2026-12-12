@@ -97,7 +97,7 @@ and the result.
   `/login`, `/orders/track`) keep `X-Frame-Options: DENY`. The URL carries
   `v=<version>` as a cache buster.
 - **Full screen is a mode, not a component.** The editor root becomes `fixed inset-0
-  z-50`, the body scroll is locked and restored by cleanup, and the iframe is never
+z-50`, the body scroll is locked and restored by cleanup, and the iframe is never
   recreated, so the handshake and the selected device survive.
 
 ## شل ادیتور / Editor shell
@@ -111,7 +111,6 @@ and the result.
 <Canvas of={BannersPageStories.Dirty} />
 
 <Canvas of={BannersPageStories.Fullscreen} />
-
 
 ## پیش‌نمایش / Preview
 
