@@ -425,6 +425,7 @@ describe('SettingsPage (BO-M01..M07)', () => {
     fixture.detectChanges();
 
     expect(component.ogImagePreview()).toBe('blob:og-preview');
+    expect(component.ogNotice()).toContain('انتخاب شد');
     expect(component.seoForm.dirty).toBe(true);
     expect(service.uploaded).toHaveLength(0);
 
@@ -468,8 +469,11 @@ describe('SettingsPage (BO-M01..M07)', () => {
     } as Settings);
 
     component.removeOgImage();
+    fixture.detectChanges();
 
     expect(component.ogImagePreview()).toBe('');
+    expect(component.ogNotice()).toContain('حذف شد');
+    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain('حذف شد');
     expect(component.seoForm.dirty).toBe(true);
 
     component.save();

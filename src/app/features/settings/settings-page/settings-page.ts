@@ -213,6 +213,9 @@ export class SettingsPage {
 
   readonly ogImageError = signal<string | null>(null);
 
+  /** Announced once per pick/remove; the live region itself is always mounted. */
+  readonly ogNotice = signal('');
+
   private readonly ogImageFile = signal<File | null>(null);
 
   private readonly ogImageObjectUrl = signal('');
@@ -623,6 +626,7 @@ export class SettingsPage {
 
     if (error !== null) {
       this.ogImageError.set(error);
+      this.ogNotice.set('');
       input.value = '';
       return;
     }
@@ -631,6 +635,7 @@ export class SettingsPage {
     this.ogImageFile.set(file);
     this.ogImageError.set(null);
     this.ogImageObjectUrl.set(URL.createObjectURL(file));
+    this.ogNotice.set('تصویر انتخاب شد؛ برای ذخیره «ذخیرهٔ همه» را بزن.');
     this.seoForm.markAsDirty();
     // Cleared so picking the same file again after «حذف» still fires `change`.
     input.value = '';
@@ -645,6 +650,7 @@ export class SettingsPage {
     this.ogImageFile.set(null);
     this.ogImageUrl.set('');
     this.ogImageError.set(null);
+    this.ogNotice.set('تصویر حذف شد؛ پیش‌فرض فروشگاه برمی‌گردد. برای ذخیره «ذخیرهٔ همه» را بزن.');
     this.seoForm.markAsDirty();
     this.ogInput()?.nativeElement.focus();
   }
