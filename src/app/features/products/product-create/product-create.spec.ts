@@ -828,6 +828,14 @@ describe('ProductCreate (BO-F07)', () => {
       'app-page-header button:last-of-type',
     ) as HTMLButtonElement;
     expect(save.disabled).toBe(false);
+
+    // The footer button is the one on «موجودی»; the same binding was removed
+    // from both, so pin both.
+    component.activeTab.set('inventory');
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const footerSave = fixture.nativeElement.querySelector('[data-save]') as HTMLButtonElement;
+    expect(footerSave.disabled).toBe(false);
   });
 
   it('U-08: the tone change is announced once, not on every keystroke', async () => {
@@ -883,6 +891,8 @@ describe('ProductCreate (BO-F07)', () => {
 
     expect(component.activeTab()).toBe('main');
     expect(component.submitting()).toBe(false);
+    expect(service.createCalls).toBe(0);
+    expect(navigate).not.toHaveBeenCalled();
     expect(component.errorFor('seoTitle')).toContain('حداکثر ۷۰');
     expect(fixture.nativeElement.textContent).toContain('حداکثر ۷۰ کاراکتر مجاز است.');
     expect(document.activeElement?.id).toBe('product-seo-title');
@@ -891,6 +901,25 @@ describe('ProductCreate (BO-F07)', () => {
       '#product-seo-title',
     ) as HTMLInputElement;
     expect(titleInput.getAttribute('aria-describedby')).toContain('product-seo-title-error');
+  });
+
+  it('U-08: a description-only over-cap focuses the description field', async () => {
+    await mount();
+    fillMainTab();
+    component.form.controls.seoDescription.setValue('x'.repeat(161));
+    fixture.detectChanges();
+
+    component.save();
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+
+    expect(component.activeTab()).toBe('main');
+    expect(component.errorFor('seoDescription')).toContain('حداکثر ۱۶۰');
+    expect(fixture.nativeElement.textContent).toContain('حداکثر ۱۶۰ کاراکتر مجاز است.');
+    expect(document.activeElement?.id).toBe('product-seo-description');
+    expect(service.createCalls).toBe(0);
   });
 
   it('U-08: a sane value keeps the error id out of aria-describedby', async () => {

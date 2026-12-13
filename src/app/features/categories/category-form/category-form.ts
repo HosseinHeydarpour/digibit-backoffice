@@ -18,7 +18,7 @@ import { environment } from '@env/environment';
 import { LoadingDirective } from '@shared/directives/loading.directive';
 import { ApiError } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
-import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
+import { PersianDigitsPipe, formatDigits } from '@shared/pipes/persian-digits.pipe';
 import {
   SEO_DESCRIPTION_LONG,
   SEO_DESCRIPTION_MAX,
@@ -450,7 +450,7 @@ export class CategoryForm {
     }
 
     if (control.errors['maxlength']) {
-      return `حداکثر ${control.errors['maxlength'].requiredLength} کاراکتر مجاز است.`;
+      return `حداکثر ${formatDigits(control.errors['maxlength'].requiredLength)} کاراکتر مجاز است.`;
     }
 
     return 'مقدار واردشده معتبر نیست.';

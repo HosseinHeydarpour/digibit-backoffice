@@ -332,12 +332,36 @@ describe('CategoryForm (BO-G02)', () => {
     fixture.detectChanges();
 
     expect(component().saveError()).toContain('سقف');
-    expect(component().errorFor('seoTitle')).toContain('70');
-    expect(fixture.nativeElement.textContent).toContain('حداکثر 70 کاراکتر مجاز است.');
+    expect(service.created).toHaveLength(0);
+    expect(service.updated).toHaveLength(0);
+    expect(component().errorFor('seoTitle')).toContain('۷۰');
+    expect(fixture.nativeElement.textContent).toContain('حداکثر ۷۰ کاراکتر مجاز است.');
     expect(document.activeElement?.id).toBe('category-seo-title');
 
     const input = fixture.nativeElement.querySelector('#category-seo-title') as HTMLInputElement;
     expect(input.getAttribute('aria-describedby')).toContain('category-seo-title-error');
+  });
+
+  it('U-08: a description-only over-cap focuses the description field', async () => {
+    component().form.controls.seoTitle.setValue('');
+    component().form.controls.seoDescription.setValue('x'.repeat(161));
+    fixture.detectChanges();
+
+    await component().save();
+    fixture.detectChanges();
+
+    expect(component().saveError()).toContain('سقف');
+    expect(service.created).toHaveLength(0);
+    expect(component().errorFor('seoDescription')).toContain('۱۶۰');
+    expect(fixture.nativeElement.textContent).toContain('حداکثر ۱۶۰ کاراکتر مجاز است.');
+    expect(document.activeElement?.id).toBe('category-seo-description');
+
+    const description = fixture.nativeElement.querySelector(
+      '#category-seo-description',
+    ) as HTMLTextAreaElement;
+    expect(description.getAttribute('aria-describedby')).toContain(
+      'category-seo-description-error',
+    );
   });
 
   it('U-08: a sane value keeps the error id out of aria-describedby', () => {
