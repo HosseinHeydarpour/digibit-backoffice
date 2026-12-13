@@ -247,9 +247,10 @@ longer value is refused with a Persian message under the field.
 - **کاربرد:** وقتی تصویر چیزی بیشتر از نام دسته می‌گوید («قفسهٔ چوبی لوازم تحریر»). اگر همین نام
   کافی است، فیلد را خالی بگذار.
 - **خالی یعنی پاک‌کردن:** فرم همیشه یک رشته می‌فرستد؛ رشتهٔ خالی روی سرور `null` می‌شود و فروشگاه
-  به نام دسته برمی‌گردد. `null` هرگز فرستاده نمی‌شود، چون سرور آن را «دست نزن» می‌فهمد.
+  تصویر را تزئینی می‌گیرد و `alt=""` می‌گذارد، چون نام دسته کنار همان تصویر نوشته شده. `null` هرگز
+  فرستاده نمی‌شود، چون سرور آن را «دست نزن» می‌فهمد.
 - **پیش‌نمایش همان است که ذخیره می‌شود:** `alt` تصویر پیش‌نمایش از همین فیلد می‌آید؛ وقتی خالی
-  است، همان جمله‌ای را نشان می‌دهد که سایت جایگزین می‌کند.
+  است، خالی می‌ماند و نام دسته جای آن نمی‌نشیند.
 - **سقف ۲۰۰ مخصوص این فیلد است.** `ProductImage.Alt` (گالری محصول) سقف ۳۰۰ خودش را نگه می‌دارد و
   این تسک به آن دست نزده؛ عدد مشترک `IMAGE_ALT_MAX` در `shared/utils/seo.ts` است و سرور هم همان
   را با ۴۰۰ می‌بندد.
@@ -258,10 +259,11 @@ longer value is refused with a Persian message under the field.
 - **Use it** when the image says more than the category name («قفسهٔ چوبی لوازم تحریر»); leave it
   empty when the name is enough.
 - **Empty clears, it never means "leave it".** The form always sends a string; `''` becomes `null`
-  on the server and the storefront falls back to the name. `null` is never sent, because the server
-  reads it as "keep the stored value".
+  on the server, and the storefront renders the tile as decorative with `alt=""` because the
+  category name is printed beside it. `null` is never sent, because the server reads it as "keep
+  the stored value".
 - **The preview is what gets saved:** the preview image's `alt` comes from this field; when it is
-  empty, it prints the sentence the site will use instead.
+  empty it stays empty, and the category name does not stand in for it.
 - **The 200 cap belongs to this field.** `ProductImage.Alt` keeps its own 300 and is untouched by
   this task; `IMAGE_ALT_MAX` in `shared/utils/seo.ts` is the one number, and the server enforces the
   same cap with a 400.

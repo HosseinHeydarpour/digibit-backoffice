@@ -372,11 +372,9 @@ export class CategoryForm {
   private readonly seoDescriptionField =
     viewChild<ElementRef<HTMLTextAreaElement>>('seoDescriptionField');
 
-  /** Empty falls back to the bare name, which is the alt the storefront prints. */
+  /** The saved alt verbatim: empty stays empty, so the preview is what the site prints. */
   imageAltFor(): string {
-    const typed = this.form.controls.imageAlt.value.trim();
-
-    return typed === '' ? this.form.controls.name.value.trim() : typed;
+    return this.form.controls.imageAlt.value.trim();
   }
 
   /**

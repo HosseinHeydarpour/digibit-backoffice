@@ -445,7 +445,7 @@ describe('CategoryForm (BO-G02)', () => {
     expect(preview.getAttribute('alt')).toBe('قفسهٔ لوازم تحریر');
   });
 
-  it('U-11: an empty alt previews the bare category name, like the storefront', () => {
+  it('U-11: an empty alt previews an empty alt, like the storefront', () => {
     fixture.componentRef.setInput('category', { ...ROOT, name: 'لوازم تحریر', imageAlt: null });
     fixture.detectChanges();
 
@@ -453,7 +453,7 @@ describe('CategoryForm (BO-G02)', () => {
       '[data-category-image]',
     ) as HTMLImageElement;
 
-    expect(preview.getAttribute('alt')).toBe('لوازم تحریر');
+    expect(preview.getAttribute('alt')).toBe('');
   });
 
   it('U-11: 201 characters refuse the save and the field states the cap', () => {

@@ -214,7 +214,8 @@
 
       <!--
         U-11: the sentence a screen reader reads for this image. Empty is legal
-        and stores null, so the storefront falls back to the category name.
+        and stores null, so the storefront prints an empty alt: the tile sits
+        beside the category name, and repeating it reads the name twice.
       -->
       <div class="mt-4">
         <div class="mb-2 flex items-baseline justify-between gap-2">
@@ -246,7 +247,8 @@
           class="w-full"
         />
         <p id="category-image-alt-hint" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          برای صفحه‌خوان و وقتی تصویر لود نمی‌شود. خالی بگذارید تا نام دسته جای آن بیاید.
+          برای صفحه‌خوان و وقتی تصویر لود نمی‌شود. خالی بگذارید تا تصویر تزئینی حساب شود و متن
+          جایگزین نگیرد، چون نام دسته کنارش خوانده می‌شود.
         </p>
         @if (errorFor('imageAlt')) {
           <p id="category-image-alt-error" class="mt-1 text-xs text-red-600 dark:text-red-400">
