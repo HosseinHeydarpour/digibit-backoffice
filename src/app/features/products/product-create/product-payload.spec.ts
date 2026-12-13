@@ -16,6 +16,8 @@ function buildForm() {
     brandId: [''],
     shortDescription: [''],
     description: [''],
+    seoTitle: [''],
+    seoDescription: [''],
     price: [0],
     stock: [0],
     lowStockThreshold: [5],
@@ -35,6 +37,8 @@ describe('toCreateProductDto (BO-F13)', () => {
       categoryId: '3',
       brandId: '',
       description: '  توضیحات  ',
+      seoTitle: '  عنوان سئو  ',
+      seoDescription: '  توضیح سئو  ',
       price: 2_100_000,
       stock: 10,
     });
@@ -46,7 +50,18 @@ describe('toCreateProductDto (BO-F13)', () => {
     expect(dto.sku).toBe('SONY-WH1000-BLK');
     expect(dto.brandId).toBeNull();
     expect(dto.description).toBe('توضیحات');
+    expect(dto.seoTitle).toBe('عنوان سئو');
+    expect(dto.seoDescription).toBe('توضیح سئو');
     expect(dto.stock).toBe(10);
+  });
+
+  it('leaves an empty SEO field empty: the storefront keeps its fallback', () => {
+    const form = buildForm();
+
+    const dto = toCreateProductDto(form);
+
+    expect(dto.seoTitle).toBe('');
+    expect(dto.seoDescription).toBe('');
   });
 
   it('keeps a real brand id', () => {

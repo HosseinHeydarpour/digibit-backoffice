@@ -14,6 +14,7 @@
     (click)="save()"
     pLoading
     [loading]="submitting()"
+    [disabled]="seoOverLimit()"
     class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
   >
     <i [class]="submitting() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
@@ -415,6 +416,139 @@
                     class="w-full"
                   ></textarea>
                 </div>
+
+                <!--
+                  U-08: the meta text Google may print instead of the generated
+                  name/description. Empty stays legal — the storefront then keeps
+                  its fallback — so neither field is required.
+                -->
+                <div
+                  class="rounded-xl border border-gray-200 p-4 md:col-span-2 dark:border-gray-700"
+                  aria-labelledby="product-seo-title-heading"
+                >
+                  <h3
+                    id="product-seo-title-heading"
+                    class="mb-4 text-sm font-bold text-gray-800 dark:text-white"
+                  >
+                    سئو
+                  </h3>
+
+                  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    <div class="space-y-4">
+                      <div>
+                        <div class="mb-2 flex items-baseline justify-between gap-2">
+                          <label
+                            for="product-seo-title"
+                            class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                          >
+                            عنوان سئو
+                          </label>
+                          <span
+                            id="product-seo-title-counter"
+                            class="text-xs tabular-nums"
+                            [class]="seoTitleTone()"
+                            aria-live="polite"
+                          >
+                            {{ seoTitleLength() | persianDigits }} از
+                            {{ seoTitleMax | persianDigits }} (تقریبی)
+                          </span>
+                        </div>
+                        <input
+                          id="product-seo-title"
+                          type="text"
+                          pInputText
+                          formControlName="seoTitle"
+                          aria-describedby="product-seo-title-hint product-seo-title-counter product-seo-title-error"
+                          [attr.aria-invalid]="errorFor('seoTitle') ? 'true' : null"
+                          placeholder="مثلاً هدفون سونی WH-1000XM5 | دیجی‌بیت"
+                          class="w-full"
+                        />
+                        <p
+                          id="product-seo-title-hint"
+                          class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                        >
+                          اگر خالی بماند، عنوان خودکار فروشگاه می‌ماند؛ وقتی بنویسی این عنوان جای آن
+                          را می‌گیرد، نه اینکه به آن اضافه شود. عدد کنار فیلد تقریبی است (سقف ذخیره
+                          {{ seoTitleMax | persianDigits }} کاراکتر).
+                        </p>
+                        @if (errorFor('seoTitle')) {
+                          <p
+                            id="product-seo-title-error"
+                            class="mt-1 text-xs text-red-600 dark:text-red-400"
+                          >
+                            {{ errorFor('seoTitle') }}
+                          </p>
+                        }
+                      </div>
+
+                      <div>
+                        <div class="mb-2 flex items-baseline justify-between gap-2">
+                          <label
+                            for="product-seo-description"
+                            class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                          >
+                            توضیح سئو
+                          </label>
+                          <span
+                            id="product-seo-description-counter"
+                            class="text-xs tabular-nums"
+                            [class]="seoDescriptionTone()"
+                            aria-live="polite"
+                          >
+                            {{ seoDescriptionLength() | persianDigits }} از
+                            {{ seoDescriptionMax | persianDigits }} (تقریبی)
+                          </span>
+                        </div>
+                        <textarea
+                          id="product-seo-description"
+                          rows="3"
+                          pTextarea
+                          formControlName="seoDescription"
+                          aria-describedby="product-seo-description-hint product-seo-description-counter product-seo-description-error"
+                          [attr.aria-invalid]="errorFor('seoDescription') ? 'true' : null"
+                          placeholder="یک یا دو جمله که دلیل کلیک را می‌گوید"
+                          class="w-full"
+                        ></textarea>
+                        <p
+                          id="product-seo-description-hint"
+                          class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                        >
+                          اگر خالی بماند، توضیح خودکار فروشگاه می‌ماند. عدد کنار فیلد تقریبی است؛
+                          سقف ذخیره {{ seoDescriptionMax | persianDigits }} کاراکتر.
+                        </p>
+                        @if (errorFor('seoDescription')) {
+                          <p
+                            id="product-seo-description-error"
+                            class="mt-1 text-xs text-red-600 dark:text-red-400"
+                          >
+                            {{ errorFor('seoDescription') }}
+                          </p>
+                        }
+                      </div>
+                    </div>
+
+                    <div
+                      class="self-start rounded-lg border border-gray-200 p-4 dark:border-gray-700"
+                      role="region"
+                      aria-label="پیش‌نمایش نتیجهٔ جستجو"
+                    >
+                      <p class="mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+                        پیش‌نمایش در گوگل
+                      </p>
+                      <p class="truncate text-sm font-medium text-blue-700 dark:text-blue-400">
+                        {{
+                          form.controls.seoTitle.value || form.controls.name.value || 'عنوان صفحه'
+                        }}
+                      </p>
+                      <p class="mt-1 truncate text-xs text-green-700 dark:text-green-400" dir="ltr">
+                        {{ siteHost }}/product/{{ form.controls.slug.value || 'product-slug' }}
+                      </p>
+                      <p class="mt-1 line-clamp-2 text-xs text-gray-600 dark:text-gray-400">
+                        {{ form.controls.seoDescription.value || 'توضیحات متا اینجا دیده می‌شود.' }}
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
 
@@ -718,6 +852,7 @@
             type="submit"
             pLoading
             [loading]="submitting()"
+            [disabled]="seoOverLimit()"
             data-save
             class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >

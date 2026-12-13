@@ -20,6 +20,8 @@ const ROOT: CategoryNode = {
   order: 1,
   isActive: true,
   description: 'دفتر و نوشت‌افزار',
+  seoTitle: 'لوازم تحریر | دیجی‌بیت',
+  seoDescription: 'دفتر، خودکار و نوشت‌افزار اداری با ارسال سریع.',
   productCount: 12,
   children: [],
 };
@@ -265,5 +267,93 @@ describe('CategoryForm (BO-G02)', () => {
 
     expect(service.uploads).toEqual([file]);
     expect(service.created[0]?.image).toBe(service.uploadUrl);
+  });
+
+  // ─── U-08 · SEO fields ────────────────────────────────────────────────────
+
+  it('U-08: saving trims and sends the SEO text', () => {
+    name('لوازم اداری');
+    component().form.patchValue({
+      slug: 'office',
+      seoTitle: '  لوازم اداری | دیجی‌بیت  ',
+      seoDescription: '  دفتر و نوشت‌افزار اداری.  ',
+    });
+    component().save();
+
+    expect(service.created[0]?.seoTitle).toBe('لوازم اداری | دیجی‌بیت');
+    expect(service.created[0]?.seoDescription).toBe('دفتر و نوشت‌افزار اداری.');
+  });
+
+  it('U-08: the title counter is green to 60, amber to 70 and red past it', () => {
+    const title = component().form.controls.seoTitle;
+
+    title.setValue('x'.repeat(60));
+    expect(component().seoTitleTone()).toContain('green');
+
+    title.setValue('x'.repeat(61));
+    expect(component().seoTitleTone()).toContain('amber');
+    expect(title.valid).toBe(true);
+
+    title.setValue('x'.repeat(70));
+    expect(component().seoTitleTone()).toContain('amber');
+
+    title.setValue('x'.repeat(71));
+    expect(component().seoTitleTone()).toContain('red');
+    expect(title.hasError('maxlength')).toBe(true);
+    expect(component().seoOverLimit()).toBe(true);
+
+    fixture.detectChanges();
+
+    const counter = fixture.nativeElement.querySelector(
+      '#category-seo-title-counter',
+    ) as HTMLElement;
+    expect(counter.getAttribute('aria-live')).toBe('polite');
+    expect(counter.textContent).toContain('تقریبی');
+    expect(
+      (fixture.nativeElement.querySelector('[data-save-category]') as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it('U-08: the description is green to 155 and invalid past 160', () => {
+    const description = component().form.controls.seoDescription;
+
+    description.setValue('x'.repeat(155));
+    expect(component().seoDescriptionTone()).toContain('green');
+
+    description.setValue('x'.repeat(156));
+    expect(component().seoDescriptionTone()).toContain('amber');
+
+    description.setValue('x'.repeat(160));
+    expect(component().seoDescriptionTone()).toContain('amber');
+    expect(description.valid).toBe(true);
+
+    description.setValue('x'.repeat(161));
+    expect(component().seoDescriptionTone()).toContain('red');
+    expect(description.hasError('maxlength')).toBe(true);
+  });
+
+  it('U-08: editing prefills the saved SEO text', () => {
+    fixture.componentRef.setInput('category', ROOT);
+    fixture.detectChanges();
+
+    expect(component().form.controls.seoTitle.value).toBe('لوازم تحریر | دیجی‌بیت');
+    expect(component().form.controls.seoDescription.value).toBe(
+      'دفتر، خودکار و نوشت‌افزار اداری با ارسال سریع.',
+    );
+  });
+
+  it('U-08: a 400 carrying seoTitle lands under that field', () => {
+    service.failWith = new ApiError('VALIDATION', 'عنوان سئو معتبر نیست.', 400, {
+      seoTitle: ['عنوان سئو حداکثر ۷۰ کاراکتر است.'],
+    });
+
+    name('دستهٔ تازه');
+    component().form.controls.seoTitle.setValue('عنوان کوتاه');
+    component().save();
+    fixture.detectChanges();
+
+    expect(component().form.controls.seoTitle.hasError('maxlength')).toBe(false);
+    expect(component().errorFor('seoTitle')).toBe('عنوان سئو حداکثر ۷۰ کاراکتر است.');
+    expect(fixture.nativeElement.textContent).toContain('عنوان سئو حداکثر ۷۰ کاراکتر است.');
   });
 });

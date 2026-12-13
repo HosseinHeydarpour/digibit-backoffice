@@ -12,9 +12,21 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ConfirmService } from '@core/services/confirm';
+import { environment } from '@env/environment';
 import { LoadingDirective } from '@shared/directives/loading.directive';
 import { ApiError } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
+import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
+import {
+  SEO_DESCRIPTION_LONG,
+  SEO_DESCRIPTION_MAX,
+  SEO_TITLE_LONG,
+  SEO_TITLE_MAX,
+  SEO_TONE_CLASS,
+  seoLength,
+  seoLengthTone,
+  seoLengthValidator,
+} from '@shared/utils/seo';
 import { slugify } from '@shared/utils/slugify';
 import { PrimeTemplate } from 'primeng/api';
 import { InputText } from 'primeng/inputtext';
@@ -132,6 +144,7 @@ const ICON_OPTIONS = [
     AssetUrlPipe,
     InputText,
     LoadingDirective,
+    PersianDigitsPipe,
     PrimeTemplate,
     ReactiveFormsModule,
     Select,
@@ -174,6 +187,10 @@ export class CategoryForm {
     order: [1, categoryOrderValidator],
     isActive: [true],
     description: [''],
+    // Empty is legal: the storefront then keeps its generated meta (U-08). The
+    // validators carry the hard caps only; 60/155 is a counter, not a rule.
+    seoTitle: ['', seoLengthValidator(SEO_TITLE_MAX)],
+    seoDescription: ['', seoLengthValidator(SEO_DESCRIPTION_MAX)],
     // '' is the «no parent» sentinel: PrimeNG's select shows a null option as the
     // placeholder, so the roots entry needs a real value to be selectable.
     parentId: [''],
@@ -220,6 +237,8 @@ export class CategoryForm {
         order: category?.order ?? this.defaultOrder(),
         isActive: category?.isActive ?? true,
         description: category?.description ?? '',
+        seoTitle: category?.seoTitle ?? '',
+        seoDescription: category?.seoDescription ?? '',
         parentId:
           category?.parentId === null || category?.parentId === undefined
             ? ''
@@ -254,6 +273,53 @@ export class CategoryForm {
 
   get imageHint(): string {
     return CATEGORY_IMAGE_HINT;
+  }
+
+  /**
+   * The SEO limits as getters, not fields: the constants live in the eager spec
+   * graph too, and a field initialiser could run before that module is ready.
+   */
+  get seoTitleMax(): number {
+    return SEO_TITLE_MAX;
+  }
+
+  get seoDescriptionMax(): number {
+    return SEO_DESCRIPTION_MAX;
+  }
+
+  /** The SERP preview's domain, without the protocol a search result never prints. */
+  get siteHost(): string {
+    return environment.SITE_URL.replace(/^https?:\/\//, '');
+  }
+
+  /** Trimmed code-point length — the same number the server measures (U-08). */
+  seoTitleLength(): number {
+    return seoLength(this.form.controls.seoTitle.value);
+  }
+
+  seoDescriptionLength(): number {
+    return seoLength(this.form.controls.seoDescription.value);
+  }
+
+  /** Counter colour: green to 60, amber to 70, red past the cap. */
+  seoTitleTone(): string {
+    return SEO_TONE_CLASS[seoLengthTone(this.seoTitleLength(), SEO_TITLE_LONG, SEO_TITLE_MAX)];
+  }
+
+  seoDescriptionTone(): string {
+    return SEO_TONE_CLASS[
+      seoLengthTone(this.seoDescriptionLength(), SEO_DESCRIPTION_LONG, SEO_DESCRIPTION_MAX)
+    ];
+  }
+
+  /**
+   * True past either hard cap. The save button binds this, so a value the API
+   * would reject with 400 cannot even start the request.
+   */
+  seoOverLimit(): boolean {
+    return (
+      this.seoTitleLength() > SEO_TITLE_MAX || this.seoDescriptionLength() > SEO_DESCRIPTION_MAX
+    );
   }
 
   imageAltFor(): string {
@@ -313,7 +379,9 @@ export class CategoryForm {
   }
 
   /** First visible message for a field: server copy first, then the local rule. */
-  errorFor(field: 'name' | 'slug' | 'order' | 'icon' | 'image'): string | null {
+  errorFor(
+    field: 'name' | 'slug' | 'order' | 'icon' | 'image' | 'seoTitle' | 'seoDescription',
+  ): string | null {
     if (field === 'name' && this.duplicateName()) {
       return 'دسته‌ای با این نام در همین سطح وجود دارد.';
     }
@@ -443,6 +511,8 @@ export class CategoryForm {
       order: value.order,
       isActive: value.isActive,
       description: value.description.trim(),
+      seoTitle: value.seoTitle.trim(),
+      seoDescription: value.seoDescription.trim(),
       parentId: value.parentId === '' ? null : value.parentId,
     };
 

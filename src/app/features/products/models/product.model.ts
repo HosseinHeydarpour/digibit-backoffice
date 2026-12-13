@@ -73,6 +73,13 @@ export interface Product {
   readonly brandName: string | null;
   readonly shortDescription: string;
   readonly description: string;
+  /**
+   * Admin-written meta text (U-08). Optional because an API that predates the
+   * column answers without it; empty means the storefront keeps the title and
+   * description it already generates.
+   */
+  readonly seoTitle?: string;
+  readonly seoDescription?: string;
   /** Price in TOMAN (the smallest unit the panel prints, formatted by `toman`). */
   readonly price: number;
   /** Total stock across variants; the API owns the sum (BO-F12). */
@@ -203,6 +210,9 @@ export interface CreateProductDto {
   readonly brandId: EntityId | null;
   readonly shortDescription: string;
   readonly description: string;
+  /** The product form's SEO fields (U-08); empty is a valid value. */
+  readonly seoTitle: string;
+  readonly seoDescription: string;
   readonly price: number;
   readonly stock: number;
   readonly lowStockThreshold: number;

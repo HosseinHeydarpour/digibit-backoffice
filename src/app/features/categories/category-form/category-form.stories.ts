@@ -1,3 +1,4 @@
+import { AfterViewInit, Component, viewChild } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular';
 import { applicationConfig } from '@storybook/angular';
 import type { Observable } from 'rxjs';
@@ -18,6 +19,8 @@ const ROOT: CategoryNode = {
   order: 1,
   isActive: true,
   description: 'دفتر و نوشت‌افزار',
+  seoTitle: 'لوازم تحریر | دیجی‌بیت',
+  seoDescription: 'دفتر، خودکار و نوشت‌افزار اداری با ارسال سریع.',
   productCount: 12,
   children: [],
 };
@@ -56,6 +59,13 @@ const meta: Meta<CategoryForm> = {
           '',
           '**Only three levels are allowed.** The parent select lists roots and depth-2 categories with',
           'their full path, and never offers a slot that would create a fourth level.',
+          '',
+          '**U-08 adds the two SEO fields.** «عنوان سئو» and «توضیح سئو» sit in a card under the',
+          'description, each with a live, deliberately approximate counter and a Google-style preview.',
+          'Green to 60/155, amber to the 70/160 hard caps, red past them; a red field disables save',
+          'because the API would answer 400. Empty is valid: the storefront then keeps the title and',
+          'description it already generates. Search measures pixels, not characters, so the count is an',
+          'estimate; a server 400 whose `fields` name `seoTitle`/`seoDescription` lands under that field.',
         ].join('\n'),
       },
     },
@@ -73,4 +83,36 @@ export const Create: Story = {
 /** Editing an existing category: every field is prefilled. */
 export const Edit: Story = {
   args: { category: ROOT, tree: [ROOT] },
+};
+
+/**
+ * The SEO fields past their hard caps (U-08).
+ *
+ * Both counters are red, both controls carry the local `maxlength` error, and
+ * «ذخیره» is disabled: the API would answer 400. The empty case is `Create`,
+ * where both fields are blank and the preview shows its fallback sentences.
+ */
+@Component({
+  selector: 'app-category-seo-over-limit-story',
+  imports: [CategoryForm],
+  template: '<app-category-form [tree]="tree" />',
+})
+class SeoOverLimitHost implements AfterViewInit {
+  readonly tree = [ROOT];
+
+  private readonly form = viewChild.required(CategoryForm);
+
+  ngAfterViewInit(): void {
+    this.form().form.patchValue({
+      seoTitle: 'ع'.repeat(71),
+      seoDescription: 'ت'.repeat(161),
+    });
+  }
+}
+
+export const SeoOverLimit: Story = {
+  render: () => ({
+    template: '<app-category-seo-over-limit-story />',
+    moduleMetadata: { imports: [SeoOverLimitHost] },
+  }),
 };

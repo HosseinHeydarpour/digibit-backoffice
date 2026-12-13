@@ -20,6 +20,8 @@
 //   price                2100000
 //   stock                10            ← written by syncInventory (BO-F12)
 //   lowStockThreshold    5
+//   seoTitle             '  هدفون سونی WH-1000XM5  '  ← trimmed by the payload
+//   seoDescription       ''            ← empty means "use the generated one"
 //   variants             [{ sku: 'SONY-BLK', stock: 4, … }]
 //   images               [{ url: 'blob:http://localhost/…' }]
 //
@@ -32,6 +34,8 @@
 //       price: 2100000,
 //       stock: 10,
 //       lowStockThreshold: 5,
+//       seoTitle: 'هدفون سونی WH-1000XM5',
+//       seoDescription: '',
 //       status: 'draft',
 //       variants: [{ sku: 'SONY-BLK', attributes: {}, price: 2100000, stock: 4, imageUrl: null }],
 //       images: [] }                    ← the blob: row is dropped, see below
@@ -60,6 +64,8 @@ interface ProductFormValue {
   readonly brandId: string;
   readonly shortDescription: string;
   readonly description: string;
+  readonly seoTitle: string;
+  readonly seoDescription: string;
   readonly price: number;
   readonly stock: number;
   readonly lowStockThreshold: number;
@@ -99,6 +105,8 @@ export function toCreateProductDto(form: FormGroup): CreateProductDto {
     brandId: text(value.brandId) === '' ? null : text(value.brandId),
     shortDescription: text(value.shortDescription),
     description: text(value.description),
+    seoTitle: text(value.seoTitle),
+    seoDescription: text(value.seoDescription),
     price: number(value.price),
     stock: number(value.stock),
     lowStockThreshold: number(value.lowStockThreshold),

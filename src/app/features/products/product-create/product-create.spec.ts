@@ -48,6 +48,8 @@ const EDITED: Product = {
   id: '7',
   name: 'هدفون سونی',
   slug: 'sony-wh1000',
+  seoTitle: 'هدفون سونی WH-1000XM5 | دیجی‌بیت',
+  seoDescription: 'هدفون بی‌سیم با حذف نویز فعال و ۳۰ ساعت باتری.',
   stock: 4,
   lowStockThreshold: 5,
   variants: [
@@ -794,5 +796,127 @@ describe('ProductCreate (BO-F07)', () => {
     // The save button is bound to `submitting`, not to the check.
     const save = fixture.nativeElement.querySelector('app-page-header button:last-of-type');
     expect((save as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  // ─── U-08 · SEO fields ────────────────────────────────────────────────────
+
+  it('U-08: the title counter is green to 60, amber to 70 and red past it', async () => {
+    await mount();
+
+    const title = component.form.controls.seoTitle;
+
+    title.setValue('x'.repeat(60));
+    expect(component.seoTitleLength()).toBe(60);
+    expect(component.seoTitleTone()).toContain('green');
+    expect(title.valid).toBe(true);
+
+    title.setValue('x'.repeat(61));
+    expect(component.seoTitleTone()).toContain('amber');
+    expect(title.valid).toBe(true);
+
+    title.setValue('x'.repeat(70));
+    expect(component.seoTitleTone()).toContain('amber');
+    expect(component.seoOverLimit()).toBe(false);
+
+    title.setValue('x'.repeat(71));
+    expect(component.seoTitleTone()).toContain('red');
+    expect(title.hasError('maxlength')).toBe(true);
+    expect(component.seoOverLimit()).toBe(true);
+
+    fixture.detectChanges();
+    const save = fixture.nativeElement.querySelector(
+      'app-page-header button:last-of-type',
+    ) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+  });
+
+  it('U-08: the description counter is green to 155, amber to 160 and red past it', async () => {
+    await mount();
+
+    const description = component.form.controls.seoDescription;
+
+    description.setValue('x'.repeat(155));
+    expect(component.seoDescriptionTone()).toContain('green');
+
+    description.setValue('x'.repeat(156));
+    expect(component.seoDescriptionTone()).toContain('amber');
+    expect(description.valid).toBe(true);
+
+    description.setValue('x'.repeat(160));
+    expect(component.seoDescriptionTone()).toContain('amber');
+
+    description.setValue('x'.repeat(161));
+    expect(component.seoDescriptionTone()).toContain('red');
+    expect(description.hasError('maxlength')).toBe(true);
+    expect(component.seoOverLimit()).toBe(true);
+  });
+
+  it('U-08: surrounding space does not count toward the cap', async () => {
+    await mount();
+
+    component.form.controls.seoTitle.setValue(`  ${'x'.repeat(70)}  `);
+
+    expect(component.seoTitleLength()).toBe(70);
+    expect(component.form.controls.seoTitle.valid).toBe(true);
+  });
+
+  it('U-08: the counter is live and the SERP preview shows the typed meta', async () => {
+    await mount();
+    component.form.controls.slug.setValue('sony-wh1000');
+    component.form.controls.seoTitle.setValue('هدفون سونی WH-1000XM5');
+    component.form.controls.seoDescription.setValue('حذف نویز فعال و ۳۰ ساعت باتری.');
+    await settle();
+
+    const counter = fixture.nativeElement.querySelector(
+      '#product-seo-title-counter',
+    ) as HTMLElement;
+    expect(counter.getAttribute('aria-live')).toBe('polite');
+    expect(counter.textContent).toContain('تقریبی');
+    // 21 characters, in Persian digits: the meter followed the typed value.
+    expect(counter.textContent).toContain('۲۱');
+
+    const titleInput = fixture.nativeElement.querySelector(
+      '#product-seo-title',
+    ) as HTMLInputElement;
+    expect(titleInput.getAttribute('aria-describedby')).toContain('product-seo-title-hint');
+
+    const preview = fixture.nativeElement.querySelector(
+      '[aria-label="پیش‌نمایش نتیجهٔ جستجو"]',
+    ) as HTMLElement;
+    expect(preview.textContent).toContain('هدفون سونی WH-1000XM5');
+    expect(preview.textContent).toContain('sony-wh1000');
+    expect(preview.textContent).toContain('حذف نویز فعال و ۳۰ ساعت باتری.');
+  });
+
+  it('U-08: edit mode hydrates the saved SEO text', async () => {
+    await mountEdit();
+
+    expect(component.form.controls.seoTitle.value).toBe('هدفون سونی WH-1000XM5 | دیجی‌بیت');
+    expect(component.form.controls.seoDescription.value).toBe(
+      'هدفون بی‌سیم با حذف نویز فعال و ۳۰ ساعت باتری.',
+    );
+  });
+
+  it('U-08: a 400 carrying seoTitle lands under that field and clears on edit', async () => {
+    await mount();
+    fillValidForm();
+    component.form.controls.seoTitle.setValue('عنوان کوتاه');
+    service.createError = new ApiError('VALIDATION', 'عنوان سئو معتبر نیست.', 400, {
+      seoTitle: ['عنوان سئو حداکثر ۷۰ کاراکتر است.'],
+    });
+
+    component.save();
+    await settle();
+
+    expect(service.createCalls).toBe(1);
+    expect(component.form.controls.seoTitle.hasError('server')).toBe(true);
+    expect(component.errorFor('seoTitle')).toBe('عنوان سئو حداکثر ۷۰ کاراکتر است.');
+    expect(fixture.nativeElement.textContent).toContain('عنوان سئو حداکثر ۷۰ کاراکتر است.');
+    expect(component.activeTab()).toBe('main');
+
+    component.form.controls.seoTitle.setValue('عنوان اصلاح‌شده');
+    fixture.detectChanges();
+
+    expect(component.errorFor('seoTitle')).toBeNull();
   });
 });

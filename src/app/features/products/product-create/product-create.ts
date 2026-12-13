@@ -14,12 +14,23 @@ import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } fr
 import type { AbstractControl } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ToastService } from '@core/services/toast';
+import { environment } from '@env/environment';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { LoadingDirective } from '@shared/directives/loading.directive';
 import { ApiError } from '@shared/models';
 import type { SelectOption } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
+import {
+  SEO_DESCRIPTION_LONG,
+  SEO_DESCRIPTION_MAX,
+  SEO_TITLE_LONG,
+  SEO_TITLE_MAX,
+  SEO_TONE_CLASS,
+  seoLength,
+  seoLengthTone,
+  seoLengthValidator,
+} from '@shared/utils/seo';
 import { slugify } from '@shared/utils/slugify';
 import { PrimeTemplate } from 'primeng/api';
 import { InputText } from 'primeng/inputtext';
@@ -280,6 +291,11 @@ export class ProductCreate {
     brandId: [''],
     shortDescription: ['', shortDescriptionValidator],
     description: [''],
+    // Both empty is legitimate: the storefront then keeps its generated meta
+    // (U-08). The validators carry the HARD caps only; 60/155 is a counter, not
+    // a rule, because a long title is worse than one line off, not invalid.
+    seoTitle: ['', seoLengthValidator(SEO_TITLE_MAX)],
+    seoDescription: ['', seoLengthValidator(SEO_DESCRIPTION_MAX)],
     price: [0, positivePriceValidator],
     stock: [0, nonNegativeNumberValidator],
     lowStockThreshold: [5, nonNegativeNumberValidator],
@@ -389,6 +405,53 @@ export class ProductCreate {
     return SHORT_DESCRIPTION_MAX;
   }
 
+  /**
+   * The SEO limits, also getters for the same chunk-init reason. The hard caps
+   * are the API's; the 60/155 pair only colours the counter (U-08).
+   */
+  get seoTitleMax(): number {
+    return SEO_TITLE_MAX;
+  }
+
+  get seoDescriptionMax(): number {
+    return SEO_DESCRIPTION_MAX;
+  }
+
+  /** The SERP preview's domain, without the protocol a search result never prints. */
+  get siteHost(): string {
+    return environment.SITE_URL.replace(/^https?:\/\//, '');
+  }
+
+  /** Trimmed code-point length — the same number the server measures (U-08). */
+  seoTitleLength(): number {
+    return seoLength(this.form.controls.seoTitle.value);
+  }
+
+  seoDescriptionLength(): number {
+    return seoLength(this.form.controls.seoDescription.value);
+  }
+
+  /** Counter colour: green to 60, amber to 70, red past the cap. */
+  seoTitleTone(): string {
+    return SEO_TONE_CLASS[seoLengthTone(this.seoTitleLength(), SEO_TITLE_LONG, SEO_TITLE_MAX)];
+  }
+
+  seoDescriptionTone(): string {
+    return SEO_TONE_CLASS[
+      seoLengthTone(this.seoDescriptionLength(), SEO_DESCRIPTION_LONG, SEO_DESCRIPTION_MAX)
+    ];
+  }
+
+  /**
+   * True past either hard cap. The save buttons bind this, so a value the API
+   * would reject with 400 cannot even start the request.
+   */
+  seoOverLimit(): boolean {
+    return (
+      this.seoTitleLength() > SEO_TITLE_MAX || this.seoDescriptionLength() > SEO_DESCRIPTION_MAX
+    );
+  }
+
   /** True once the user edits the slug by hand; stops the name→slug sync. */
   private slugEdited = false;
 
@@ -491,6 +554,8 @@ export class ProductCreate {
       brandId: product.brandId ?? '',
       shortDescription: product.shortDescription,
       description: product.description,
+      seoTitle: product.seoTitle ?? '',
+      seoDescription: product.seoDescription ?? '',
       price: product.price,
       stock: product.stock,
       lowStockThreshold: product.lowStockThreshold,

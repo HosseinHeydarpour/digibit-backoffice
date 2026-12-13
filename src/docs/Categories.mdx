@@ -186,3 +186,28 @@ PrimeNG's English default.
 
 Every expanded root now owns a child list, even an empty one: a short dashed strip that stays
 transparent until something is dragged, so a **brand-new** category accepts children by drag too.
+
+## فیلدهای سئو / SEO fields (U-08)
+
+فرم دسته هم مثل فرم محصول دو فیلد متا دارد: «عنوان سئو» و «توضیح سئو». هر دو اختیاری‌اند؛ خالی
+یعنی همان عنوان و توضیح خودکار دسته در فروشگاه چاپ شود. شمارنده تا ۶۰/۱۵۵ سبز، تا سقف سخت ۷۰/۱۶۰
+زرد و بالاتر قرمز است، و مقدار بالای سقف دکمهٔ ذخیره را غیرفعال می‌کند. عدد شمارنده تقریبی است
+چون ملاک نتایج جستجو پیکسل است. پیش‌نمایش گوگل آدرس `/category/{slug}` را نشان می‌دهد و با تغییر
+نامک به‌روز می‌شود.
+
+The category form carries the same two meta fields as the product form. Both are optional; empty
+means the storefront keeps the category's generated title and description. The counter is green to
+60/155, amber to the hard caps of 70/160 and red above, and an over-cap value disables save. The
+count is approximate because search truncates by pixels. The Google-style preview prints
+`/category/{slug}` and follows the slug as it changes.
+
+- **کنترل‌ها `seoTitle`/`seoDescription` نام دارند**، دقیقاً مثل کلیدهای API؛ خطای ۴۰۰/۴۲۲ با
+  `applyServerErrors` زیر همان فیلد می‌نشیند.
+- **`SeoTitle` جایگزین عنوان خودکار دسته است**، نه اضافه بر آن؛ راهنمای فیلد همین را می‌گوید.
+- **متن trim می‌شود** و سقف سخت با `seoLengthValidator` محلی بررسی می‌شود؛ سرور هم همان سقف را
+  با ۴۰۰ می‌بندد و UI فقط زودتر جلوی درخواست را می‌گیرد.
+- **مدل خواندن اختیاری است** (`CategoryNode.seoTitle?`) تا پاسخ قدیمی بدون ستون، فرم را نشکند.
+
+<Canvas of={CategoryFormStories.Edit} />
+
+<Canvas of={CategoryFormStories.SeoOverLimit} />

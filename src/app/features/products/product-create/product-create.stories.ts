@@ -124,6 +124,13 @@ const meta: Meta<ProductCreate> = {
           '**BO-F16 checks the slug while it is typed.** 400 ms after the last keystroke the form asks',
           '`/products/slug-check` (with `excludeId` in edit mode), prints «آزاد است» or the conflict',
           'plus a one-click alternative, previews the public URL and copies it with one button.',
+          '',
+          '**U-08 adds the two SEO fields.** «عنوان سئو» and «توضیح سئو» sit in a card at the bottom of',
+          'the main tab, each with a live, deliberately approximate counter and a Google-style preview.',
+          'Green to 60/155, amber to the 70/160 hard caps, red past them; a red field disables both save',
+          'buttons because the API would answer 400. Empty is valid: the storefront then keeps the title',
+          'and description it already generates. The SEARCH engine measures pixels, so the count is an',
+          'estimate; a server 400 whose `fields` name `seoTitle`/`seoDescription` lands under that field.',
         ].join('\n'),
       },
     },
@@ -173,6 +180,8 @@ const SAVED_PRODUCT: Product = {
   name: 'هدفون بی‌سیم سونی WH-1000XM5',
   slug: 'sony-wh1000xm5',
   sku: 'SONY-WH1000-BLK',
+  seoTitle: 'هدفون سونی WH-1000XM5 | دیجی‌بیت',
+  seoDescription: 'هدفون بی‌سیم با حذف نویز فعال، ۳۰ ساعت باتری و ارسال سریع.',
   stock: 4,
   lowStockThreshold: 5,
   variants: [
@@ -214,5 +223,39 @@ export const Inventory: Story = {
   render: () => ({
     template: '<app-inventory-story />',
     moduleMetadata: { imports: [InventoryHost] },
+  }),
+};
+
+/**
+ * The SEO fields past their hard caps (U-08).
+ *
+ * Both counters are red, both fields carry the local `maxlength` error, and the
+ * save buttons are disabled: the API would answer 400, so the page never sends the
+ * request. The empty case is the `Default` story, where both fields are blank and
+ * the preview shows the fallback sentences.
+ */
+@Component({
+  selector: 'app-seo-over-limit-story',
+  imports: [ProductCreate],
+  template: '<app-product-create />',
+})
+class SeoOverLimitHost implements AfterViewInit {
+  private readonly page = viewChild.required(ProductCreate);
+
+  ngAfterViewInit(): void {
+    this.page().form.patchValue({
+      name: 'هدفون سونی',
+      categoryId: '3',
+      price: 2_100_000,
+      seoTitle: 'ع'.repeat(71),
+      seoDescription: 'ت'.repeat(161),
+    });
+  }
+}
+
+export const SeoOverLimit: Story = {
+  render: () => ({
+    template: '<app-seo-over-limit-story />',
+    moduleMetadata: { imports: [SeoOverLimitHost] },
   }),
 };

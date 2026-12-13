@@ -1,0 +1,83 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/SEO limits" />
+
+# محدودیت‌های سئو / SEO limits
+
+`src/app/shared/utils/seo.ts` — سقف‌ها، شمارنده و واکشی طول متن متای محصول و دسته (U-08).
+
+`src/app/shared/utils/seo.ts` — the caps, the counter and the length check shared by the product
+and category meta fields (U-08).
+
+---
+
+## کاربرد / Use case
+
+**این را بخوان وقتی** یک فیلد متا (عنوان یا توضیح) به فرمی اضافه می‌کنی، یا شمارنده‌ای می‌سازی که
+باید همان سقفی را نشان بدهد که API با ۴۰۰ رد می‌کند. امروز دو مصرف‌کننده دارد: فرم محصول و فرم دسته.
+
+**برای متن‌های دیگر از این استفاده نکن.** توضیح کوتاه محصول و توضیح دسته، متن دیده‌شده در صفحه‌اند،
+نه متن متا؛ سقف و شمارندهٔ خودشان را دارند. اگر روزی بلاگ هم به همین سقف‌ها رسید، اول همین فایل را
+تغییر بده، نه یک کپی تازه بساز.
+
+**Read this when** you add a meta field (title or description) to a form, or build a counter that
+must show the same cap the API rejects with 400. It has two consumers today: the product form and
+the category form.
+
+**Do not use it for other copy.** A product's short description and a category's description are
+on-page text, not meta text; they keep their own limits. If the blog ever needs these caps, change
+this file first instead of copying it.
+
+## نحوهٔ استفاده / How to use
+
+```ts
+import {
+  SEO_DESCRIPTION_MAX,
+  SEO_TITLE_MAX,
+  SEO_TONE_CLASS,
+  seoLength,
+  seoLengthTone,
+  seoLengthValidator,
+} from '@shared/utils/seo';
+
+// The control: empty is valid, 71 characters is not.
+seoTitle: ['', seoLengthValidator(SEO_TITLE_MAX)];
+
+// The meter: the same trimmed, code-point length the API measures.
+const length = seoLength('  هدفون سونی  '); // 10
+const tone = seoLengthTone(length, 60, SEO_TITLE_MAX); // 'ok' | 'long' | 'over'
+const className = SEO_TONE_CLASS[tone];
+```
+
+`seoLengthValidator` فقط سقف **سخت** را اعمال می‌کند. آستانهٔ ۶۰/۱۵۵ قاعدهٔ اعتبارسنجی نیست؛ رنگ
+شمارنده است، چون عنوان ۶۲ کاراکتری بد نیست، فقط در نتایج جستجو بریده می‌شود.
+
+`seoLengthValidator` enforces the **hard** cap only. The 60/155 pair is not a validation rule; it
+colours the counter, because a 62-character title is not wrong, it is just cut in a search result.
+
+## منطق / Logic
+
+- **یک نسخه از چهار عدد.** `SEO_TITLE_MAX` و `SEO_DESCRIPTION_MAX` سقف API هستند (۷۰ و ۱۶۰) و
+  `SEO_TITLE_LONG`/`SEO_DESCRIPTION_LONG` آستانهٔ هشدار پنل (۶۰ و ۱۵۵). دو فرم این اعداد را از
+  همین‌جا می‌خوانند؛ کپی دوم یعنی روزی یک فرم مقداری را می‌پذیرد که سرور با ۴۰۰ رد می‌کند.
+- **طول trim‌شده و بر حسب code point.** قرارداد U-08 می‌گوید سرور قبل از سنجش `Trim()` می‌کند؛
+  پس فاصلهٔ ابتدا و انتها نباید شمارنده را قرمز کند. `Array.from` هم یک ایموجی را یک کاراکتر
+  می‌شمارد، نه دو.
+- **رنگ‌ها یک جدول‌اند.** `SEO_TONE_CLASS` سبز/زرد/قرمز را یک‌جا نگه می‌دارد تا دو فرم یک چیز را
+  دو رنگ نشان ندهند؛ `text-amber-700` و `text-green-700` روی کارت روشن کنتراست AA دارند.
+- **عدد کاراکتر تخمین است.** ملاک SERP پیکسل است، نه کاراکتر؛ به همین دلیل برچسب شمارنده
+  «تقریبی» است و سقف سخت فقط جلوی خطای ۴۰۰ را می‌گیرد.
+- **چه چیزی اینجا نیست:** پیش‌نمایش SERP (هر فرم خودش رندر می‌کند، چون آدرس محصول و دسته فرق دارد)
+  و هیچ فراخوانی API. این فایل فقط ریاضیات و رنگ است.
+
+- **One copy of four numbers.** `SEO_TITLE_MAX`/`SEO_DESCRIPTION_MAX` are the API's hard caps
+  (70/160); `SEO_TITLE_LONG`/`SEO_DESCRIPTION_LONG` are the panel's warning line (60/155). Both
+  forms read them here; a second copy is how one form starts accepting what the server rejects.
+- **Trimmed code-point length.** The U-08 contract trims before measuring, so edge spaces must not
+  turn the counter red, and `Array.from` counts one emoji as one character.
+- **The colours are a table.** `SEO_TONE_CLASS` keeps green/amber/red in one place so the two forms
+  cannot print one value in two colours; `amber-700` and `green-700` clear AA on the light card.
+- **The character count is an estimate.** Search measures pixels, not characters; that is why the
+  counter says «تقریبی» and the hard cap only exists to avoid the API's 400.
+- **Not here:** the SERP preview (each form renders it, because a product URL and a category URL
+  differ) and any API call. This file is arithmetic and colour.

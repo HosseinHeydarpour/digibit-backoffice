@@ -26,7 +26,15 @@ export const SHORT_DESCRIPTION_MAX = 160;
 
 /** The fields that can show a validation message. */
 export type ProductField =
-  'name' | 'slug' | 'categoryId' | 'price' | 'stock' | 'lowStockThreshold' | 'shortDescription';
+  | 'name'
+  | 'slug'
+  | 'categoryId'
+  | 'price'
+  | 'stock'
+  | 'lowStockThreshold'
+  | 'shortDescription'
+  | 'seoTitle'
+  | 'seoDescription';
 
 /** Persian `required` wording, one per field — "required" alone is unhelpful. */
 const REQUIRED_MESSAGE: Readonly<Record<ProductField, string>> = {
@@ -37,6 +45,8 @@ const REQUIRED_MESSAGE: Readonly<Record<ProductField, string>> = {
   stock: 'موجودی را وارد کنید.',
   lowStockThreshold: 'آستانهٔ کم‌موجودی را وارد کنید.',
   shortDescription: 'توضیح کوتاه را وارد کنید.',
+  seoTitle: 'عنوان سئو را وارد کنید.',
+  seoDescription: 'توضیح سئو را وارد کنید.',
 };
 
 function text(value: unknown): string {

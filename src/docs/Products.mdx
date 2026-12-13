@@ -681,6 +681,35 @@ click applies; the public-URL preview and a copy button sit in the same field.
 
 <Canvas of={ProductCreateStories.Default} />
 
+## فیلدهای سئو / SEO fields (U-08)
+
+هر محصول حالا دو فیلد متا دارد: «عنوان سئو» (`seoTitle`) و «توضیح سئو» (`seoDescription`). ادمین
+می‌نویسد، پیش‌نمایش نتیجهٔ گوگل را همان‌جا می‌بیند و ذخیره می‌کند؛ فروشگاه همان متن را در `title` و
+`meta description` می‌گذارد. خالی گذاشتن مجاز است و یعنی «همان عنوان و توضیح خودکار فعلی».
+
+هر فیلد شمارندهٔ زنده دارد: تا ۶۰ و ۱۵۵ سبز، تا سقف سخت ۷۰ و ۱۶۰ زرد، و بالاتر از سقف قرمز. سقف
+سخت واکشی محلی دارد (`seoLengthValidator`)، پس مقدار ۷۱ کاراکتری حتی به API نمی‌رسد و هر دو دکمهٔ
+ذخیره غیرفعال می‌شوند. عدد شمارنده «تقریبی» است: گوگل بر اساس پیکسل می‌بُرد، نه کاراکتر.
+
+Every product now carries two meta fields. The admin types them, sees a Google-style preview in the
+same card and saves; the storefront prints them as `title` and `meta description`. Leaving them
+empty is valid and means «keep the generated title and description».
+
+The counter is green to 60/155, amber to the hard caps of 70/160 and red past them. The hard cap has
+a local validator, so a 71-character value never reaches the API and both save buttons disable. The
+count is approximate because search truncates by pixel width, not by character.
+
+- **کنترل‌ها همان نام API را دارند.** `seoTitle` و `seoDescription`؛ خطای ۴۰۰/۴۲۲ از
+  `applyServerErrors` با `form.get(name)` زیر همان فیلد می‌نشیند و با اولین ویرایش پاک می‌شود.
+- **`SeoTitle` جایگزین عنوان خودکار است، نه اضافه بر آن.** راهنمای فیلد همین را می‌گوید تا ادمین
+  فکر نکند نام محصول هم کنارش چاپ می‌شود.
+- **متن trim می‌شود.** payload سازندهٔ DTO فاصله‌های ابتدا و انتها را حذف می‌کند؛ همان کاری که سرور
+  قبل از سنجش طول می‌کند.
+- **مدل خواندن اختیاری است.** `Product.seoTitle?` تا پاسخی که ستون را ندارد هم فرم را نشکند؛
+  hydrate مقدار غایب را `''` می‌کند.
+
+<Canvas of={ProductCreateStories.SeoOverLimit} />
+
 ## حالت‌های صفحه / Page states
 
 سه حالت غیر دادهٔ صفحه: در حال بارگذاری، خالی و خطا. هر سه از یک `state()` می‌آیند و

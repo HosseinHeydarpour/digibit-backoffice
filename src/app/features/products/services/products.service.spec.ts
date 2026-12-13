@@ -62,6 +62,8 @@ function createDto(): CreateProductDto {
     brandId: '5',
     shortDescription: 'هدفون حرفه‌ای',
     description: 'هدفون بی‌سیم با حذف نویز فعال.',
+    seoTitle: 'هدفون سونی | دیجی‌بیت',
+    seoDescription: 'هدفون بی‌سیم با حذف نویز فعال.',
     price: 2_100_000,
     stock: 12,
     lowStockThreshold: 5,

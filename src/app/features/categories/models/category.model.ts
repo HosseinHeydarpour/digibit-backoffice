@@ -25,6 +25,13 @@ export interface CategoryNode {
   readonly isActive: boolean;
   /** Free text the form edits; the tree does not print it (BO-G02). */
   readonly description: string;
+  /**
+   * Admin-written meta text (U-08). Optional because an API that predates the
+   * column answers without it; empty means the storefront keeps its generated
+   * title and description.
+   */
+  readonly seoTitle?: string;
+  readonly seoDescription?: string;
   /** How many products sit directly in this category (not in its children). */
   readonly productCount: number;
   /**
@@ -56,6 +63,9 @@ export interface CategoryInput {
   readonly order: number;
   readonly isActive: boolean;
   readonly description: string;
+  /** The category form's SEO fields (U-08); empty is a valid value. */
+  readonly seoTitle: string;
+  readonly seoDescription: string;
   readonly parentId: EntityId | null;
 }
 

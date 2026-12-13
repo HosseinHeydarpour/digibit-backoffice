@@ -208,7 +208,7 @@ dependency or environment: the reason does not cancel the work, and it must not 
 only in the chat or the task report.
 
 - The board is
-  `D:\digibit-market\website\tasks and arc\TECHNICAL DEBT\TECHNICAL-DEBT.html`. It sits
+  `D:\digibit-market\website\tasks and arc\company\memory\technical-debt\TECHNICAL-DEBT.html`. It sits
   outside this repository; edit it in place.
 - Add the entry under `#backoffice` only. Copy the item block from the HTML comment at
   the top of that section, give it the next free `BO-###` id, and fill every field:
@@ -1719,6 +1719,7 @@ Every entry, with its file and its docs id:
 | HTTP pipeline       | `core/interceptors/`, `core/mock/`       | `core-http-pipeline--docs`      |
 | Permissions & menu  | `core/auth/`, `layout/sidebar/menu*.ts`  | `core-permissions--docs`        |
 | Shared models       | `shared/models/**`                       | `core-shared-models--docs`      |
+| SEO limits          | `shared/utils/seo.ts`                    | `core-seo-limits--docs`         |
 
 Also documented: `layout/sidebar/menu.ts` (`MENU`, `MENU_PERMISSIONS`),
 `layout/sidebar/menu-filter.ts` (`filterMenu`), `layout/sidebar-drawer/sidebar-drawer.state.ts`
