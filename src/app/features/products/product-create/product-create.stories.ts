@@ -127,9 +127,11 @@ const meta: Meta<ProductCreate> = {
           '',
           '**U-08 adds the two SEO fields.** «عنوان سئو» and «توضیح سئو» sit in a card at the bottom of',
           'the main tab, each with a live, deliberately approximate counter and a Google-style preview.',
-          'Green to 60/155, amber to the 70/160 hard caps, red past them; a red field disables both save',
-          'buttons because the API would answer 400. Empty is valid: the storefront then keeps the title',
-          'and description it already generates. The SEARCH engine measures pixels, so the count is an',
+          'Green to 60/155, amber to the 70/160 hard caps, red past them. A save past a cap is refused',
+          'at the field: the page opens «اطلاعات اصلی», marks the control, toasts the reason and moves',
+          'focus there, because the save button may have been pressed from «موجودی» two tabs away.',
+          'Empty is valid: the storefront then keeps the title and description it already generates.',
+          'The SEARCH engine measures pixels, so the count is an',
           'estimate; a server 400 whose `fields` name `seoTitle`/`seoDescription` lands under that field.',
         ].join('\n'),
       },
@@ -229,10 +231,10 @@ export const Inventory: Story = {
 /**
  * The SEO fields past their hard caps (U-08).
  *
- * Both counters are red, both fields carry the local `maxlength` error, and the
- * save buttons are disabled: the API would answer 400, so the page never sends the
- * request. The empty case is the `Default` story, where both fields are blank and
- * the preview shows the fallback sentences.
+ * Both counters are red and carry the short words «بیش از سقف», both controls
+ * carry the local `maxlength` error, and pressing save opens this tab, shows the
+ * toast and moves focus to the title. The empty case is the `Default` story,
+ * where both fields are blank and the preview shows the fallback sentences.
  */
 @Component({
   selector: 'app-seo-over-limit-story',
@@ -243,13 +245,17 @@ class SeoOverLimitHost implements AfterViewInit {
   private readonly page = viewChild.required(ProductCreate);
 
   ngAfterViewInit(): void {
-    this.page().form.patchValue({
+    const page = this.page();
+
+    page.form.patchValue({
       name: 'هدفون سونی',
       categoryId: '3',
       price: 2_100_000,
       seoTitle: 'ع'.repeat(71),
       seoDescription: 'ت'.repeat(161),
     });
+    page.form.controls.seoTitle.markAsTouched();
+    page.form.controls.seoDescription.markAsTouched();
   }
 }
 

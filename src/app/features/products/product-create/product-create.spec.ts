@@ -807,19 +807,19 @@ describe('ProductCreate (BO-F07)', () => {
 
     title.setValue('x'.repeat(60));
     expect(component.seoTitleLength()).toBe(60);
-    expect(component.seoTitleTone()).toContain('green');
+    expect(component.seoTitleTone()).toBe('ok');
     expect(title.valid).toBe(true);
 
     title.setValue('x'.repeat(61));
-    expect(component.seoTitleTone()).toContain('amber');
+    expect(component.seoTitleTone()).toBe('long');
     expect(title.valid).toBe(true);
 
     title.setValue('x'.repeat(70));
-    expect(component.seoTitleTone()).toContain('amber');
+    expect(component.seoTitleTone()).toBe('long');
     expect(component.seoOverLimit()).toBe(false);
 
     title.setValue('x'.repeat(71));
-    expect(component.seoTitleTone()).toContain('red');
+    expect(component.seoTitleTone()).toBe('over');
     expect(title.hasError('maxlength')).toBe(true);
     expect(component.seoOverLimit()).toBe(true);
 
@@ -827,7 +827,84 @@ describe('ProductCreate (BO-F07)', () => {
     const save = fixture.nativeElement.querySelector(
       'app-page-header button:last-of-type',
     ) as HTMLButtonElement;
-    expect(save.disabled).toBe(true);
+    expect(save.disabled).toBe(false);
+  });
+
+  it('U-08: the tone change is announced once, not on every keystroke', async () => {
+    await mount();
+
+    const title = component.form.controls.seoTitle;
+    const counter = fixture.nativeElement.querySelector(
+      '#product-seo-title-counter',
+    ) as HTMLElement;
+    const status = fixture.nativeElement.querySelector('#product-seo-title-status') as HTMLElement;
+
+    expect(counter.getAttribute('aria-live')).toBeNull();
+    expect(status.getAttribute('role')).toBe('status');
+    expect(status.textContent.trim()).toBe('');
+
+    title.setValue('x'.repeat(61));
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    await settle();
+    const longCounter = fixture.nativeElement.querySelector(
+      '#product-seo-title-counter',
+    ) as HTMLElement;
+    const longStatus = fixture.nativeElement.querySelector(
+      '#product-seo-title-status',
+    ) as HTMLElement;
+    expect(longCounter.textContent).toContain('بلندتر از حد پیشنهادی');
+    expect(longStatus.textContent).toContain('از حد پیشنهادی گذشت');
+
+    title.setValue('x'.repeat(71));
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    await settle();
+    const overCounter = fixture.nativeElement.querySelector(
+      '#product-seo-title-counter',
+    ) as HTMLElement;
+    const overStatus = fixture.nativeElement.querySelector(
+      '#product-seo-title-status',
+    ) as HTMLElement;
+    expect(overCounter.textContent).toContain('بیش از سقف');
+    expect(overStatus.textContent).toContain('از سقف گذشت؛ ذخیره مسدود است');
+  });
+
+  it('U-08: an over-cap save opens the main tab, shows the error and takes focus', async () => {
+    await mount();
+    fillMainTab();
+    component.form.controls.seoTitle.setValue('x'.repeat(71));
+    component.activeTab.set('inventory');
+    fixture.detectChanges();
+
+    component.save();
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+
+    expect(component.activeTab()).toBe('main');
+    expect(component.submitting()).toBe(false);
+    expect(component.errorFor('seoTitle')).toContain('حداکثر ۷۰');
+    expect(fixture.nativeElement.textContent).toContain('حداکثر ۷۰ کاراکتر مجاز است.');
+    expect(document.activeElement?.id).toBe('product-seo-title');
+
+    const titleInput = fixture.nativeElement.querySelector(
+      '#product-seo-title',
+    ) as HTMLInputElement;
+    expect(titleInput.getAttribute('aria-describedby')).toContain('product-seo-title-error');
+  });
+
+  it('U-08: a sane value keeps the error id out of aria-describedby', async () => {
+    await mount();
+    await settle();
+
+    const titleInput = fixture.nativeElement.querySelector(
+      '#product-seo-title',
+    ) as HTMLInputElement;
+    const describedBy = titleInput.getAttribute('aria-describedby') ?? '';
+
+    expect(describedBy).toContain('product-seo-title-hint');
+    expect(describedBy).toContain('product-seo-title-counter');
+    expect(describedBy).not.toContain('product-seo-title-error');
   });
 
   it('U-08: the description counter is green to 155, amber to 160 and red past it', async () => {
@@ -836,17 +913,17 @@ describe('ProductCreate (BO-F07)', () => {
     const description = component.form.controls.seoDescription;
 
     description.setValue('x'.repeat(155));
-    expect(component.seoDescriptionTone()).toContain('green');
+    expect(component.seoDescriptionTone()).toBe('ok');
 
     description.setValue('x'.repeat(156));
-    expect(component.seoDescriptionTone()).toContain('amber');
+    expect(component.seoDescriptionTone()).toBe('long');
     expect(description.valid).toBe(true);
 
     description.setValue('x'.repeat(160));
-    expect(component.seoDescriptionTone()).toContain('amber');
+    expect(component.seoDescriptionTone()).toBe('long');
 
     description.setValue('x'.repeat(161));
-    expect(component.seoDescriptionTone()).toContain('red');
+    expect(component.seoDescriptionTone()).toBe('over');
     expect(description.hasError('maxlength')).toBe(true);
     expect(component.seoOverLimit()).toBe(true);
   });
@@ -870,7 +947,6 @@ describe('ProductCreate (BO-F07)', () => {
     const counter = fixture.nativeElement.querySelector(
       '#product-seo-title-counter',
     ) as HTMLElement;
-    expect(counter.getAttribute('aria-live')).toBe('polite');
     expect(counter.textContent).toContain('تقریبی');
     // 21 characters, in Persian digits: the meter followed the typed value.
     expect(counter.textContent).toContain('۲۱');

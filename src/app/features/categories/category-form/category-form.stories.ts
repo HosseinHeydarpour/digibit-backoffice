@@ -62,10 +62,11 @@ const meta: Meta<CategoryForm> = {
           '',
           '**U-08 adds the two SEO fields.** «عنوان سئو» and «توضیح سئو» sit in a card under the',
           'description, each with a live, deliberately approximate counter and a Google-style preview.',
-          'Green to 60/155, amber to the 70/160 hard caps, red past them; a red field disables save',
-          'because the API would answer 400. Empty is valid: the storefront then keeps the title and',
-          'description it already generates. Search measures pixels, not characters, so the count is an',
-          'estimate; a server 400 whose `fields` name `seoTitle`/`seoDescription` lands under that field.',
+          'Green to 60/155, amber to the 70/160 hard caps, red past them. A save past a cap is refused',
+          'at the field: the dialog marks the control, sets its message and moves focus there.',
+          'Empty is valid: the storefront then keeps the title and description it already generates.',
+          'Search measures pixels, not characters, so the count is an estimate; a server 400 whose',
+          '`fields` name `seoTitle`/`seoDescription` lands under that field.',
         ].join('\n'),
       },
     },
@@ -88,9 +89,10 @@ export const Edit: Story = {
 /**
  * The SEO fields past their hard caps (U-08).
  *
- * Both counters are red, both controls carry the local `maxlength` error, and
- * «ذخیره» is disabled: the API would answer 400. The empty case is `Create`,
- * where both fields are blank and the preview shows its fallback sentences.
+ * Both counters are red and carry the short words «بیش از سقف», both controls
+ * carry the local `maxlength` error, and pressing «ذخیره» shows the message and
+ * focuses the title. The empty case is `Create`, where both fields are blank and
+ * the preview shows its fallback sentences.
  */
 @Component({
   selector: 'app-category-seo-over-limit-story',
@@ -107,6 +109,8 @@ class SeoOverLimitHost implements AfterViewInit {
       seoTitle: 'ع'.repeat(71),
       seoDescription: 'ت'.repeat(161),
     });
+    this.form().form.controls.seoTitle.markAsTouched();
+    this.form().form.controls.seoDescription.markAsTouched();
   }
 }
 

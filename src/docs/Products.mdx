@@ -687,17 +687,23 @@ click applies; the public-URL preview and a copy button sit in the same field.
 می‌نویسد، پیش‌نمایش نتیجهٔ گوگل را همان‌جا می‌بیند و ذخیره می‌کند؛ فروشگاه همان متن را در `title` و
 `meta description` می‌گذارد. خالی گذاشتن مجاز است و یعنی «همان عنوان و توضیح خودکار فعلی».
 
-هر فیلد شمارندهٔ زنده دارد: تا ۶۰ و ۱۵۵ سبز، تا سقف سخت ۷۰ و ۱۶۰ زرد، و بالاتر از سقف قرمز. سقف
-سخت واکشی محلی دارد (`seoLengthValidator`)، پس مقدار ۷۱ کاراکتری حتی به API نمی‌رسد و هر دو دکمهٔ
-ذخیره غیرفعال می‌شوند. عدد شمارنده «تقریبی» است: گوگل بر اساس پیکسل می‌بُرد، نه کاراکتر.
+هر فیلد شمارندهٔ زنده دارد: تا ۶۰ و ۱۵۵ سبز، تا سقف سخت ۷۰ و ۱۶۰ زرد، و بالاتر از سقف قرمز؛ در
+حالت زرد و قرمز یک واژهٔ کوتاه («بلندتر از حد پیشنهادی» / «بیش از سقف») هم کنار عدد می‌آید تا رنگ
+تنها حامل معنا نباشد. سقف سخت واکشی محلی دارد؛ ذخیرهٔ بالای سقف رد می‌شود، تب «اطلاعات اصلی» باز
+می‌شود، خطا زیر فیلد می‌آید و فوکوس روی همان فیلد می‌رود. دکمهٔ ذخیره عمداً خاموش نمی‌شود تا کاربر
+صفحه‌کلید وقتی از تب «موجودی» ذخیره می‌زند پیام بگیرد. عدد شمارنده «تقریبی» است: گوگل بر اساس
+پیکسل می‌بُرد، نه کاراکتر.
 
 Every product now carries two meta fields. The admin types them, sees a Google-style preview in the
 same card and saves; the storefront prints them as `title` and `meta description`. Leaving them
 empty is valid and means «keep the generated title and description».
 
-The counter is green to 60/155, amber to the hard caps of 70/160 and red past them. The hard cap has
-a local validator, so a 71-character value never reaches the API and both save buttons disable. The
-count is approximate because search truncates by pixel width, not by character.
+The counter is green to 60/155, amber to the caps of 70/160 and red past them; the amber and red
+states add a short word («بلندتر از حد پیشنهادی» / «بیش از سقف») so colour is not the only signal.
+The hard cap has a local validator: an over-cap save is refused, the main tab opens, the field shows
+its message and receives focus. The save button is deliberately not disabled, so a keyboard user
+pressing save from «موجودی» gets that explanation instead of a dead button. The count is
+approximate because search truncates by pixel width, not by character.
 
 - **کنترل‌ها همان نام API را دارند.** `seoTitle` و `seoDescription`؛ خطای ۴۰۰/۴۲۲ از
   `applyServerErrors` با `form.get(name)` زیر همان فیلد می‌نشیند و با اولین ویرایش پاک می‌شود.

@@ -2,14 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   HostListener,
   computed,
   effect,
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { AbstractControl } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -31,6 +33,7 @@ import {
   seoLengthTone,
   seoLengthValidator,
 } from '@shared/utils/seo';
+import type { SeoLengthTone } from '@shared/utils/seo';
 import { slugify } from '@shared/utils/slugify';
 import { PrimeTemplate } from 'primeng/api';
 import { InputText } from 'primeng/inputtext';
@@ -304,6 +307,23 @@ export class ProductCreate {
     images: createImageArray(this.fb),
   });
 
+  /**
+   * The SEO meter's inputs, as signals.
+   *
+   * The counter and the tone status must re-render when the control changes, and
+   * OnPush does not track a plain `control.value` read: a programmatic write (a
+   * test, a future autofill) would leave the meter on its first paint. One
+   * `valueChanges` subscription per field fixes that without a global tick.
+   */
+  protected readonly seoTitleValue = toSignal(this.form.controls.seoTitle.valueChanges, {
+    initialValue: this.form.controls.seoTitle.value,
+  });
+
+  protected readonly seoDescriptionValue = toSignal(
+    this.form.controls.seoDescription.valueChanges,
+    { initialValue: this.form.controls.seoDescription.value },
+  );
+
   /** Guarantees the FormArray is visible to the template and to BO-F10/F11. */
   get variants(): FormArray<FormGroup> {
     return this.form.controls.variants;
@@ -424,33 +444,47 @@ export class ProductCreate {
 
   /** Trimmed code-point length — the same number the server measures (U-08). */
   seoTitleLength(): number {
-    return seoLength(this.form.controls.seoTitle.value);
+    return seoLength(this.seoTitleValue());
   }
 
   seoDescriptionLength(): number {
-    return seoLength(this.form.controls.seoDescription.value);
+    return seoLength(this.seoDescriptionValue());
   }
 
-  /** Counter colour: green to 60, amber to 70, red past the cap. */
-  seoTitleTone(): string {
-    return SEO_TONE_CLASS[seoLengthTone(this.seoTitleLength(), SEO_TITLE_LONG, SEO_TITLE_MAX)];
+  /** Counter tone: green to 60, amber to 70, red past the cap. */
+  seoTitleTone(): SeoLengthTone {
+    return seoLengthTone(this.seoTitleLength(), SEO_TITLE_LONG, SEO_TITLE_MAX);
   }
 
-  seoDescriptionTone(): string {
-    return SEO_TONE_CLASS[
-      seoLengthTone(this.seoDescriptionLength(), SEO_DESCRIPTION_LONG, SEO_DESCRIPTION_MAX)
-    ];
+  seoDescriptionTone(): SeoLengthTone {
+    return seoLengthTone(this.seoDescriptionLength(), SEO_DESCRIPTION_LONG, SEO_DESCRIPTION_MAX);
+  }
+
+  /** The counter's colour class for the current tone. */
+  seoTitleToneClass(): string {
+    return SEO_TONE_CLASS[this.seoTitleTone()];
+  }
+
+  seoDescriptionToneClass(): string {
+    return SEO_TONE_CLASS[this.seoDescriptionTone()];
   }
 
   /**
-   * True past either hard cap. The save buttons bind this, so a value the API
-   * would reject with 400 cannot even start the request.
+   * True past either hard cap. The save path uses it to move the user to the
+   * field that blocks the save; the buttons cannot bind it, or a keyboard user
+   * on another tab would meet a dead button with no explanation.
    */
   seoOverLimit(): boolean {
     return (
       this.seoTitleLength() > SEO_TITLE_MAX || this.seoDescriptionLength() > SEO_DESCRIPTION_MAX
     );
   }
+
+  /** The two SEO inputs, focused when the save is refused for their length. */
+  private readonly seoTitleField = viewChild<ElementRef<HTMLInputElement>>('seoTitleField');
+
+  private readonly seoDescriptionField =
+    viewChild<ElementRef<HTMLTextAreaElement>>('seoDescriptionField');
 
   /** True once the user edits the slug by hand; stops the name→slug sync. */
   private slugEdited = false;
@@ -785,6 +819,14 @@ export class ProductCreate {
       return;
     }
 
+    // Past a hard cap there is no request to make. Refuse where the user can see
+    // it: the SEO fields are on «اطلاعات اصلی» while this button may be pressed
+    // from «موجودی», so open that tab, render the message and take focus there.
+    if (this.seoOverLimit()) {
+      this.openSeoBlocker();
+      return;
+    }
+
     // A retry must be judged by the local rules, not by the message the previous
     // attempt left behind: a `server` error keeps the control invalid, so
     // without this a resubmit after a 422 could never leave the page (tc 7).
@@ -861,6 +903,28 @@ export class ProductCreate {
           this.saveError.set('ارسال محصول ناموفق بود. اتصال خود را بررسی و دوباره تلاش کنید.');
         },
       });
+  }
+
+  /**
+   * Refuse a save that cannot pass the local SEO caps, at the field.
+   *
+   * The setValue timeout is deliberate: `activeTab.set('main')` only renders the
+   * panel on the next change detection, and focusing a node that does not exist
+   * yet is a no-op. The toast is the message for a user whose focus is still on
+   * «موجودی»; the marked controls render the exact local sentence.
+   */
+  private openSeoBlocker(): void {
+    this.activeTab.set('main');
+    this.form.controls.seoTitle.markAsTouched();
+    this.form.controls.seoDescription.markAsTouched();
+    this.toast.error('عنوان یا توضیح سئو از سقف مجاز بلندتر است؛ اول آن را کوتاه کنید.');
+
+    const titleOver = this.seoTitleLength() > SEO_TITLE_MAX;
+
+    setTimeout(() => {
+      const field = titleOver ? this.seoTitleField() : this.seoDescriptionField();
+      field?.nativeElement.focus();
+    });
   }
 
   /**

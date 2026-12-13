@@ -2,14 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ConfirmService } from '@core/services/confirm';
 import { environment } from '@env/environment';
@@ -27,6 +29,7 @@ import {
   seoLengthTone,
   seoLengthValidator,
 } from '@shared/utils/seo';
+import type { SeoLengthTone } from '@shared/utils/seo';
 import { slugify } from '@shared/utils/slugify';
 import { PrimeTemplate } from 'primeng/api';
 import { InputText } from 'primeng/inputtext';
@@ -196,6 +199,20 @@ export class CategoryForm {
     parentId: [''],
   });
 
+  /**
+   * The SEO meter's inputs, as signals. OnPush does not track a plain
+   * `control.value` read, so a programmatic write would leave the meter on its
+   * first paint; one `valueChanges` subscription per field fixes that.
+   */
+  protected readonly seoTitleValue = toSignal(this.form.controls.seoTitle.valueChanges, {
+    initialValue: this.form.controls.seoTitle.value,
+  });
+
+  protected readonly seoDescriptionValue = toSignal(
+    this.form.controls.seoDescription.valueChanges,
+    { initialValue: this.form.controls.seoDescription.value },
+  );
+
   readonly iconOptions = ICON_OPTIONS;
 
   /** The server URL or the local `blob:` preview of the picked image. */
@@ -294,33 +311,47 @@ export class CategoryForm {
 
   /** Trimmed code-point length — the same number the server measures (U-08). */
   seoTitleLength(): number {
-    return seoLength(this.form.controls.seoTitle.value);
+    return seoLength(this.seoTitleValue());
   }
 
   seoDescriptionLength(): number {
-    return seoLength(this.form.controls.seoDescription.value);
+    return seoLength(this.seoDescriptionValue());
   }
 
-  /** Counter colour: green to 60, amber to 70, red past the cap. */
-  seoTitleTone(): string {
-    return SEO_TONE_CLASS[seoLengthTone(this.seoTitleLength(), SEO_TITLE_LONG, SEO_TITLE_MAX)];
+  /** Counter tone: green to 60, amber to 70, red past the cap. */
+  seoTitleTone(): SeoLengthTone {
+    return seoLengthTone(this.seoTitleLength(), SEO_TITLE_LONG, SEO_TITLE_MAX);
   }
 
-  seoDescriptionTone(): string {
-    return SEO_TONE_CLASS[
-      seoLengthTone(this.seoDescriptionLength(), SEO_DESCRIPTION_LONG, SEO_DESCRIPTION_MAX)
-    ];
+  seoDescriptionTone(): SeoLengthTone {
+    return seoLengthTone(this.seoDescriptionLength(), SEO_DESCRIPTION_LONG, SEO_DESCRIPTION_MAX);
+  }
+
+  /** The counter's colour class for the current tone. */
+  seoTitleToneClass(): string {
+    return SEO_TONE_CLASS[this.seoTitleTone()];
+  }
+
+  seoDescriptionToneClass(): string {
+    return SEO_TONE_CLASS[this.seoDescriptionTone()];
   }
 
   /**
-   * True past either hard cap. The save button binds this, so a value the API
-   * would reject with 400 cannot even start the request.
+   * True past either hard cap. The save path uses it to move the user to the
+   * field that blocks the save; the button cannot bind it, or a keyboard user
+   * would meet a dead button with no message explaining why.
    */
   seoOverLimit(): boolean {
     return (
       this.seoTitleLength() > SEO_TITLE_MAX || this.seoDescriptionLength() > SEO_DESCRIPTION_MAX
     );
   }
+
+  /** The two SEO inputs, focused when the save is refused for their length. */
+  private readonly seoTitleField = viewChild<ElementRef<HTMLInputElement>>('seoTitleField');
+
+  private readonly seoDescriptionField =
+    viewChild<ElementRef<HTMLTextAreaElement>>('seoDescriptionField');
 
   imageAltFor(): string {
     return categoryImageAlt(this.form.controls.name.value);
@@ -436,6 +467,14 @@ export class CategoryForm {
       return;
     }
 
+    // A length the API will reject is refused here, at the field: marking the
+    // controls is what renders the local maxlength sentence, and focus moves to
+    // the one that is actually too long.
+    if (this.seoOverLimit()) {
+      this.blockOnSeo();
+      return;
+    }
+
     this.form.markAllAsTouched();
     this.serverErrors.set({});
     this.saveError.set(null);
@@ -499,6 +538,18 @@ export class CategoryForm {
           this.imageError.set(this.imageUploadMessage(error));
         },
       });
+  }
+
+  /** Refuse the save at the field, with a message and focus (a11y gate U-08). */
+  private blockOnSeo(): void {
+    this.form.controls.seoTitle.markAsTouched();
+    this.form.controls.seoDescription.markAsTouched();
+    this.saveError.set('عنوان یا توضیح سئو از سقف مجاز بلندتر است؛ اول آن را کوتاه کنید.');
+
+    const titleOver = this.seoTitleLength() > SEO_TITLE_MAX;
+    const field = titleOver ? this.seoTitleField() : this.seoDescriptionField();
+
+    field?.nativeElement.focus();
   }
 
   private saveCategory(image: string, editing: CategoryNode | null): void {

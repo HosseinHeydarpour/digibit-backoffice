@@ -284,51 +284,86 @@ describe('CategoryForm (BO-G02)', () => {
     expect(service.created[0]?.seoDescription).toBe('دفتر و نوشت‌افزار اداری.');
   });
 
-  it('U-08: the title counter is green to 60, amber to 70 and red past it', () => {
+  it('U-08: the title counter is green to 60, amber to 70 and red past it', async () => {
     const title = component().form.controls.seoTitle;
-
-    title.setValue('x'.repeat(60));
-    expect(component().seoTitleTone()).toContain('green');
-
-    title.setValue('x'.repeat(61));
-    expect(component().seoTitleTone()).toContain('amber');
-    expect(title.valid).toBe(true);
-
-    title.setValue('x'.repeat(70));
-    expect(component().seoTitleTone()).toContain('amber');
-
-    title.setValue('x'.repeat(71));
-    expect(component().seoTitleTone()).toContain('red');
-    expect(title.hasError('maxlength')).toBe(true);
-    expect(component().seoOverLimit()).toBe(true);
-
-    fixture.detectChanges();
-
     const counter = fixture.nativeElement.querySelector(
       '#category-seo-title-counter',
     ) as HTMLElement;
-    expect(counter.getAttribute('aria-live')).toBe('polite');
-    expect(counter.textContent).toContain('تقریبی');
+    const status = fixture.nativeElement.querySelector('#category-seo-title-status') as HTMLElement;
+
+    title.setValue('x'.repeat(60));
+    expect(component().seoTitleTone()).toBe('ok');
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(counter.getAttribute('aria-live')).toBeNull();
+    expect(status.getAttribute('role')).toBe('status');
+    expect(status.textContent.trim()).toBe('');
+
+    title.setValue('x'.repeat(61));
+    expect(component().seoTitleTone()).toBe('long');
+    expect(title.valid).toBe(true);
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(counter.textContent).toContain('بلندتر از حد پیشنهادی');
+    expect(status.textContent).toContain('از حد پیشنهادی گذشت');
+
+    title.setValue('x'.repeat(70));
+    expect(component().seoTitleTone()).toBe('long');
+
+    title.setValue('x'.repeat(71));
+    expect(component().seoTitleTone()).toBe('over');
+    expect(title.hasError('maxlength')).toBe(true);
+    expect(component().seoOverLimit()).toBe(true);
+
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(counter.textContent).toContain('بیش از سقف');
+    expect(status.textContent).toContain('از سقف گذشت؛ ذخیره مسدود است');
     expect(
       (fixture.nativeElement.querySelector('[data-save-category]') as HTMLButtonElement).disabled,
-    ).toBe(true);
+    ).toBe(false);
+  });
+
+  it('U-08: an over-cap save shows the message and focuses the field', async () => {
+    component().form.controls.seoTitle.setValue('x'.repeat(71));
+    fixture.detectChanges();
+
+    await component().save();
+    fixture.detectChanges();
+
+    expect(component().saveError()).toContain('سقف');
+    expect(component().errorFor('seoTitle')).toContain('70');
+    expect(fixture.nativeElement.textContent).toContain('حداکثر 70 کاراکتر مجاز است.');
+    expect(document.activeElement?.id).toBe('category-seo-title');
+
+    const input = fixture.nativeElement.querySelector('#category-seo-title') as HTMLInputElement;
+    expect(input.getAttribute('aria-describedby')).toContain('category-seo-title-error');
+  });
+
+  it('U-08: a sane value keeps the error id out of aria-describedby', () => {
+    const input = fixture.nativeElement.querySelector('#category-seo-title') as HTMLInputElement;
+    const describedBy = input.getAttribute('aria-describedby') ?? '';
+
+    expect(describedBy).toContain('category-seo-title-hint');
+    expect(describedBy).toContain('category-seo-title-counter');
+    expect(describedBy).not.toContain('category-seo-title-error');
   });
 
   it('U-08: the description is green to 155 and invalid past 160', () => {
     const description = component().form.controls.seoDescription;
 
     description.setValue('x'.repeat(155));
-    expect(component().seoDescriptionTone()).toContain('green');
+    expect(component().seoDescriptionTone()).toBe('ok');
 
     description.setValue('x'.repeat(156));
-    expect(component().seoDescriptionTone()).toContain('amber');
+    expect(component().seoDescriptionTone()).toBe('long');
 
     description.setValue('x'.repeat(160));
-    expect(component().seoDescriptionTone()).toContain('amber');
+    expect(component().seoDescriptionTone()).toBe('long');
     expect(description.valid).toBe(true);
 
     description.setValue('x'.repeat(161));
-    expect(component().seoDescriptionTone()).toContain('red');
+    expect(component().seoDescriptionTone()).toBe('over');
     expect(description.hasError('maxlength')).toBe(true);
   });
 
