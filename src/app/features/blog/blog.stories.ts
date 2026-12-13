@@ -72,6 +72,7 @@ const DETAIL: BlogPost = {
   contentHtml:
     '<p>مقدمهٔ مقاله.</p><h2>پردازنده</h2><p>پردازندهٔ مناسب کار خود را انتخاب کنید.</p>',
   coverMediaAssetId: 'm1',
+  coverImageAlt: 'لپ‌تاپ روی میز',
   categoryId: 'c1',
   seoTitle: 'راهنمای خرید لپ‌تاپ | وبلاگ دیجی‌بیت',
   seoDescription: 'نکات مهم خرید لپ‌تاپ',

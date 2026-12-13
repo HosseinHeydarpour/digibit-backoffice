@@ -61,6 +61,13 @@ work actually happens.
 - **Image paths resolve against the API origin.** The API returns paths such as
   `/media/...`; the cover and library thumbnails pass them through the `assetUrl` pipe,
   while absolute URLs are left alone.
+- **متن جایگزین کاور با مقاله ذخیره می‌شود.** فیلد «متن جایگزین تصویر» زیر کاور تا ۲۰۰
+  کاراکتر دارد؛ خالی گذاشتنش مقدار ذخیره‌شده را پاک می‌کند و فروشگاه عنوان مقاله را جای
+  آن می‌گذارد. alt تصویر پیش‌نمایش از همین فیلد می‌آید تا چیزی که می‌بینی همان چیزی باشد
+  که ذخیره می‌شود.
+- **The cover alt is saved with the article.** The alt field under the cover is capped at
+  200 characters; leaving it empty clears the stored value and the storefront prints the
+  article title instead. The preview image announces the same alt that will be saved.
 - **ادیتور همان Quill است، نه TinyMCE.** نوار ابزار فقط قالب‌هایی را نشان می‌دهد که
   سنیتایزر سرور نگه می‌دارد: عنوان ۲ تا ۴، درشت، ایتالیک، زیرخط، خط‌خورده، کد
   درون‌خطی، فهرست، نقل قول، بلوک کد، پیوند و تصویر. هر دکمه‌ای که خروجی‌اش در ذخیره

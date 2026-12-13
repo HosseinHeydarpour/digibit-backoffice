@@ -27,6 +27,7 @@ import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { resolveAssetUrl } from '@shared/pipes/asset-url.pipe';
 import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
 import { formatDigits } from '@shared/pipes/persian-digits.pipe';
+import { IMAGE_ALT_MAX, SEO_TONE_CLASS, seoLength, seoLengthValidator } from '@shared/utils/seo';
 import { slugify } from '@shared/utils/slugify';
 import { PrimeTemplate } from 'primeng/api';
 import { ButtonDirective } from 'primeng/button';
@@ -206,6 +207,7 @@ export class BlogForm implements OnChanges {
   protected readonly summaryMax = BLOG_SUMMARY_MAX;
   protected readonly seoTitleMax = BLOG_SEO_TITLE_MAX;
   protected readonly seoDescriptionMax = BLOG_SEO_DESCRIPTION_MAX;
+  protected readonly coverImageAltMax = IMAGE_ALT_MAX;
 
   readonly categoryForm = new FormGroup({
     name: new FormControl('', {
@@ -244,6 +246,11 @@ export class BlogForm implements OnChanges {
       nonNullable: true,
       validators: [Validators.maxLength(BLOG_SEO_DESCRIPTION_MAX)],
     }),
+    // Empty is legal: the storefront then prints the article title (U-11).
+    coverImageAlt: new FormControl('', {
+      nonNullable: true,
+      validators: [seoLengthValidator(IMAGE_ALT_MAX)],
+    }),
     relatedPostIds: new FormControl<string[]>([], { nonNullable: true }),
   });
 
@@ -274,6 +281,29 @@ export class BlogForm implements OnChanges {
   readonly seoDescriptionCount = computed(() =>
     formatDigits(this.form.controls.seoDescription.value.length),
   );
+
+  /** Alt length as the API measures it, in Persian digits for the counter. */
+  coverImageAltCount(): string {
+    return formatDigits(seoLength(this.form.controls.coverImageAlt.value));
+  }
+
+  /** Green inside the cap, red past it. */
+  coverImageAltToneClass(): string {
+    return SEO_TONE_CLASS[
+      seoLength(this.form.controls.coverImageAlt.value) > IMAGE_ALT_MAX ? 'over' : 'ok'
+    ];
+  }
+
+  /**
+   * The preview's alt is the one that will be saved, so the panel never shows a
+   * description the site will not print. Empty falls back to the title, which is
+   * what the storefront does with a null alt.
+   */
+  coverPreviewAlt(): string {
+    const typed = this.form.controls.coverImageAlt.value.trim();
+
+    return typed === '' ? this.form.controls.title.value.trim() || 'کاور مقاله' : typed;
+  }
 
   readonly editError = computed(() => {
     const result = this.edit();
@@ -393,6 +423,10 @@ export class BlogForm implements OnChanges {
 
     if (control.errors?.['pattern']) {
       return 'فقط حروف انگلیسی کوچک، عدد و خط تیره.';
+    }
+
+    if (control.errors?.['maxlength']) {
+      return `حداکثر ${formatDigits(control.errors['maxlength'].requiredLength)} کاراکتر مجاز است.`;
     }
 
     return null;
@@ -743,6 +777,7 @@ export class BlogForm implements OnChanges {
       contentHtml: value.contentHtml,
       categoryId: value.categoryId,
       coverMediaAssetId: this.coverMediaAssetId(),
+      coverImageAlt: value.coverImageAlt.trim(),
       seoTitle: value.seoTitle.trim(),
       seoDescription: value.seoDescription.trim(),
       status,
@@ -850,6 +885,7 @@ export class BlogForm implements OnChanges {
       categoryId: post.categoryId,
       seoTitle: post.seoTitle,
       seoDescription: post.seoDescription,
+      coverImageAlt: post.coverImageAlt ?? '',
       relatedPostIds: (post.relatedPosts ?? []).map((item) => item.id),
     });
     this.coverMediaAssetId.set(post.coverMediaAssetId);

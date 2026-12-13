@@ -251,7 +251,8 @@
           @if (coverImageUrl()) {
             <img
               [src]="coverImageUrl() | assetUrl"
-              alt="کاور مقاله"
+              [alt]="coverPreviewAlt()"
+              data-blog-cover
               class="mb-3 w-full rounded-lg border border-gray-200 object-cover dark:border-gray-700"
               style="aspect-ratio: 16 / 9"
             />
@@ -306,6 +307,48 @@
           @if (uploadError(); as error) {
             <p class="mt-2 text-xs text-red-600">{{ error }}</p>
           }
+
+          <!--
+            U-11: the sentence a screen reader reads for the cover. Empty is
+            legal and stores null, so the storefront uses the article title.
+          -->
+          <div class="mt-4">
+            <div class="mb-2 flex items-baseline justify-between gap-2">
+              <label
+                for="blog-cover-alt"
+                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+              >
+                متن جایگزین تصویر
+              </label>
+              <span
+                id="blog-cover-alt-counter"
+                class="text-xs tabular-nums"
+                [class]="coverImageAltToneClass()"
+              >
+                {{ coverImageAltCount() }} از {{ coverImageAltMax }}
+              </span>
+            </div>
+            <input
+              pInputText
+              id="blog-cover-alt"
+              formControlName="coverImageAlt"
+              [attr.aria-describedby]="
+                'blog-cover-alt-hint blog-cover-alt-counter' +
+                (fieldError('coverImageAlt') ? ' blog-cover-alt-error' : '')
+              "
+              [attr.aria-invalid]="fieldError('coverImageAlt') ? 'true' : null"
+              placeholder="مثلاً لپ‌تاپ روی میز کار"
+              class="w-full"
+            />
+            <p id="blog-cover-alt-hint" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              خالی بگذارید تا عنوان مقاله جای آن بیاید.
+            </p>
+            @if (fieldError('coverImageAlt')) {
+              <p id="blog-cover-alt-error" class="mt-1 text-xs text-red-600">
+                {{ fieldError('coverImageAlt') }}
+              </p>
+            }
+          </div>
         </div>
 
         <div

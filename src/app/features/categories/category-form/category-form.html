@@ -211,6 +211,49 @@
           }
         </div>
       </div>
+
+      <!--
+        U-11: the sentence a screen reader reads for this image. Empty is legal
+        and stores null, so the storefront falls back to the category name.
+      -->
+      <div class="mt-4">
+        <div class="mb-2 flex items-baseline justify-between gap-2">
+          <label
+            for="category-image-alt"
+            class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            متن جایگزین تصویر
+          </label>
+          <span
+            id="category-image-alt-counter"
+            class="text-xs tabular-nums"
+            [class]="imageAltToneClass()"
+          >
+            {{ imageAltLength() | persianDigits }} از {{ imageAltMax | persianDigits }}
+          </span>
+        </div>
+        <input
+          id="category-image-alt"
+          type="text"
+          pInputText
+          formControlName="imageAlt"
+          [attr.aria-describedby]="
+            'category-image-alt-hint category-image-alt-counter' +
+            (errorFor('imageAlt') ? ' category-image-alt-error' : '')
+          "
+          [attr.aria-invalid]="errorFor('imageAlt') ? 'true' : null"
+          placeholder="مثلاً قفسهٔ لوازم تحریر"
+          class="w-full"
+        />
+        <p id="category-image-alt-hint" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          برای صفحه‌خوان و وقتی تصویر لود نمی‌شود. خالی بگذارید تا نام دسته جای آن بیاید.
+        </p>
+        @if (errorFor('imageAlt')) {
+          <p id="category-image-alt-error" class="mt-1 text-xs text-red-600 dark:text-red-400">
+            {{ errorFor('imageAlt') }}
+          </p>
+        }
+      </div>
     </div>
 
     <div class="flex items-center gap-3">

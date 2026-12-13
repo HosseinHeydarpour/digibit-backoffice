@@ -50,6 +50,8 @@ export interface BlogPost extends BlogPostListItem {
   readonly categoryId: EntityId;
   readonly seoTitle: string;
   readonly seoDescription: string;
+  /** Alt of the cover image (U-11); null means the storefront uses the title. */
+  readonly coverImageAlt: string | null;
   readonly readingMinutes: number;
   readonly rowVersion: string;
   /** Curated links, already in display order. */
@@ -72,6 +74,8 @@ export interface BlogPostInput {
   readonly contentHtml: string;
   readonly categoryId: string;
   readonly coverMediaAssetId: string | null;
+  /** Alt of the cover image (U-11); an empty string clears the stored value. */
+  readonly coverImageAlt: string;
   readonly seoTitle: string;
   readonly seoDescription: string;
   readonly status: BlogPostStatus;

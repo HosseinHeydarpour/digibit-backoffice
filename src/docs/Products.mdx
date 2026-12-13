@@ -492,9 +492,10 @@ points at a `blob:` object URL and keeps its (possibly compressed) `File` for BO
   اولین تصویر بعدی را ارتقا می‌دهد تا «گالری با ردیف اما بدون کاور» ممکن نشود.
 - **چیدمان با drag در دسکتاپ و دکمه در همه‌جا:** `moveImage` تابعی خالص و محافظت‌شده است؛
   drag فقط لایه‌ای نازک روی همان تابع است و کشیدنِ متن انتخابی inputهای alt، کارت را نمی‌کشد.
-- **فشرده‌سازی best-effort است:** فایل‌های بالای ۱ مگابایت در ۱۹۲۰px و JPEG با کیفیت ۰٫۸۲
+- **فشرده‌سازی best-effort است:** فایل‌های بالای ۱ مگابایت در ۱۹۲۰px و WebP با کیفیت ۰٫۸۲
   دوباره encode می‌شوند و هر مسیر شکست، فایل اصلی را برمی‌گرداند. GIF مستثنی است، چون canvas فقط
-  فریم اول را می‌کشد و انیمیشن بی‌صدا از بین می‌رفت.
+  فریم اول را می‌کشد و انیمیشن بی‌صدا از بین می‌رفت. فایل WebP دوباره encode نمی‌شود: پاس دوم
+  فقط کیفیت را کم می‌کند و چیزی به تصویر اضافه نمی‌کند.
 - **حذف بدون تأیید است:** برخلاف ردیف واریانت که دادهٔ تایپ‌شده دارد، یک تصویر با یک کلیک
   دوباره اضافه می‌شود و دیالوگ، اصطکاک بی‌دلیل است.
 - **آزادسازی حافظه دو نقطه دارد:** حذف یا تعویض ردیف، و نابودی صفحهٔ `ProductCreate` — نه
@@ -511,8 +512,9 @@ points at a `blob:` object URL and keeps its (possibly compressed) `File` for BO
   promotes the first survivor — a coverless gallery is unreachable.
 - **Drag on desktop, buttons everywhere:** `moveImage` is pure and bounds-checked; drag is a thin
   wrapper that ignores text selections inside the alt inputs.
-- **Compression is best-effort:** files over 1 MB are re-encoded at 1920px / JPEG-0.82 and every
-  failure path returns the original. GIF is exempt because canvas keeps one frame.
+- **Compression is best-effort:** files over 1 MB are re-encoded at 1920px / WebP-0.82 and every
+  failure path returns the original. GIF is exempt because canvas keeps one frame, and a WebP
+  file is returned as-is — a second pass only costs quality.
 - **Delete asks no confirmation** — unlike a typed variant row, an image is one click to re-add.
 - **Object URLs are freed in two places:** row remove/replace, and the create page's destroy —
   never the tab switch, which destroys the uploader but keeps the array.

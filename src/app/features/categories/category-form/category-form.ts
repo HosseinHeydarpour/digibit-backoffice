@@ -20,6 +20,7 @@ import { ApiError } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { PersianDigitsPipe, formatDigits } from '@shared/pipes/persian-digits.pipe';
 import {
+  IMAGE_ALT_MAX,
   SEO_DESCRIPTION_LONG,
   SEO_DESCRIPTION_MAX,
   SEO_TITLE_LONG,
@@ -187,6 +188,9 @@ export class CategoryForm {
     slug: ['', categorySlugValidator],
     icon: ['pi pi-folder', Validators.required],
     image: ['', Validators.required],
+    // Empty is legal: the storefront then uses the category name. The cap is the
+    // API's 200 (U-11); the counter is a hint, the validator is the rule.
+    imageAlt: ['', seoLengthValidator(IMAGE_ALT_MAX)],
     order: [1, categoryOrderValidator],
     isActive: [true],
     description: [''],
@@ -251,6 +255,7 @@ export class CategoryForm {
         slug: category?.slug ?? '',
         icon: category?.icon ?? 'pi pi-folder',
         image: category?.image ?? '',
+        imageAlt: category?.imageAlt ?? '',
         order: category?.order ?? this.defaultOrder(),
         isActive: category?.isActive ?? true,
         description: category?.description ?? '',
@@ -304,6 +309,21 @@ export class CategoryForm {
     return SEO_DESCRIPTION_MAX;
   }
 
+  /** The alt cap, as a getter for the same reason as the two above. */
+  get imageAltMax(): number {
+    return IMAGE_ALT_MAX;
+  }
+
+  /** Alt length as the API measures it: trimmed, one code point per character. */
+  imageAltLength(): number {
+    return seoLength(this.form.controls.imageAlt.value);
+  }
+
+  /** Red once the field is past the cap; there is no "long" hint for alt. */
+  imageAltToneClass(): string {
+    return SEO_TONE_CLASS[this.imageAltLength() > IMAGE_ALT_MAX ? 'over' : 'ok'];
+  }
+
   /** The SERP preview's domain, without the protocol a search result never prints. */
   get siteHost(): string {
     return environment.SITE_URL.replace(/^https?:\/\//, '');
@@ -354,7 +374,9 @@ export class CategoryForm {
     viewChild<ElementRef<HTMLTextAreaElement>>('seoDescriptionField');
 
   imageAltFor(): string {
-    return categoryImageAlt(this.form.controls.name.value);
+    const typed = this.form.controls.imageAlt.value.trim();
+
+    return typed === '' ? categoryImageAlt(this.form.controls.name.value) : typed;
   }
 
   /**
@@ -411,7 +433,8 @@ export class CategoryForm {
 
   /** First visible message for a field: server copy first, then the local rule. */
   errorFor(
-    field: 'name' | 'slug' | 'order' | 'icon' | 'image' | 'seoTitle' | 'seoDescription',
+    field:
+      'name' | 'slug' | 'order' | 'icon' | 'image' | 'imageAlt' | 'seoTitle' | 'seoDescription',
   ): string | null {
     if (field === 'name' && this.duplicateName()) {
       return 'دسته‌ای با این نام در همین سطح وجود دارد.';
@@ -559,6 +582,7 @@ export class CategoryForm {
       slug: value.slug.trim(),
       icon: value.icon,
       image,
+      imageAlt: value.imageAlt.trim(),
       order: value.order,
       isActive: value.isActive,
       description: value.description.trim(),

@@ -23,6 +23,7 @@ const RAW_POST = {
   commentsPending: 2,
   contentHtml: '<p>متن</p>',
   coverMediaAssetId: 'm1',
+  coverImageAlt: 'لپ‌تاپ روی میز',
   categoryId: 'c1',
   seoTitle: 'سئو',
   seoDescription: 'توضیح',
@@ -92,6 +93,7 @@ describe('BlogService (BO-L09..L13)', () => {
 
   it('sends relatedPostIds and maps the related posts in the detail', () => {
     let related: readonly BlogRelatedPost[] = [];
+    let alt: string | null = null;
 
     service
       .create({
@@ -103,11 +105,15 @@ describe('BlogService (BO-L09..L13)', () => {
         coverMediaAssetId: 'm1',
         seoTitle: RAW_POST.seoTitle,
         seoDescription: RAW_POST.seoDescription,
+        coverImageAlt: '',
         status: 'draft',
         publishedAtUtc: null,
         relatedPostIds: ['p2'],
       })
-      .subscribe((created) => (related = created.relatedPosts));
+      .subscribe((created) => {
+        related = created.relatedPosts;
+        alt = created.coverImageAlt;
+      });
 
     const request = httpMock.expectOne(`${environment.API_BASE_URL}/admin/blog/posts`);
     expect(request.request.method).toBe('POST');
@@ -119,6 +125,7 @@ describe('BlogService (BO-L09..L13)', () => {
     });
 
     expect(related).toEqual([{ id: 'p2', title: 'مرتبط', slug: 'related', status: 'published' }]);
+    expect(alt).toBe('لپ‌تاپ روی میز');
   });
 
   it('maps a detail row and keeps the row version for optimistic concurrency', () => {

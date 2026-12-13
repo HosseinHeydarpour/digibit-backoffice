@@ -20,6 +20,12 @@ export interface CategoryNode {
   readonly icon: string | null;
   /** Uploaded image URL shown by the home category tiles and the category strip. */
   readonly image: string | null;
+  /**
+   * Alt text for `image` (U-11). Optional because an API that predates the
+   * column answers without it; `null` means the storefront falls back to the
+   * category name.
+   */
+  readonly imageAlt?: string | null;
   /** Sort key inside one parent; the API already returns the list sorted. */
   readonly order: number;
   readonly isActive: boolean;
@@ -60,6 +66,8 @@ export interface CategoryInput {
   readonly slug: string;
   readonly icon: string | null;
   readonly image: string | null;
+  /** Alt text for the category image (U-11); empty clears the stored value. */
+  readonly imageAlt: string;
   readonly order: number;
   readonly isActive: boolean;
   readonly description: string;

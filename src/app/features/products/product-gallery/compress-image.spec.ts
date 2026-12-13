@@ -1,11 +1,18 @@
-import { COMPRESSION_THRESHOLD, scaledDimensions, compressImageFile } from './compress-image';
+import {
+  COMPRESSION_THRESHOLD,
+  WEBP_QUALITY,
+  scaledDimensions,
+  compressImageFile,
+} from './compress-image';
 
 function pngOfSize(size: number, name = 'photo.png'): File {
   return new File([new Uint8Array(size)], name, { type: 'image/png' });
 }
 
 /** Fake 2d context + canvas, and a real `createElement` for every other tag. */
-function stubCanvas(toBlob: (callback: (blob: Blob | null) => void) => void): {
+function stubCanvas(
+  toBlob: (callback: (blob: Blob | null) => void, type?: string, quality?: number) => void,
+): {
   context: { drawImage: ReturnType<typeof vi.fn> };
   size: () => { width: number; height: number };
   restore: () => void;
@@ -83,6 +90,22 @@ describe('compress-image (BO-F11)', () => {
       expect(await compressImageFile(gif)).toBe(gif);
     });
 
+    it('U-11: leaves an already-WebP file untouched, even a large one', async () => {
+      const webp = new File([new Uint8Array(COMPRESSION_THRESHOLD + 1)], 'photo.webp', {
+        type: 'image/webp',
+      });
+
+      const createSpy = vi.fn();
+      vi.stubGlobal('createImageBitmap', createSpy);
+
+      try {
+        expect(await compressImageFile(webp)).toBe(webp);
+        expect(createSpy).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it('returns the original when no decoder exists (jsdom default)', async () => {
       // jsdom has no createImageBitmap and no 2d canvas: the graceful
       // fallback is the CONTRACT here, and this spec pins it without a
@@ -92,11 +115,13 @@ describe('compress-image (BO-F11)', () => {
       expect(await compressImageFile(file)).toBe(file);
     });
 
-    it('re-encodes a large PNG to a smaller JPEG at the ceiling', async () => {
+    it('re-encodes a large PNG to a smaller WebP at the ceiling', async () => {
       const file = pngOfSize(COMPRESSION_THRESHOLD + 1, 'phone-shot.png');
       const bitmap = { width: 4000, height: 3000, close: vi.fn() } as unknown as ImageBitmap;
-      const canvas = stubCanvas((callback) => {
-        callback(new Blob(['jpeg-bytes'], { type: 'image/jpeg' }));
+      const encode = vi.fn();
+      const canvas = stubCanvas((callback, type, quality) => {
+        encode(type, quality);
+        callback(new Blob(['webp-bytes'], { type: 'image/webp' }));
       });
 
       const createSpy = vi.fn(() => Promise.resolve(bitmap));
@@ -106,8 +131,9 @@ describe('compress-image (BO-F11)', () => {
         const stored = await compressImageFile(file);
 
         expect(stored).not.toBe(file);
-        expect(stored.name).toBe('phone-shot.jpg');
-        expect(stored.type).toBe('image/jpeg');
+        expect(stored.name).toBe('phone-shot.webp');
+        expect(stored.type).toBe('image/webp');
+        expect(encode).toHaveBeenCalledWith('image/webp', WEBP_QUALITY);
         expect(canvas.size()).toEqual({ width: 1920, height: 1440 });
         expect(canvas.context.drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 1920, 1440);
         expect(bitmap.close).toHaveBeenCalled();
@@ -122,8 +148,8 @@ describe('compress-image (BO-F11)', () => {
       const file = pngOfSize(COMPRESSION_THRESHOLD + 1);
       const bitmap = { width: 800, height: 600, close: vi.fn() } as unknown as ImageBitmap;
       const canvas = stubCanvas((callback) => {
-        // 3 MB of "JPEG" from a 1 MB PNG: compression must refuse.
-        callback(new Blob([new Uint8Array(COMPRESSION_THRESHOLD * 3)], { type: 'image/jpeg' }));
+        // 3 MB of "WebP" from a 1 MB PNG: compression must refuse.
+        callback(new Blob([new Uint8Array(COMPRESSION_THRESHOLD * 3)], { type: 'image/webp' }));
       });
 
       vi.stubGlobal(

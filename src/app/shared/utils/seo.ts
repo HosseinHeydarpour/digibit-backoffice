@@ -1,6 +1,7 @@
 // src/app/shared/utils/seo.ts
 //
-// The product and category forms' SEO limits and length meter (U-08).
+// The product and category forms' SEO limits and length meter (U-08), plus the
+// shared alt-text cap for a category image and a blog cover (U-11).
 //
 // WHY ONE COPY
 // ------------
@@ -15,6 +16,13 @@ import type { AbstractControl, ValidationErrors } from '@angular/forms';
 /** The API rejects anything longer; the form must not even send it. */
 export const SEO_TITLE_MAX = 70;
 export const SEO_DESCRIPTION_MAX = 160;
+
+/**
+ * Hard cap for a category image's or a blog cover's alt text (U-11). The server
+ * counts code points after trim — the same measure as `seoLength` — and
+ * `ProductImage.Alt` keeps its own 300, so this number is only these two fields.
+ */
+export const IMAGE_ALT_MAX = 200;
 
 /** Past this the counter turns amber: saveable, but longer than a SERP prints. */
 export const SEO_TITLE_LONG = 60;

@@ -17,6 +17,7 @@ const ROOT: CategoryNode = {
   slug: 'stationery',
   icon: 'pi pi-pen-to-square',
   image: '/assets/images/category/digitall.png',
+  imageAlt: 'قفسهٔ لوازم تحریر',
   order: 1,
   isActive: true,
   description: 'دفتر و نوشت‌افزار',
@@ -414,5 +415,46 @@ describe('CategoryForm (BO-G02)', () => {
     expect(component().form.controls.seoTitle.hasError('maxlength')).toBe(false);
     expect(component().errorFor('seoTitle')).toBe('عنوان سئو حداکثر ۷۰ کاراکتر است.');
     expect(fixture.nativeElement.textContent).toContain('عنوان سئو حداکثر ۷۰ کاراکتر است.');
+  });
+
+  // ─── U-11 · image alt ─────────────────────────────────────────────────────
+
+  it('U-11: saving sends the trimmed alt and an empty value clears it', () => {
+    name('لوازم اداری');
+    component().form.patchValue({ slug: 'office', imageAlt: '  قفسهٔ لوازم اداری  ' });
+    component().save();
+    expect(service.created[0]?.imageAlt).toBe('قفسهٔ لوازم اداری');
+
+    fixture.componentRef.setInput('category', { ...ROOT, imageAlt: 'قفسه' });
+    fixture.detectChanges();
+    component().form.controls.imageAlt.setValue('   ');
+    component().save();
+    expect(service.updated[0]?.dto.imageAlt).toBe('');
+  });
+
+  it('U-11: the saved alt hydrates and drives the preview, not the name', () => {
+    fixture.componentRef.setInput('category', { ...ROOT, imageAlt: 'قفسهٔ لوازم تحریر' });
+    fixture.detectChanges();
+
+    expect(component().form.controls.imageAlt.value).toBe('قفسهٔ لوازم تحریر');
+
+    const preview = fixture.nativeElement.querySelector(
+      '[data-category-image]',
+    ) as HTMLImageElement;
+
+    expect(preview.getAttribute('alt')).toBe('قفسهٔ لوازم تحریر');
+  });
+
+  it('U-11: 201 characters refuse the save and the field states the cap', () => {
+    name('دستهٔ بلند');
+    component().form.patchValue({ slug: 'long-alt', imageAlt: 'x'.repeat(201) });
+    component().save();
+    fixture.detectChanges();
+
+    expect(service.created).toHaveLength(0);
+    expect(component().errorFor('imageAlt')).toContain('۲۰۰');
+    expect(
+      fixture.nativeElement.querySelector('#category-image-alt').getAttribute('aria-invalid'),
+    ).toBe('true');
   });
 });

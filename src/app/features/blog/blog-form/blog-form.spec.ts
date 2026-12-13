@@ -63,6 +63,7 @@ function post(overrides: Partial<BlogPost> = {}): BlogPost {
     commentsPending: 0,
     contentHtml: '<p>متن</p>',
     coverMediaAssetId: 'm1',
+    coverImageAlt: 'لپ‌تاپ روی میز',
     categoryId: 'c1',
     seoTitle: '',
     seoDescription: '',
@@ -183,6 +184,7 @@ describe('BlogForm (BO-L10/L11)', () => {
       categoryId: 'c1',
       seoTitle: '',
       seoDescription: '',
+      coverImageAlt: '',
       relatedPostIds: [],
     });
 
@@ -201,6 +203,7 @@ describe('BlogForm (BO-L10/L11)', () => {
       categoryId: 'c1',
       seoTitle: '',
       seoDescription: '',
+      coverImageAlt: '',
       relatedPostIds: [],
     });
 
@@ -255,7 +258,7 @@ describe('BlogForm (BO-L10/L11)', () => {
     await mount({ post: post() });
 
     const cover = fixture.nativeElement.querySelector(
-      'img[alt="کاور مقاله"]',
+      'img[data-blog-cover]',
     ) as HTMLImageElement | null;
 
     expect(cover).not.toBeNull();
@@ -374,5 +377,49 @@ describe('BlogForm (BO-L10/L11)', () => {
       'user',
     );
     expect(setSelection).toHaveBeenCalledWith(3, 0, 'user');
+  });
+
+  // ─── U-11 · cover alt ─────────────────────────────────────────────────────
+
+  it('U-11: hydrates the saved alt, previews it and sends it trimmed', async () => {
+    await mount({ post: post({ coverImageAlt: 'لپ‌تاپ روی میز' }) });
+
+    expect(component.form.controls.coverImageAlt.value).toBe('لپ‌تاپ روی میز');
+
+    const cover = fixture.nativeElement.querySelector('img[data-blog-cover]') as HTMLImageElement;
+
+    expect(cover.getAttribute('alt')).toBe('لپ‌تاپ روی میز');
+
+    component.form.controls.coverImageAlt.setValue('  لپ‌تاپ روشن  ');
+    component.saveDraft();
+
+    expect((service.updated[0] as { input: { coverImageAlt: string } }).input.coverImageAlt).toBe(
+      'لپ‌تاپ روشن',
+    );
+  });
+
+  it('U-11: an empty alt clears the stored value', async () => {
+    await mount({ post: post({ coverImageAlt: 'قبلی' }) });
+
+    component.form.controls.coverImageAlt.setValue('   ');
+    component.saveDraft();
+
+    expect((service.updated[0] as { input: { coverImageAlt: string } }).input.coverImageAlt).toBe(
+      '',
+    );
+  });
+
+  it('U-11: 201 characters refuse the save with the cap in Persian digits', async () => {
+    await mount({ post: post() });
+    component.form.controls.coverImageAlt.setValue('x'.repeat(201));
+
+    component.saveDraft();
+    fixture.detectChanges();
+
+    expect(service.updated).toHaveLength(0);
+    expect(component.fieldError('coverImageAlt')).toContain('۲۰۰');
+    expect(
+      fixture.nativeElement.querySelector('#blog-cover-alt').getAttribute('aria-invalid'),
+    ).toBe('true');
   });
 });

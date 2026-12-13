@@ -22,8 +22,22 @@
 // WHY GIF IS EXEMPT
 // -----------------
 // Canvas draws ONE frame. Re-encoding an animated GIF through a canvas
-// produces a static JPEG while the file name still says .gif — a silent data
+// produces a static image while the file name still says .gif — a silent data
 // change. GIFs are also small in practice, so skipping them costs nothing.
+//
+// WHY WEBP AND NOT JPEG (U-11)
+// ----------------------------
+// The server stores every upload as WebP, so a JPEG here meant two lossy codecs
+// in a row: the panel threw away detail the server could have kept, and the
+// server re-encoded the smaller, already-damaged file. WebP also lands smaller
+// than JPEG at the same visual quality.
+//
+// WHY AN ALREADY-WEBP FILE IS NOT TOUCHED
+// ---------------------------------------
+// A second WebP pass adds no information, only loss: a file the panel (or
+// another tool) already encoded is returned as-is instead of being re-encoded
+// and possibly grown. The size guard below catches the growth; the type guard
+// is what prevents the pointless quality drop.
 //
 // WHY THE PURE HELPER IS A SEPARATE EXPORT
 // ----------------------------------------
@@ -42,8 +56,8 @@ export const COMPRESSION_THRESHOLD = 1024 * 1024;
 /** The longest edge any stored image may have, following common CDN practice. */
 export const MAX_IMAGE_DIMENSION = 1920;
 
-/** JPEG quality for the re-encode. 0.82 is the classic "visually lossless" point. */
-export const JPEG_QUALITY = 0.82;
+/** WebP quality for the re-encode. 0.82 is the classic "visually lossless" point. */
+export const WEBP_QUALITY = 0.82;
 
 /** The width/height a stored image should have. */
 export interface ImageDimensions {
@@ -83,15 +97,20 @@ export function scaledDimensions(
  * The chain of guards, in order:
  *   1. small file → nothing to gain;
  *   2. GIF → animation would be lost;
- *   3. no `createImageBitmap` → cannot decode without blocking the main thread;
- *   4. decode throws → corrupt or unsupported file;
- *   5. no 2d context → canvas unavailable (jsdom, hardened browsers);
- *   6. encode fails or grows the file → the "compression" was a loss.
+ *   3. WebP → a second pass only loses quality;
+ *   4. no `createImageBitmap` → cannot decode without blocking the main thread;
+ *   5. decode throws → corrupt or unsupported file;
+ *   6. no 2d context → canvas unavailable (jsdom, hardened browsers);
+ *   7. encode fails or grows the file → the "compression" was a loss.
  * Every guard returns the input file, so the caller needs exactly one line:
  * `const stored = await compressImageFile(file);`
  */
 export async function compressImageFile(file: File): Promise<File> {
-  if (file.size <= COMPRESSION_THRESHOLD || file.type === 'image/gif') {
+  if (
+    file.size <= COMPRESSION_THRESHOLD ||
+    file.type === 'image/gif' ||
+    file.type === 'image/webp'
+  ) {
     return file;
   }
 
@@ -118,13 +137,13 @@ export async function compressImageFile(file: File): Promise<File> {
 
     context.drawImage(bitmap, 0, 0, dimensions.width, dimensions.height);
 
-    const blob = await toJpegBlob(canvas);
+    const blob = await toWebpBlob(canvas);
 
     if (!blob || blob.size >= file.size) {
       return file;
     }
 
-    return new File([blob], jpegName(file.name), { type: 'image/jpeg' });
+    return new File([blob], webpName(file.name), { type: 'image/webp' });
   } catch {
     return file;
   } finally {
@@ -133,16 +152,16 @@ export async function compressImageFile(file: File): Promise<File> {
 }
 
 /** Wrap `canvas.toBlob`'s callback style into a promise. */
-function toJpegBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
+function toWebpBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
   return new Promise((resolve) => {
-    canvas.toBlob((blob) => resolve(blob), 'image/jpeg', JPEG_QUALITY);
+    canvas.toBlob((blob) => resolve(blob), 'image/webp', WEBP_QUALITY);
   });
 }
 
 /**
- * Rename `photo.png` → `photo.jpg` so the extension matches the new MIME.
- * A file with no known extension just gets `.jpg` appended.
+ * Rename `photo.png` → `photo.webp` so the extension matches the new MIME.
+ * A file with no known extension just gets `.webp` appended.
  */
-function jpegName(name: string): string {
-  return `${name.replace(/\.(png|jpe?g)$/i, '')}.jpg`;
+function webpName(name: string): string {
+  return `${name.replace(/\.(png|jpe?g)$/i, '')}.webp`;
 }

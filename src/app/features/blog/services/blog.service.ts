@@ -45,6 +45,7 @@ function mapPost(raw: PostRaw): BlogPost {
   return {
     ...raw,
     coverMediaAssetId: raw.coverMediaAssetId ?? null,
+    coverImageAlt: raw.coverImageAlt ?? null,
     seoTitle: raw.seoTitle ?? '',
     seoDescription: raw.seoDescription ?? '',
     relatedPosts: raw.relatedPosts ?? [],

@@ -16,6 +16,7 @@ const ROOT: CategoryNode = {
   slug: 'stationery',
   icon: 'pi pi-pen-to-square',
   image: '/assets/images/category/digitall.png',
+  imageAlt: 'قفسهٔ لوازم تحریر',
   order: 1,
   isActive: true,
   description: 'دفتر و نوشت‌افزار',
@@ -67,6 +68,10 @@ const meta: Meta<CategoryForm> = {
           'Empty is valid: the storefront then keeps the title and description it already generates.',
           'Search measures pixels, not characters, so the count is an estimate; a server 400 whose',
           '`fields` name `seoTitle`/`seoDescription` lands under that field.',
+          '',
+          '**U-11 adds the image alt.** «متن جایگزین تصویر» sits under the image card with a 200-character',
+          'counter; empty stores null and the storefront falls back to the category name. The preview',
+          'image announces the typed alt, so what the panel shows is what the site will read.',
         ].join('\n'),
       },
     },
@@ -87,12 +92,12 @@ export const Edit: Story = {
 };
 
 /**
- * The SEO fields past their hard caps (U-08).
+ * The SEO fields and the image alt past their hard caps (U-08/U-11).
  *
- * Both counters are red and carry the short words «بیش از سقف», both controls
- * carry the local `maxlength` error, and pressing «ذخیره» shows the message and
- * focuses the title. The empty case is `Create`, where both fields are blank and
- * the preview shows its fallback sentences.
+ * Both SEO counters are red and carry the short words «بیش از سقف», the alt
+ * counter is red, all three controls carry the local `maxlength` error, and
+ * pressing «ذخیره» shows the message and focuses the title. The empty case is
+ * `Create`, where every field is blank and the preview shows its fallbacks.
  */
 @Component({
   selector: 'app-category-seo-over-limit-story',
@@ -108,9 +113,11 @@ class SeoOverLimitHost implements AfterViewInit {
     this.form().form.patchValue({
       seoTitle: 'ع'.repeat(71),
       seoDescription: 'ت'.repeat(161),
+      imageAlt: 'ب'.repeat(201),
     });
     this.form().form.controls.seoTitle.markAsTouched();
     this.form().form.controls.seoDescription.markAsTouched();
+    this.form().form.controls.imageAlt.markAsTouched();
   }
 }
 

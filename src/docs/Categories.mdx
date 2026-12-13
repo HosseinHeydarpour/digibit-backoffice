@@ -233,3 +233,37 @@ preview prints `/category/{slug}` and follows the slug as it changes.
 <Canvas of={CategoryFormStories.Edit} />
 
 <Canvas of={CategoryFormStories.SeoOverLimit} />
+
+## متن جایگزین تصویر / Image alt (U-11)
+
+زیر کارت تصویر، فیلد **«متن جایگزین تصویر»** نشسته است: همان جمله‌ای که صفحه‌خوان می‌خواند و
+مرورگر وقتی تصویر لود نشود نشان می‌دهد. شمارنده تا ۲۰۰ کاراکتر سبز است و بالاتر قرمز؛ ذخیرهٔ
+بیش از سقف با پیام فارسی زیر فیلد رد می‌شود.
+
+Under the image card sits **«متن جایگزین تصویر»**: the sentence a screen reader reads and the
+browser prints when the image fails. The counter is green to 200 characters and red above; a
+longer value is refused with a Persian message under the field.
+
+- **کاربرد:** وقتی تصویر چیزی بیشتر از نام دسته می‌گوید («قفسهٔ چوبی لوازم تحریر»). اگر همین نام
+  کافی است، فیلد را خالی بگذار.
+- **خالی یعنی پاک‌کردن:** فرم همیشه یک رشته می‌فرستد؛ رشتهٔ خالی روی سرور `null` می‌شود و فروشگاه
+  به نام دسته برمی‌گردد. `null` هرگز فرستاده نمی‌شود، چون سرور آن را «دست نزن» می‌فهمد.
+- **پیش‌نمایش همان است که ذخیره می‌شود:** `alt` تصویر پیش‌نمایش از همین فیلد می‌آید؛ وقتی خالی
+  است، همان جمله‌ای را نشان می‌دهد که سایت جایگزین می‌کند.
+- **سقف ۲۰۰ مخصوص این فیلد است.** `ProductImage.Alt` (گالری محصول) سقف ۳۰۰ خودش را نگه می‌دارد و
+  این تسک به آن دست نزده؛ عدد مشترک `IMAGE_ALT_MAX` در `shared/utils/seo.ts` است و سرور هم همان
+  را با ۴۰۰ می‌بندد.
+- **مدل خواندن اختیاری است** (`CategoryNode.imageAlt?`) تا پاسخ یک API قدیمی فرم را نشکند.
+
+- **Use it** when the image says more than the category name («قفسهٔ چوبی لوازم تحریر»); leave it
+  empty when the name is enough.
+- **Empty clears, it never means "leave it".** The form always sends a string; `''` becomes `null`
+  on the server and the storefront falls back to the name. `null` is never sent, because the server
+  reads it as "keep the stored value".
+- **The preview is what gets saved:** the preview image's `alt` comes from this field; when it is
+  empty, it prints the sentence the site will use instead.
+- **The 200 cap belongs to this field.** `ProductImage.Alt` keeps its own 300 and is untouched by
+  this task; `IMAGE_ALT_MAX` in `shared/utils/seo.ts` is the one number, and the server enforces the
+  same cap with a 400.
+- **The read model stays optional** (`CategoryNode.imageAlt?`) so an older API response cannot break
+  the form.
