@@ -200,6 +200,28 @@ unfinished task, and QA returns `CHANGES` for it.
 - **Docs travel in the same branch as the code.** The task report lists the files that
   were updated and what each one teaches.
 
+## Skipped work goes to the technical debt board
+
+Anything this repository needed and did not get is debt. A task you could not start or
+finish, a test or build you could not run, a check you skipped, a step blocked by a missing
+dependency or environment: the reason does not cancel the work, and it must not stay
+only in the chat or the task report.
+
+- The board is
+  `D:\digibit-market\website\tasks and arc\TECHNICAL DEBT\TECHNICAL-DEBT.html`. It sits
+  outside this repository; edit it in place.
+- Add the entry under `#backoffice` only. Copy the item block from the HTML comment at
+  the top of that section, give it the next free `BO-###` id, and fill every field:
+  date, task, what was skipped, why, and what closes it. Do it before the task report.
+- Leave the checkbox unchecked. The owner ticks it when the skipped work is done and
+  verified, never when it is only planned. Do not edit, remove, or tick another entry
+  unless the user asks.
+- Only append your item. Do not rewrite the board, its styles, or another section.
+- Record skipped or disabled tests, a red build you did not fix, a missing Storybook
+  story or MDX page, a screen or state you could not finish, a skipped accessibility or
+  responsive check, an unfixed QA or review finding, and any task you could not finish.
+- Name the new entry id in the task report.
+
 ## Styling
 
 Three layers, in this order of preference:
