@@ -2,7 +2,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { MessageService, ConfirmationService } from 'primeng/api';
 import { Select } from 'primeng/select';
 import { Observable, Subject, of } from 'rxjs';
 
@@ -52,6 +52,10 @@ describe('ProductCreate lookups (BO-F09)', () => {
       providers: [
         { provide: ProductsService, useValue: service },
         provideRouter([]),
+        // The page injects ConfirmService for the U-09 publish question, and
+        // that service injects PrimeNG's ConfirmationService, which is not
+        // root-provided.
+        ConfirmationService,
         MessageService,
       ],
     }).compileComponents();

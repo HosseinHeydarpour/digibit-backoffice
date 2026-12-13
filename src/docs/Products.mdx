@@ -747,6 +747,21 @@ trimmed, counted in code points), so a description that arrives with markup stil
 
 <Canvas of={ProductCreateStories.SeoHealthComplete} />
 
+### تأیید انتشار در فرم
+
+اگر وضعیت فرم «منتشر شده» باشد و چک‌لیست هنوز هشدار داشته باشد — توضیح کوتاه، تصویر بدون متن
+جایگزین، یا سئوی ناقص — دکمهٔ ذخیره پیش از هر درخواستی همان دیالوگ تأیید مشترک را باز می‌کند و
+همان هشدارها را نام می‌برد. «خیر» یعنی هیچ درخواستی نمی‌رود و فرم همان‌طور که کاربر تایپ کرده
+می‌ماند؛ «منتشر کن» مسیر همیشگی ذخیره را ادامه می‌دهد. برند در این فهرست نیست، چون گارد سخت سرور
+است: ۴۲۲ می‌دهد و پیام زیر همان فیلد می‌نشیند. تا وقتی پاسخ دیالوگ نیامده دکمه در حالت ارسال است،
+پس دو کلیک دو درخواست نمی‌سازد.
+
+A «منتشر شده» save whose checklist still has warnings asks first, with the same shared confirm and
+the same words the list uses. «خیر» sends nothing and leaves the form untouched; «منتشر کن» continues
+the normal save. The brand is not in that list because it is the server's hard gate: a 422 with a
+message under the field. The button is in its submitting state while the dialog waits, so a second
+click cannot send a second request.
+
 ### لیست محصول: چیپ‌ها، فیلتر و تأیید انتشار
 
 همان سه پرچم در لیست محصول هم دیده می‌شوند، ولی این‌بار از سرور می‌آیند: هر ردیف

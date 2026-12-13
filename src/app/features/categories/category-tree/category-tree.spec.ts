@@ -214,6 +214,38 @@ describe('CategoryTree (BO-G01/G02/G03)', () => {
     expect(names.at(-1)).toContain('گوشی موبایل');
   });
 
+  it('U-09: a row with no description or SEO title carries a worded warning chip', async () => {
+    service.tree = () => of([{ ...TREE[1]!, id: 'gap', description: '', seoTitle: '' }]);
+    const fresh = TestBed.createComponent(CategoryTree);
+    await fresh.whenStable();
+    fresh.detectChanges();
+
+    const chips = Array.from(
+      fresh.nativeElement.querySelectorAll('[data-category-health]') as NodeListOf<HTMLElement>,
+    );
+
+    expect(chips.map((chip) => chip.getAttribute('data-category-health'))).toEqual([
+      'description',
+      'seo',
+    ]);
+    expect(chips[0].textContent).toContain('بدون متن');
+    expect(chips[1].textContent).toContain('سئو ناقص');
+    expect(chips[0].querySelector('i.pi')).toBeTruthy();
+  });
+
+  it('U-09: a filled row, or an API without seoTitle, shows no health chip', async () => {
+    service.tree = () =>
+      of([
+        { ...TREE[1]!, id: 'full', description: 'گوشی موبایل', seoTitle: 'گوشی موبایل' },
+        { ...TREE[1]!, id: 'old', description: 'گوشی موبایل', seoTitle: undefined },
+      ]);
+    const fresh = TestBed.createComponent(CategoryTree);
+    await fresh.whenStable();
+    fresh.detectChanges();
+
+    expect(fresh.nativeElement.querySelectorAll('[data-category-health]').length).toBe(0);
+  });
+
   it('tc 6: a search filters the tree and keeps the matching branch', async () => {
     const input = fixture.nativeElement.querySelector('#category-search') as HTMLInputElement;
     input.value = 'گوشی';

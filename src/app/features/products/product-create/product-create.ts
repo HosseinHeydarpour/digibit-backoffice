@@ -15,6 +15,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { AbstractControl } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
 import { environment } from '@env/environment';
 import { PageHeader } from '@shared/components/page-header/page-header';
@@ -89,7 +90,7 @@ import {
 } from './product-validators';
 import type { ProductField } from './product-validators';
 import { buildSeoHealth } from './seo-health';
-import type { SeoHealthRow } from './seo-health';
+import type { SeoHealthId, SeoHealthRow } from './seo-health';
 
 /** The four sections of the create form (BO-F07). */
 type ProductTabId = 'main' | 'variants' | 'gallery' | 'inventory';
@@ -139,6 +140,20 @@ const STATUS_OPTIONS: SelectOption<ProductStatus>[] = [
   { value: 'draft', label: 'پیش‌نویس' },
   { value: 'inactive', label: 'غیرفعال' },
 ];
+
+/**
+ * The words the publish confirm uses for the soft warnings (U-09).
+ *
+ * The same names the product list's chips carry, so the two screens cannot
+ * describe one gap with two vocabularies. `brand` is absent on purpose: it is a
+ * hard gate the server refuses with a 422 and a field message, not a warning to
+ * publish past.
+ */
+const PUBLISH_WARNING_LABELS: Record<Exclude<SeoHealthId, 'brand'>, string> = {
+  description: 'توضیح کوتاه',
+  imageAlt: 'تصویر بدون متن جایگزین',
+  meta: 'سئو ناقص',
+};
 
 /** The short-description limit is enforced by `shortDescriptionValidator`. */
 
@@ -223,6 +238,8 @@ export class ProductCreate {
   private readonly fb = inject(FormBuilder);
 
   private readonly toast = inject(ToastService);
+
+  private readonly confirm = inject(ConfirmService);
 
   private readonly destroyRef = inject(DestroyRef);
 
@@ -805,29 +822,6 @@ export class ProductCreate {
   }
 
   /**
-   * Validate, POST, then route to the created product (BO-F13).
-   *
-   * TRACE — the user clicks «ذخیره محصول» on «هدفون سونی»:
-   *
-   *   1. `submitting()` is false, so the guard against a second click passes.
-   *   2. Every control is marked touched. An invalid form moves the user to the
-   *      tab that blocks it and stops here — no request, no toast about saving.
-   *   3. `submitting` = true → both buttons show the spinner and are disabled.
-   *   4. `toCreateProductDto(form)` builds the body (see `product-payload.ts`).
-   *   5. 201 → `saved` = true, success toast, navigate to `/products/{id}/edit`.
-   *      The navigation is allowed even though the form is dirty, because the
-   *      guard reads `saved`.
-   *   6. 422 `{ fields: { slug: ['تکراری'] } }` → the message lands on the slug
-   *      control, the main tab opens (that is where the field lives), the
-   *      message is also kept for the banner, and NOTHING is reset — a second
-   *      click resends the same values plus the correction (tc 3/7).
-   *   7. Network/500 → the interceptor has already toasted it; this sets the
-   *      retry sentence and leaves the form untouched (tc 5).
-   *
-   * A validation failure is not toasted by the interceptor, which is why tc 3's
-   * message is visible exactly once: under the field.
-   */
-  /**
    * Upload the picked gallery files, one by one.
    *
    * `imageFiles()` cannot be used here: it drops the alt text that belongs to
@@ -846,6 +840,34 @@ export class ProductCreate {
     return uploads.length === 0 ? of(null) : concat(...uploads).pipe(defaultIfEmpty(null));
   }
 
+  /**
+   * Validate, then send (BO-F13).
+   *
+   * TRACE — the user clicks «ذخیره محصول» on «هدفون سونی»:
+   *
+   *   1. `submitting()` is false, so the guard against a second click passes.
+   *   2. Every control is marked touched. An invalid form moves the user to the
+   *      tab that blocks it and stops here — no request, no toast about saving.
+   *   3. A save that moves the product INTO `published` while the checklist has
+   *      warnings asks first (U-09): the same short confirm the list uses, naming
+   *      what is incomplete. «خیر» stops here — no request, and the form is
+   *      exactly as the user left it. Editing a product that is already published
+   *      never asks: the gate is about the transition, not about old content.
+   *   4. `submitting` = true → both buttons show the spinner and are disabled.
+   *   5. `toCreateProductDto(form)` builds the body (see `product-payload.ts`).
+   *   6. 201 → `saved` = true, success toast, navigate to `/products/{id}/edit`.
+   *      The navigation is allowed even though the form is dirty, because the
+   *      guard reads `saved`.
+   *   7. 422 `{ fields: { slug: ['تکراری'] } }` → the message lands on the slug
+   *      control, the main tab opens (that is where the field lives), the
+   *      message is also kept for the banner, and NOTHING is reset — a second
+   *      click resends the same values plus the correction (tc 3/7).
+   *   8. Network/500 → the interceptor has already toasted it; this sets the
+   *      retry sentence and leaves the form untouched (tc 5).
+   *
+   * A validation failure is not toasted by the interceptor, which is why tc 3's
+   * message is visible exactly once: under the field.
+   */
   save(): void {
     if (this.submitting()) {
       return;
@@ -877,6 +899,59 @@ export class ProductCreate {
       return;
     }
 
+    // U-09 asks only on the way INTO published: a live product whose ordinary
+    // edit still carries old warnings must not nag on every save (the contract
+    // scopes the publish gate to the transition, and the list does the same).
+    const publishing =
+      this.form.controls.status.value === 'published' &&
+      this.editedProduct()?.status !== 'published';
+    const warnings = publishing ? this.publishWarnings() : [];
+
+    if (warnings.length > 0) {
+      void this.confirmPublish(warnings);
+      return;
+    }
+
+    this.submit();
+  }
+
+  /**
+   * U-09: ask before publishing a product the checklist still flags.
+   *
+   * `submitting` is raised BEFORE the await so the guard at the top of `save()`
+   * keeps a second click out while the dialog is open; a cancel lowers it again,
+   * which is what leaves the page exactly as the user left it.
+   */
+  private async confirmPublish(warnings: readonly string[]): Promise<void> {
+    this.submitting.set(true);
+
+    const confirmed = await this.confirm.confirm({
+      message: `این محصول با این موارد ناقص منتشر می‌شود: ${warnings.join('، ')}. ادامه می‌دهید؟`,
+      header: 'انتشار با هشدار',
+      acceptLabel: 'منتشر کن',
+    });
+
+    if (!confirmed) {
+      this.submitting.set(false);
+      return;
+    }
+
+    this.submit();
+  }
+
+  /**
+   * U-09: what the publish confirm must name — every checklist row that is not
+   * ok, minus the brand. A missing brand is refused by the server with a 422 and
+   * a field message; the other three publish on the admin's explicit word.
+   */
+  private publishWarnings(): readonly string[] {
+    return this.seoHealth().flatMap((row) =>
+      row.ok || row.id === 'brand' ? [] : [PUBLISH_WARNING_LABELS[row.id]],
+    );
+  }
+
+  /** The request itself, after validation (and the confirm, when there was one). */
+  private submit(): void {
     this.submitting.set(true);
     this.saveError.set(null);
 

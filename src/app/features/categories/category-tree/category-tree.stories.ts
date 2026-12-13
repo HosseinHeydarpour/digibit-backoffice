@@ -15,7 +15,7 @@ const TREE: readonly CategoryNode[] = [
   {
     id: 'c-1',
     parentId: null,
-    description: '',
+    description: 'دفتر، کاغذ و لوازم نوشتن',
     name: 'لوازم تحریر',
     slug: 'stationery',
     icon: 'pi pi-pen-to-square',
@@ -23,6 +23,7 @@ const TREE: readonly CategoryNode[] = [
     order: 1,
     isActive: true,
     productCount: 12,
+    seoTitle: 'لوازم تحریر | دیجی‌بیت',
     children: [
       {
         id: 'c-1-1',
@@ -47,6 +48,9 @@ const TREE: readonly CategoryNode[] = [
             order: 1,
             isActive: true,
             productCount: 4,
+            // U-09: an empty SEO title still counts as a gap, so this row shows
+            // both chips.
+            seoTitle: '',
             children: [],
           },
         ],
@@ -157,6 +161,12 @@ const meta: Meta<CategoryTree> = {
           'pencil, trash, mobile menu) render only with `products.view`. The default bucket',
           '(«بدون دسته‌بندی») has no switch, because deactivating it would remove the fallback from the',
           'product form.',
+          '',
+          '**Two content warnings come from the row itself (U-09).** «بدون متن» when `description` is',
+          'empty and «سئو ناقص» when `seoTitle` is empty; each is a word plus an icon, so colour is not',
+          'the only signal. Both hide below `sm`, like the product count, so the name keeps its width on',
+          'a phone. A payload without `seoTitle` (an older API) shows no SEO chip: an omitted field is',
+          'unknown, not empty.',
         ].join('\n'),
       },
     },

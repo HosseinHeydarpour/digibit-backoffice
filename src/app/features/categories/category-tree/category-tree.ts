@@ -48,6 +48,8 @@ import { catchError, of, take } from 'rxjs';
 
 import { CategoryDelete } from '../category-delete/category-delete';
 import { CategoryForm } from '../category-form/category-form';
+import { categoryHealth } from '../category-health';
+import type { CategoryHealthFlag } from '../category-health';
 import { canDropUnder, findParent, findSiblings } from '../category-hierarchy';
 import type { CategoryNode } from '../models/category.model';
 import { CategoriesService } from '../services/categories.service';
@@ -172,6 +174,11 @@ export class CategoryTree {
 
   isExpanded(node: CategoryNode): boolean {
     return !this.collapsed().has(String(node.id));
+  }
+
+  /** U-09: the row's content gaps, each as a word plus an icon (`category-health.ts`). */
+  health(node: CategoryNode): readonly CategoryHealthFlag[] {
+    return categoryHealth(node);
   }
 
   /**

@@ -269,6 +269,22 @@
     }
 
     <!--
+      U-09 — the row's content gaps: «بدون متن» for an empty description and
+      «سئو ناقص» for an empty SEO title. A word and an icon, not a colour. Hidden
+      below `sm` for the same reason the product count is: at 375px the name is
+      the only thing that still fits beside the switch and the kebab.
+    -->
+    @for (flag of health(node); track flag.id) {
+      <span
+        class="hidden shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 sm:inline-flex dark:bg-amber-900/30 dark:text-amber-300"
+        [attr.data-category-health]="flag.id"
+      >
+        <i [class]="flag.icon" class="text-[10px]" aria-hidden="true"></i>
+        {{ flag.label }}
+      </span>
+    }
+
+    <!--
       The count and (when the switch is present) the status pill collapse on a
       phone so the name keeps a readable width next to the switch and the 44px
       menu. The drag grip and the desktop pencil/trash are hidden below `sm`:

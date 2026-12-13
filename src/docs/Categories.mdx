@@ -134,6 +134,26 @@ default row, there is no switch and the status badge stays visible on a phone to
 has no switch because deactivating it would drop the fallback from the product form's lookup — the
 server refuses with 409.
 
+## نشانه‌های محتوا / Content warnings (U-09)
+
+هر ردیف درخت دو کمبود محتوایی را از همان داده‌ای که دارد نشان می‌دهد: «بدون متن» وقتی `description`
+خالی است، و «سئو ناقص» وقتی `seoTitle` خالی است. هر دو یک چیپ کوچک با آیکون و واژه‌اند، پس رنگ
+تنها حامل معنا نیست، و هیچ درخواستی هم نمی‌فرستند. مثل بج تعداد، زیر `sm` پنهان می‌شوند تا نام دسته
+در ۳۷۵px جا داشته باشد.
+
+`categoryHealth(node)` در `category-health.ts` یک تابع خالص است و spec آن بدون `TestBed` اجرا
+می‌شود. فیلد غایب «نامعلوم» است نه «خالی»: پاسخ یک API قدیمی‌تر که `seoTitle` ندارد، دسته را متهم
+نمی‌کند؛ فقط رشتهٔ خالی واقعی چیپ می‌گیرد.
+
+Every tree row shows two content gaps from the data it already has: «بدون متن» when `description` is
+empty and «سئو ناقص» when `seoTitle` is empty. Each is a small chip with an icon and a word, so colour
+is never the only signal, and neither sends a request. Like the product count, both hide below `sm`
+so the category name keeps its width at 375px.
+
+`categoryHealth(node)` in `category-health.ts` is pure and its spec runs without a `TestBed`. A
+missing field means "unknown", not "empty": a payload from an older API that has no `seoTitle` never
+accuses the category; only a real empty string earns the chip.
+
 ## حذف دسته / Deleting (BO-G04)
 
 حذف یک تصمیم است نه یک تأیید ساده. تصمیم با یک تابع خالص (`deleteDecision`) گرفته می‌شود و یک

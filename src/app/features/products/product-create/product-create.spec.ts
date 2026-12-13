@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
+import { ConfirmService } from '@core/services/confirm';
 import { ApiError } from '@shared/models';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import type { Observable } from 'rxjs';
@@ -84,6 +85,9 @@ class ProductsServiceStub {
 
   createError: unknown = null;
 
+  /** The last body the page sent, so a test can read the status it carried. */
+  lastDto: CreateProductDto | null = null;
+
   updateCalls = 0;
 
   lastUpdateId: string | null = null;
@@ -119,6 +123,7 @@ class ProductsServiceStub {
 
   create(dto: CreateProductDto): Observable<Product> {
     this.createCalls += 1;
+    this.lastDto = dto;
 
     if (this.createError) {
       return throwError(() => this.createError);
@@ -639,6 +644,90 @@ describe('ProductCreate (BO-F07)', () => {
 
     expect(service.createCalls).toBe(2);
     expect(component.saveError()).toBeNull();
+  });
+
+  // ─── U-09 · publish confirm in the form ───────────────────────────────────
+
+  it('U-09: a published save with warnings asks first and cancel sends nothing', async () => {
+    await mount();
+    fillValidForm(); // no description, no image alt, no SEO meta yet
+    component.form.controls.status.setValue('published');
+
+    const confirm = vi.spyOn(TestBed.inject(ConfirmService), 'confirm').mockResolvedValue(false);
+    component.save();
+    await settle();
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    const options = confirm.mock.calls[0][0];
+    expect(options.message).toContain('توضیح کوتاه');
+    expect(options.message).toContain('سئو ناقص');
+    expect(options.message).toContain('تصویر بدون متن جایگزین');
+    expect(options.header).toBe('انتشار با هشدار');
+
+    expect(service.createCalls).toBe(0);
+    expect(component.submitting()).toBe(false);
+    // The form is exactly as the user left it.
+    expect(component.form.controls.status.value).toBe('published');
+    expect(component.form.controls.name.value).toBe('هدفون سونی');
+  });
+
+  it('U-09: accepting the confirm sends the published product', async () => {
+    await mount();
+    fillValidForm();
+    component.form.controls.status.setValue('published');
+
+    vi.spyOn(TestBed.inject(ConfirmService), 'confirm').mockResolvedValue(true);
+    component.save();
+    await settle();
+
+    expect(service.createCalls).toBe(1);
+    expect(service.lastDto?.status).toBe('published');
+  });
+
+  it('U-09: editing a product that is already published never asks', async () => {
+    const confirm = vi.spyOn(TestBed.inject(ConfirmService), 'confirm').mockResolvedValue(false);
+
+    await mount();
+    fixture.componentRef.setInput('edit', { product: { ...EDITED, status: 'published' } });
+    fixture.detectChanges();
+    await settle();
+
+    component.save();
+    await settle();
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(service.updateCalls).toBe(1);
+  });
+
+  it('U-09: a draft save asks nothing, and a clean checklist publishes silently', async () => {
+    await mount();
+    fillValidForm();
+    const confirm = vi.spyOn(TestBed.inject(ConfirmService), 'confirm').mockResolvedValue(false);
+
+    component.save();
+    await settle();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(service.createCalls).toBe(1);
+
+    // Complete every checklist row, then publish: nothing left to warn about.
+    component.form.controls.status.setValue('published');
+    component.form.controls.brandId.setValue('5');
+    component.form.controls.description.setValue('د'.repeat(80));
+    component.form.controls.seoTitle.setValue('هدفون سونی');
+    component.form.controls.seoDescription.setValue('هدفون بی‌سیم سونی با حذف نویز.');
+    component.images.push(
+      createImageGroup(new FormBuilder(), { url: '/images/products/1.jpg', alt: 'هدفون سونی' }),
+    );
+    fixture.detectChanges();
+
+    expect(component.seoHealthRemaining()).toBe(0);
+
+    component.save();
+    await settle();
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(service.createCalls).toBe(2);
+    expect(service.lastDto?.status).toBe('published');
   });
 
   it('BO-F12 tc 5/9: the status pill follows the total and the threshold', async () => {
