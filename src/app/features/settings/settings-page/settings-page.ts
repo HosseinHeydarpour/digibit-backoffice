@@ -711,6 +711,7 @@ export class SettingsPage {
     this.ogImageUrl.set(settings.seo.ogImage);
     this.revokeOgImage();
     this.ogImageFile.set(null);
+    this.ogNotice.set('');
     this.ogImageError.set(null);
 
     this.storeForm.reset({
