@@ -206,16 +206,26 @@ export function toApiError(error: unknown): ApiError {
       return new ApiError('NETWORK', 'ارتباط با سرور برقرار نشد.', 0);
     }
     const body = error.error as {
-      error?: { code?: string; message?: string; fields?: Record<string, string[]> };
+      error?: { code?: string; message?: string; fields?: Record<string, string | string[]> };
       message?: string;
       title?: string;
       detail?: string;
       errors?: Record<string, string[]>;
-      fields?: Record<string, string[]>;
+      fields?: Record<string, string | string[]>;
     } | null;
-    // The gate answers 422 with a flat `{ message, fields }` body, while the
-    // shared envelope nests them under `error` and FluentValidation under `errors`.
-    const fields = body?.error?.fields ?? body?.fields ?? body?.errors;
+    // The gate answers 422 with a flat `{ message, fields }` body and one string
+    // per field, while the shared envelope nests arrays under `error` and
+    // FluentValidation uses `errors`. Normalise both shapes to `string[]`, or a
+    // string would be read as its first character by `applyServerErrors`.
+    const rawFields = body?.error?.fields ?? body?.fields ?? body?.errors;
+    const fields = rawFields
+      ? Object.fromEntries(
+          Object.entries(rawFields).map(([name, value]) => [
+            name,
+            Array.isArray(value) ? value : [value],
+          ]),
+        )
+      : undefined;
     const message =
       body?.error?.message ??
       body?.message ??

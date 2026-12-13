@@ -123,7 +123,7 @@ describe('ApiService', () => {
     expect(error?.isValidation).toBe(true);
   });
 
-  it('reads field errors from a flat 422 body', () => {
+  it('reads a single string field error from a flat 422 body', () => {
     let error: ApiError | undefined;
     api.patch<Product>('/products/1/status', { status: 'published' }).subscribe({
       error: (e) => (error = e),
@@ -132,7 +132,7 @@ describe('ApiService', () => {
     httpMock
       .expectOne((r) => r.url.endsWith('/products/1/status'))
       .flush(
-        { message: 'برای انتشار برند و توضیح لازم است.', fields: { brandId: ['برند لازم است.'] } },
+        { message: 'برای انتشار برند و توضیح لازم است.', fields: { brandId: 'برند لازم است.' } },
         { status: 422, statusText: 'Unprocessable Content' },
       );
 

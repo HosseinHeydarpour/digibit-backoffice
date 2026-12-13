@@ -6,6 +6,7 @@
 // server. The description rule copies it exactly: tags removed, then trimmed.
 
 import { formatDigits } from '@shared/pipes/persian-digits.pipe';
+import { seoLength } from '@shared/utils/seo';
 
 /** The same 80 the publish gate uses. Shorter descriptions are refused there. */
 export const DESCRIPTION_MIN = 80;
@@ -82,5 +83,5 @@ export function buildSeoHealth(input: SeoHealthInput): readonly SeoHealthRow[] {
 
 /** The API's measurement: tags dropped, then trimmed, counted as code points. */
 function visibleLength(value: string): number {
-  return Array.from(value.replace(/<[^>]+>/g, '').trim()).length;
+  return seoLength(value.replace(/<[^>]+>/g, ''));
 }
