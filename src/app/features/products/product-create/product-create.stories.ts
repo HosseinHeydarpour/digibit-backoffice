@@ -1,10 +1,11 @@
-import { AfterViewInit, Component, viewChild } from '@angular/core';
+import { AfterViewInit, Component, input, viewChild } from '@angular/core';
 import { FormBuilder } from '@angular/forms';
 import { provideRouter } from '@angular/router';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
 import { of } from 'rxjs';
 
 import type { Product, ProductBrandOption, ProductCategoryOption } from '../models/product.model';
+import { createImageGroup } from '../product-gallery/gallery-form';
 import { createVariantGroup } from '../product-variants/variant-form';
 import { ProductsService } from '../services/products.service';
 
@@ -133,6 +134,12 @@ const meta: Meta<ProductCreate> = {
           'Empty is valid: the storefront then keeps the title and description it already generates.',
           'The SEARCH engine measures pixels, so the count is an',
           'estimate; a server 400 whose `fields` name `seoTitle`/`seoDescription` lands under that field.',
+          '',
+          '**U-09 adds the publish checklist.** «سلامت سئو» sits under the SEO card and answers four',
+          'questions from the form alone: a brand, 80 description characters (tags stripped, then',
+          'trimmed, like the server), one image with alt text, and both meta fields. Every row prints',
+          '«درست» or «نیاز به کار» beside its text and icon, so colour is never the only signal, and',
+          'the summary reads «آماده انتشار» or «N مورد مانده». It is read-only: it never blocks a save.',
         ].join('\n'),
       },
     },
@@ -263,5 +270,71 @@ export const SeoOverLimit: Story = {
   render: () => ({
     template: '<app-seo-over-limit-story />',
     moduleMetadata: { imports: [SeoOverLimitHost] },
+  }),
+};
+
+/**
+ * Fills the main tab so the checklist has something to read (U-09).
+ *
+ * The basic fields stay valid either way; `complete` answers the brand, the
+ * description, one image alt and both meta fields, which is what turns the
+ * summary from «۳ مورد مانده» into «آماده انتشار».
+ */
+@Component({
+  selector: 'app-seo-health-story',
+  imports: [ProductCreate],
+  template: '<app-product-create />',
+})
+class SeoHealthHost implements AfterViewInit {
+  private readonly page = viewChild.required(ProductCreate);
+
+  readonly complete = input(false);
+
+  ngAfterViewInit(): void {
+    const page = this.page();
+
+    page.form.patchValue({
+      name: 'هدفون سونی',
+      categoryId: '3',
+      price: 2_100_000,
+      brandId: '5',
+    });
+
+    if (!this.complete()) {
+      return;
+    }
+
+    page.form.patchValue({
+      description: 'د'.repeat(80),
+      seoTitle: 'هدفون سونی WH-1000XM5 | دیجی‌بیت',
+      seoDescription: 'حذف نویز فعال و ۳۰ ساعت باتری.',
+    });
+    page.images.push(
+      createImageGroup(new FormBuilder(), {
+        url: '/images/products/7-1.jpg',
+        alt: 'هدفون سونی',
+      }),
+    );
+  }
+}
+
+/**
+ * A product that is still missing three of the four rows.
+ *
+ * The brand is answered, the description is empty, the gallery has no image and
+ * both meta fields are blank, so the summary says «۳ مورد مانده».
+ */
+export const SeoHealthIncomplete: Story = {
+  render: () => ({
+    template: '<app-seo-health-story />',
+    moduleMetadata: { imports: [SeoHealthHost] },
+  }),
+};
+
+/** The same product once every row is answered: «آماده انتشار». */
+export const SeoHealthComplete: Story = {
+  render: () => ({
+    template: '<app-seo-health-story [complete]="true" />',
+    moduleMetadata: { imports: [SeoHealthHost] },
   }),
 };

@@ -88,6 +88,8 @@ import {
   shortDescriptionValidator,
 } from './product-validators';
 import type { ProductField } from './product-validators';
+import { buildSeoHealth } from './seo-health';
+import type { SeoHealthRow } from './seo-health';
 
 /** The four sections of the create form (BO-F07). */
 type ProductTabId = 'main' | 'variants' | 'gallery' | 'inventory';
@@ -324,6 +326,17 @@ export class ProductCreate {
     { initialValue: this.form.controls.seoDescription.value },
   );
 
+  /**
+   * U-09: what the product still misses before publishing.
+   *
+   * A signal refreshed from `form.valueChanges` rather than a computed: the
+   * brand and the gallery live inside a FormGroup Angular does not track.
+   */
+  readonly seoHealth = signal<readonly SeoHealthRow[]>([]);
+
+  /** The rows still open; the template prints this count with Persian digits. */
+  readonly seoHealthRemaining = computed(() => this.seoHealth().filter((row) => !row.ok).length);
+
   /** Guarantees the FormArray is visible to the template and to BO-F10/F11. */
   get variants(): FormArray<FormGroup> {
     return this.form.controls.variants;
@@ -500,6 +513,7 @@ export class ProductCreate {
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.hasChanges.set(true);
       this.syncInventory();
+      this.refreshSeoHealth();
     });
 
     this.form.controls.name.valueChanges
@@ -541,6 +555,7 @@ export class ProductCreate {
     });
 
     this.syncInventory();
+    this.refreshSeoHealth();
 
     /**
      * Hydrate once the route hands over a product (BO-F14).
@@ -662,6 +677,23 @@ export class ProductCreate {
     }
 
     this.inventory.set({ total, threshold: this.form.controls.lowStockThreshold.value, derived });
+  }
+
+  /** Re-answer the four publish questions from the current values (U-09). */
+  private refreshSeoHealth(): void {
+    const controls = this.form.controls;
+
+    this.seoHealth.set(
+      buildSeoHealth({
+        brandId: controls.brandId.value,
+        description: controls.description.value,
+        seoTitle: controls.seoTitle.value,
+        seoDescription: controls.seoDescription.value,
+        images: this.images.controls.map((group) => ({
+          alt: String(group.get('alt')?.value ?? ''),
+        })),
+      }),
+    );
   }
 
   /** A manual edit wins over the generated slug (tc 8). */

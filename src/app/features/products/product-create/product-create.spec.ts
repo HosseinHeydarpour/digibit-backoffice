@@ -15,6 +15,7 @@ import type {
   ProductCategoryOption,
   SlugCheck,
 } from '../models/product.model';
+import { createImageGroup } from '../product-gallery/gallery-form';
 import { ProductGalleryUploader } from '../product-gallery/product-gallery-uploader';
 import { createVariantGroup } from '../product-variants/variant-form';
 import { ProductsService } from '../services/products.service';
@@ -1023,5 +1024,49 @@ describe('ProductCreate (BO-F07)', () => {
     fixture.detectChanges();
 
     expect(component.errorFor('seoTitle')).toBeNull();
+  });
+
+  // ─── U-09 · SEO health checklist ──────────────────────────────────────────
+
+  /** The summary line above the four rows. */
+  function healthSummary(): HTMLElement {
+    return fixture.nativeElement.querySelector('[data-seo-health-summary]') as HTMLElement;
+  }
+
+  it('U-09: the checklist turns ready once all four rows are answered', async () => {
+    await mount();
+    fillMainTab();
+    component.form.patchValue({
+      brandId: '5',
+      description: 'د'.repeat(80),
+      seoTitle: 'هدفون سونی',
+      seoDescription: 'حذف نویز فعال.',
+    });
+    component.images.push(
+      createImageGroup(new FormBuilder(), { url: '/images/products/1.jpg', alt: 'هدفون سونی' }),
+    );
+    await settle();
+
+    expect(fixture.nativeElement.querySelectorAll('[data-seo-health]').length).toBe(4);
+    expect(component.seoHealthRemaining()).toBe(0);
+    expect(healthSummary().textContent).toContain('آماده انتشار');
+  });
+
+  it('U-09: an incomplete product says how many rows are left, with a word per row', async () => {
+    await mount();
+    component.form.controls.brandId.setValue('5');
+    await settle();
+
+    expect(component.seoHealthRemaining()).toBe(3);
+    expect(healthSummary().textContent).toContain('۳ مورد مانده');
+
+    const brand = fixture.nativeElement.querySelector('[data-seo-health="brand"]') as HTMLElement;
+    const description = fixture.nativeElement.querySelector(
+      '[data-seo-health="description"]',
+    ) as HTMLElement;
+
+    expect(brand.textContent).toContain('درست');
+    expect(description.textContent).toContain('نیاز به کار');
+    expect(description.textContent).toContain('۰ از ۸۰');
   });
 });

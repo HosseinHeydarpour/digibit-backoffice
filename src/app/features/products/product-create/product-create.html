@@ -582,6 +582,76 @@
                     </div>
                   </div>
                 </div>
+
+                <!--
+                  U-09: the publish checklist. Read-only on purpose: it reports what
+                  the server will refuse or warn about, and never blocks a save.
+                -->
+                <section
+                  class="rounded-xl border border-gray-200 p-4 md:col-span-2 dark:border-gray-700"
+                  aria-labelledby="product-seo-health-title"
+                >
+                  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h3
+                      id="product-seo-health-title"
+                      class="text-sm font-bold text-gray-800 dark:text-white"
+                    >
+                      سلامت سئو
+                    </h3>
+                    <p
+                      data-seo-health-summary
+                      class="inline-flex items-center gap-1 text-xs font-medium"
+                      [class]="
+                        seoHealthRemaining() === 0
+                          ? 'text-green-700 dark:text-green-400'
+                          : 'text-amber-700 dark:text-amber-400'
+                      "
+                    >
+                      <i
+                        [class]="
+                          seoHealthRemaining() === 0
+                            ? 'pi pi-check-circle'
+                            : 'pi pi-exclamation-triangle'
+                        "
+                        aria-hidden="true"
+                      ></i>
+                      @if (seoHealthRemaining() === 0) {
+                        آماده انتشار
+                      } @else {
+                        {{ seoHealthRemaining() | persianDigits }} مورد مانده
+                      }
+                    </p>
+                  </div>
+
+                  <ul class="space-y-2 text-xs">
+                    @for (row of seoHealth(); track row.id) {
+                      <li class="flex items-start gap-2" [attr.data-seo-health]="row.id">
+                        <i
+                          [class]="
+                            row.ok
+                              ? 'pi pi-check-circle mt-0.5 text-green-600 dark:text-green-400'
+                              : 'pi pi-exclamation-triangle mt-0.5 text-amber-600 dark:text-amber-400'
+                          "
+                          aria-hidden="true"
+                        ></i>
+                        <span class="min-w-0 flex-1 text-gray-700 dark:text-gray-300">
+                          <span class="font-medium">{{ row.label }}:</span>
+                          {{ row.detail }}
+                        </span>
+                        <span
+                          class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                          [class]="
+                            row.ok
+                              ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+                              : 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
+                          "
+                        >
+                          {{ row.ok ? 'درست' : 'نیاز به کار' }}
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                </section>
               </div>
             </section>
 
