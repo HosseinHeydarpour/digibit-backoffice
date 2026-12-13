@@ -56,6 +56,20 @@ describe('ConfirmService', () => {
     expect(fake.last.message).toBe('آیا از حذف این محصول مطمئن هستید؟');
   });
 
+  it('returns focus to the opener when the dialog closes (focus order)', async () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
+
+    const answer = service.confirm({ message: 'انتشار محصول؟' });
+    service.settle(false);
+    service.restoreFocus();
+
+    await expect(answer).resolves.toBe(false);
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
   it('resolves true when the dialog is accepted (tc 2)', async () => {
     const answer = service.confirm({ message: 'حذف شود؟' });
 

@@ -164,11 +164,33 @@ export class ConfirmService {
   private pending: ((accepted: boolean) => void) | null = null;
 
   /**
+   * The element that had focus when the question was asked. PrimeNG 21 never
+   * returns focus after a dialog closes, so the host calls `restoreFocus()` from
+   * `onHide`; otherwise a keyboard user restarts from the top of the page.
+   */
+  private lastFocus: HTMLElement | null = null;
+
+  private rememberFocus(): void {
+    this.lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+
+  /** Puts focus back where the question was asked; called by the dialog host after hiding. */
+  restoreFocus(): void {
+    const target = this.lastFocus;
+    this.lastFocus = null;
+
+    if (target && document.contains(target)) {
+      target.focus();
+    }
+  }
+
+  /**
    * Open the dialog and resolve `true` if the user accepted, `false` otherwise
    * — including when they dismissed it with Escape, the ✕, or a second
    * `confirm()` call that superseded this one.
    */
   confirm(options: ConfirmOptions): Promise<boolean> {
+    this.rememberFocus();
     // A second question supersedes the first, and the first is answered "no".
     //
     // Leaving it pending is the tempting bug: its `await` would never resume,

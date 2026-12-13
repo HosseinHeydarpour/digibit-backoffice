@@ -119,5 +119,6 @@ export class ConfirmDialogHost {
    */
   protected onHide(type: ConfirmEventType): void {
     this.confirm.settle(type === ConfirmEventType.ACCEPT);
+    this.confirm.restoreFocus();
   }
 }
