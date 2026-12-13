@@ -48,6 +48,8 @@ const PRODUCTS_PATH = '/products';
  * - `page`/`pageSize` are only sent when positive. `0` is not a page; it is a
  *   component that forgot to initialise, and the server should use its default.
  * - `dir` only travels with a `sort`; a direction alone says nothing.
+ * - `needsSeo` only travels when true (U-09); it is a narrowing flag, not a switch
+ *   with two states on the wire.
  *
  * The function is exported (not private) because BO-F03/F04's specs test the
  * mapping directly — the alternative is asserting the same rules through an
@@ -81,6 +83,14 @@ export function buildQuery(query: ProductQuery = {}): HttpParams {
   setText('categoryId', query.categoryId);
   setText('brandId', query.brandId);
   setText('status', query.status);
+
+  // U-09: a boolean filter travels only as `true`. Sending `needsSeo=false`
+  // would be a second way to say "no filter", and the URL contract drops a
+  // cleared filter instead of spelling it out.
+  if (query.needsSeo) {
+    params = params.set('needsSeo', 'true');
+  }
+
   setPositive('page', query.page);
   setPositive('pageSize', query.pageSize);
   setText('sort', query.sort);

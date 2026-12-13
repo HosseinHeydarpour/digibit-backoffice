@@ -747,6 +747,40 @@ trimmed, counted in code points), so a description that arrives with markup stil
 
 <Canvas of={ProductCreateStories.SeoHealthComplete} />
 
+### لیست محصول: چیپ‌ها، فیلتر و تأیید انتشار
+
+همان سه پرچم در لیست محصول هم دیده می‌شوند، ولی این‌بار از سرور می‌آیند: هر ردیف
+`missingBrand`، `shortDescription` و `missingSeo` را می‌گیرد و برای هر کدام که `true` باشد یک چیپ
+کوچک با آیکون و واژه نشان می‌دهد — «بدون برند»، «توضیح کوتاه»، «سئو ناقص». ردیف سالم هیچ چیپی
+نمی‌گیرد و پاسخی که این فیلدها را ندارد هم چیپی رندر نمی‌کند.
+
+کلید «نیازمند سئو» در نوار فیلتر، لیست را به همان ردیف‌ها محدود می‌کند. مثل بقیهٔ فیلترها فوراً
+اعمال می‌شود، در URL می‌ماند (`?needsSeo=true`)، با «پاک کردن فیلترها» خاموش می‌شود و با
+Back/Forward همان مسیر همیشگی `queryParamMap` برمی‌گردد.
+
+وقتی ادمین وضعیت ردیفی را به «منتشر» می‌برد و ردیف چیپ دارد، دیالوگ تأیید همان هشدارها را نام
+می‌برد؛ «انصراف» هیچ درخواستی نمی‌فرستد و ردیف دست‌نخورده می‌ماند. اگر سرور انتشار را رد کند
+(بدون برند یا توضیح کوتاه، ۴۲۲)، همان جملهٔ سرور به‌صورت toast دیده می‌شود و ردیف به وضعیت قبلی
+برمی‌گردد؛ اینترسپتور خطای اعتبارسنجی را عمداً toast نمی‌کند، چون پیام هر فیلد جای خودش است و این
+ردیف فرمی ندارد که پیام زیر آن بنشیند.
+
+The same three flags reach the list, this time from the server: each row carries `missingBrand`,
+`shortDescription` and `missingSeo`, and every `true` adds one small chip with an icon and a word —
+«بدون برند»، «توضیح کوتاه»، «سئو ناقص». A healthy row gets no chip, and a payload without the flags
+renders none either.
+
+The «نیازمند سئو» switch narrows the list to those rows. Like the other filters it applies at once,
+stays in the URL (`?needsSeo=true`), is cleared by «پاک کردن فیلترها» and comes back through the
+same `queryParamMap` path on Back/Forward.
+
+Publishing a flagged row asks first and names the warnings; cancel sends nothing and leaves the row
+alone. If the server refuses the publish (no brand or a short description, 422), its own sentence is
+shown as a toast and the row returns to its previous status — the interceptor deliberately stays
+quiet on validation errors, because each message belongs under its field, and a list row has no form
+to put it under.
+
+<Canvas of={ProductListStories.Default} />
+
 ## حالت‌های صفحه / Page states
 
 سه حالت غیر دادهٔ صفحه: در حال بارگذاری، خالی و خطا. هر سه از یک `state()` می‌آیند و

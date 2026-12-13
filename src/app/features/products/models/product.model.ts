@@ -128,6 +128,19 @@ export interface ProductListItem {
    */
   readonly variantsCount: number;
   readonly status: ProductStatus;
+  /**
+   * U-09: the three SEO problems, answered by the server per row.
+   *
+   * Optional because an API that predates the flags answers without them: the
+   * panel then renders no chips and the «نیازمند سئو» filter finds nothing —
+   * the honest degradation. The client never derives these from a list row:
+   * the row does not carry the description or the meta fields it would need.
+   */
+  readonly missingBrand?: boolean;
+  /** True when the description (tags stripped, then trimmed) is under 80 characters. */
+  readonly shortDescription?: boolean;
+  /** True when the SEO title or the SEO description is empty. */
+  readonly missingSeo?: boolean;
   /** Epoch ms — the table formats it through `persianDate`. */
   readonly createdAt: number;
 }
@@ -173,6 +186,8 @@ export interface ProductQuery {
   readonly categoryId?: EntityId | null;
   readonly brandId?: EntityId | null;
   readonly status?: ProductStatus | null;
+  /** U-09: only rows with at least one of the three SEO problems. */
+  readonly needsSeo?: boolean;
   readonly page?: number;
   readonly pageSize?: number;
   readonly sort?: ProductSortField;

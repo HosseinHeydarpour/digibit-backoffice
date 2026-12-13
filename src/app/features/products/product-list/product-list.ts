@@ -15,6 +15,7 @@ import { ToastService } from '@core/services/toast';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
+import { ApiError } from '@shared/models';
 import type { EntityId, Page, SelectOption, SortOrder } from '@shared/models';
 import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
 import { formatDigits, PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
@@ -25,6 +26,7 @@ import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Menu } from 'primeng/menu';
 import { Select } from 'primeng/select';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import {
   BehaviorSubject,
   catchError,
@@ -147,6 +149,25 @@ const PRODUCT_STATUS_META: Record<
 };
 
 /**
+ * U-09: the row's SEO problems, as chips.
+ *
+ * One entry per server flag, so the chip and the publish confirm name the same
+ * three things the API reported. Text and icon both carry the meaning: a colour
+ * alone is invisible to a monochrome print and to a screen reader.
+ */
+type SeoFlag = 'missingBrand' | 'shortDescription' | 'missingSeo';
+
+const SEO_CHIPS: readonly {
+  readonly flag: SeoFlag;
+  readonly label: string;
+  readonly icon: string;
+}[] = [
+  { flag: 'missingBrand', label: 'بدون برند', icon: 'pi pi-tag' },
+  { flag: 'shortDescription', label: 'توضیح کوتاه', icon: 'pi pi-align-right' },
+  { flag: 'missingSeo', label: 'سئو ناقص', icon: 'pi pi-search' },
+];
+
+/**
  * Products list page — `/products` (BO-F02 + BO-F03 + BO-F04).
  *
  * The Arino table, the filter bar, and the pagination/sort controls. Filters
@@ -196,6 +217,7 @@ const PRODUCT_STATUS_META: Record<
     InputText,
     Menu,
     Select,
+    ToggleSwitch,
     PersianDatePipe,
     PersianDigitsPipe,
     TomanPipe,
@@ -545,13 +567,29 @@ export class ProductList {
     }
   }
 
-  /** Reset all four filters, keep the page size/sort, and return to page 1 (tc 7). */
+  /** Reset every filter, keep the page size/sort, and return to page 1 (tc 7). */
   clearFilters(): void {
     this.searchControl.setValue('', { emitEvent: false });
     this.writeState({
       filters: EMPTY_FILTERS,
       paging: { ...this.paging(), page: 1 },
     });
+  }
+
+  /** U-09: the «نیازمند سئو» switch → apply immediately, like the selects. */
+  setNeedsSeo(needsSeo: boolean): void {
+    this.applyFilters({ ...this.filters(), needsSeo });
+  }
+
+  /**
+   * U-09: the chips one row earns — one per flag the server set.
+   *
+   * A missing flag (`undefined`, an API that predates U-09) is not a problem:
+   * only an explicit `true` renders a chip, so an older payload cannot paint a
+   * healthy row as broken.
+   */
+  healthFlags(item: ProductListItem): readonly (typeof SEO_CHIPS)[number][] {
+    return SEO_CHIPS.filter((chip) => item[chip.flag] === true);
   }
 
   /**
@@ -677,6 +715,13 @@ export class ProductList {
    *      server returns the same status (tc 6).
    *   6. The request fails → the overlay is removed and the green pill returns
    *      (rollback, tc 7); the error interceptor has already shown the toast (tc 5).
+   *
+   * U-09 adds two things to step 2: when the row's flags are set, the question
+   * names them («توضیح کوتاه»، «سئو ناقص»…) so the admin knows what publishing
+   * publishes; and a 422 from the publish gate (no brand, short description) is
+   * shown as a toast with the server's own sentence, because the interceptor
+   * deliberately stays quiet on validation errors — each message belongs beside
+   * its field, and this row has no form to put it under.
    */
   async toggleStatus(product: ProductListItem): Promise<void> {
     if (!this.canManage()) {
@@ -688,7 +733,7 @@ export class ProductList {
       message:
         next === 'inactive'
           ? `محصول «${product.name}» غیرفعال شود؟`
-          : `محصول «${product.name}» منتشر شود؟`,
+          : this.publishQuestion(product),
       header: 'تغییر وضعیت محصول',
       acceptLabel: next === 'inactive' ? 'غیرفعال کن' : 'منتشر کن',
     });
@@ -707,7 +752,15 @@ export class ProductList {
           this.toast.success('وضعیت محصول به‌روزرسانی شد.');
           this.reload$.next();
         },
-        error: () => this.clearStatusOverride(product.id),
+        error: (error: unknown) => {
+          this.clearStatusOverride(product.id);
+
+          // Only a validation failure needs a word here; every other status was
+          // already reported by the error interceptor.
+          if (error instanceof ApiError && error.isValidation) {
+            this.toast.error(error.message);
+          }
+        },
       });
   }
 
@@ -768,6 +821,15 @@ export class ProductList {
   /** The empty state's way out: the create form (BO-F02 tc 8). */
   openCreateForm(): void {
     void this.router.navigate(['/products', 'new']);
+  }
+
+  /** The publish question, with the row's own warnings named when it has any. */
+  private publishQuestion(product: ProductListItem): string {
+    const warnings = this.healthFlags(product).map((chip) => chip.label);
+
+    return warnings.length > 0
+      ? `محصول «${product.name}» منتشر شود؟ این موارد هنوز ناقص است: ${warnings.join('، ')}.`
+      : `محصول «${product.name}» منتشر شود؟`;
   }
 
   /** Put an optimistic status on one row, without mutating `page()`. */

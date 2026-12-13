@@ -11,7 +11,7 @@ import {
 import type { ProductFilters } from './product-filters';
 
 describe('product filters (BO-F03)', () => {
-  it('tc 5: reads the four filters out of the URL', () => {
+  it('tc 5: reads the filters out of the URL', () => {
     const params = convertToParamMap({
       query: 'سونی',
       category: '3',
@@ -24,7 +24,19 @@ describe('product filters (BO-F03)', () => {
       category: '3',
       brand: '5',
       status: 'draft',
+      needsSeo: false,
     });
+  });
+
+  it('U-09: needsSeo is read only as the string "true" and written the same way', () => {
+    expect(filtersFromParams(convertToParamMap({ needsSeo: 'true' })).needsSeo).toBe(true);
+    // A stale `?needsSeo=false` means "no filter", not a second state.
+    expect(filtersFromParams(convertToParamMap({ needsSeo: 'false' })).needsSeo).toBe(false);
+
+    expect(filtersToQueryParams({ ...EMPTY_FILTERS, needsSeo: true })).toMatchObject({
+      needsSeo: 'true',
+    });
+    expect(filtersToQuery({ ...EMPTY_FILTERS, needsSeo: true })).toMatchObject({ needsSeo: true });
   });
 
   it('tc 9: an empty URL means no filters (all results)', () => {
@@ -41,6 +53,7 @@ describe('product filters (BO-F03)', () => {
       category: '2',
       brand: '5',
       status: 'published',
+      needsSeo: false,
     };
 
     expect(filtersToQuery(filters)).toEqual({
@@ -48,6 +61,7 @@ describe('product filters (BO-F03)', () => {
       categoryId: '2',
       brandId: '5',
       status: 'published',
+      needsSeo: false,
     });
   });
 
@@ -57,6 +71,7 @@ describe('product filters (BO-F03)', () => {
       categoryId: null,
       brandId: null,
       status: null,
+      needsSeo: false,
     });
   });
 
@@ -66,6 +81,7 @@ describe('product filters (BO-F03)', () => {
       category: null,
       brand: null,
       status: null,
+      needsSeo: null,
     });
 
     expect(
@@ -74,12 +90,14 @@ describe('product filters (BO-F03)', () => {
         category: '3',
         brand: '',
         status: 'inactive',
+        needsSeo: false,
       }),
     ).toEqual({
       query: 'سونی',
       category: '3',
       brand: null,
       status: 'inactive',
+      needsSeo: null,
     });
   });
 
@@ -90,6 +108,7 @@ describe('product filters (BO-F03)', () => {
     expect(hasActiveFilters({ ...EMPTY_FILTERS, category: '3' })).toBe(true);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, brand: '5' })).toBe(true);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, status: 'draft' })).toBe(true);
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, needsSeo: true })).toBe(true);
   });
 
   it('compares states by value so a redundant fetch can be skipped', () => {
@@ -98,5 +117,6 @@ describe('product filters (BO-F03)', () => {
       filtersEqual({ ...EMPTY_FILTERS, query: 'سونی ' }, { ...EMPTY_FILTERS, query: 'سونی' }),
     ).toBe(true);
     expect(filtersEqual(EMPTY_FILTERS, { ...EMPTY_FILTERS, status: 'draft' })).toBe(false);
+    expect(filtersEqual(EMPTY_FILTERS, { ...EMPTY_FILTERS, needsSeo: true })).toBe(false);
   });
 });

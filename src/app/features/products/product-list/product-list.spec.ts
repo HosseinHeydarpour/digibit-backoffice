@@ -234,6 +234,39 @@ describe('ProductList (BO-F02)', () => {
     expect(cells[2]).not.toContain('ناموجود');
   });
 
+  // ─── U-09 · SEO health chips ──────────────────────────────────────────────
+
+  it('U-09: renders one chip per server flag, with a word and an icon', async () => {
+    service.rows = [
+      { ...PRODUCTS[0], missingBrand: true, shortDescription: true, missingSeo: true },
+      PRODUCTS[1],
+    ];
+    await mount();
+
+    const rows = fixture.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLElement>;
+    const chips = rows[0].querySelectorAll('[data-seo-flag]');
+
+    expect(Array.from(chips).map((chip) => chip.getAttribute('data-seo-flag'))).toEqual([
+      'missingBrand',
+      'shortDescription',
+      'missingSeo',
+    ]);
+    expect(rows[0].textContent).toContain('بدون برند');
+    expect(rows[0].textContent).toContain('توضیح کوتاه');
+    expect(rows[0].textContent).toContain('سئو ناقص');
+    // Every chip carries an icon as well; colour alone is not the message.
+    expect(chips[0].querySelector('i.pi')).toBeTruthy();
+
+    // A clean row (and a payload without the flags) stays chipless.
+    expect(rows[1].querySelectorAll('[data-seo-flag]').length).toBe(0);
+  });
+
+  it('U-09: a payload without the flags renders no chips at all', async () => {
+    await mount();
+
+    expect(fixture.nativeElement.querySelectorAll('[data-seo-flag]').length).toBe(0);
+  });
+
   // ─── tc 5 · the actions column ────────────────────────────────────────────
 
   it('tc 5: renders edit / status / delete actions, each labelled', async () => {

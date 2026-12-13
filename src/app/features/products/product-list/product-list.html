@@ -31,7 +31,7 @@
   </div>
 
   <form
-    class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6 xl:items-end"
+    class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-7 xl:items-end"
     (submit)="$event.preventDefault()"
   >
     <!-- Search — the only debounced control (300 ms in the component). -->
@@ -117,6 +117,29 @@
         class="w-full"
         styleClass="w-full"
       />
+    </div>
+
+    <!--
+      U-09 — «نیازمند سئو». A switch rather than a select: it narrows the list to
+      the rows the server flagged (missing brand, short description, missing SEO
+      meta), which is one on/off question. The label is the switch's own, through
+      `inputId`, so a screen reader hears it and a click on the text toggles it.
+    -->
+    <div>
+      <label
+        for="filter-needs-seo"
+        class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+      >
+        نیازمند سئو
+      </label>
+      <div class="flex h-10 items-center">
+        <p-toggleswitch
+          inputId="filter-needs-seo"
+          name="filter-needs-seo"
+          [ngModel]="filters().needsSeo"
+          (onChange)="setNeedsSeo($event.checked)"
+        />
+      </div>
     </div>
 
     <div class="flex items-end">
@@ -304,12 +327,29 @@
             @for (item of items(); track item.id) {
               <tr class="transition hover:bg-gray-50 dark:hover:bg-gray-700/50">
                 <!-- نام محصول — truncated with the full value on hover, because a
-                     long name must not push the actions out of the row. -->
-                <td
-                  class="max-w-40 truncate whitespace-nowrap px-6 py-4 text-start text-sm font-medium text-gray-900 dark:text-white"
-                  [title]="item.name"
-                >
-                  {{ item.name }}
+                     long name must not push the actions out of the row. The U-09
+                     chips sit under it: one per flag the server set, each with an
+                     icon and a word. -->
+                <td class="px-6 py-4 text-start text-sm font-medium text-gray-900 dark:text-white">
+                  <span class="block max-w-40 truncate" [title]="item.name">
+                    {{ item.name }}
+                  </span>
+
+                  @let flags = healthFlags(item);
+
+                  @if (flags.length > 0) {
+                    <span class="mt-1 flex flex-wrap gap-1">
+                      @for (chip of flags; track chip.flag) {
+                        <span
+                          class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
+                          [attr.data-seo-flag]="chip.flag"
+                        >
+                          <i [class]="chip.icon" class="text-[10px]" aria-hidden="true"></i>
+                          {{ chip.label }}
+                        </span>
+                      }
+                    </span>
+                  }
                 </td>
 
                 <td

@@ -147,6 +147,24 @@ describe('ProductList filters (BO-F03)', () => {
   }
 
   /**
+   * U-09's switch is a `p-toggleswitch`; its `onChange` is the output the
+   * template binds, and the page state is the only writer.
+   */
+  function toggleNeedsSeo(checked: boolean): void {
+    const toggle = fixture.debugElement.query(By.css('p-toggleswitch'))
+      .componentInstance as unknown as {
+      onChange: EventEmitter<{ originalEvent: Event; checked: boolean }>;
+    };
+    toggle.onChange.emit({ originalEvent: new Event('change'), checked });
+    fixture.detectChanges();
+  }
+
+  /** The native switch behind PrimeNG, which is what the label points at. */
+  function needsSeoInput(): HTMLInputElement {
+    return fixture.nativeElement.querySelector('#filter-needs-seo') as HTMLInputElement;
+  }
+
+  /**
    * The closed select's visible label. In v21 the label `<span>` itself carries
    * the `inputId`, so the id and the class are the SAME element.
    */
@@ -230,7 +248,7 @@ describe('ProductList filters (BO-F03)', () => {
   });
 
   it('tc 6: a shared/refreshed URL restores every filter before the first fetch', async () => {
-    await mount('/products?query=هدفون&category=3&brand=5&status=draft');
+    await mount('/products?query=هدفون&category=3&brand=5&status=draft&needsSeo=true');
 
     expect(service.queries).toHaveLength(1);
     expect(lastQuery()).toMatchObject({
@@ -238,6 +256,7 @@ describe('ProductList filters (BO-F03)', () => {
       categoryId: '3',
       brandId: '5',
       status: 'draft',
+      needsSeo: true,
     });
 
     expect((fixture.nativeElement.querySelector('#product-search') as HTMLInputElement).value).toBe(
@@ -246,6 +265,38 @@ describe('ProductList filters (BO-F03)', () => {
     expect(selectLabel('filter-category')).toBe('لوازم برقی');
     expect(selectLabel('filter-brand')).toBe('سونی');
     expect(selectLabel('filter-status')).toBe('پیش‌نویس');
+    expect(needsSeoInput().checked).toBe(true);
+  });
+
+  it('U-09: the «نیازمند سئو» switch lands in the URL and on the request', async () => {
+    await mount();
+
+    toggleNeedsSeo(true);
+    await settle();
+
+    expect(lastQuery().needsSeo).toBe(true);
+    expect(urlParams().get('needsSeo')).toBe('true');
+    expect(needsSeoInput().checked).toBe(true);
+
+    // Clearing is one action for every filter, the switch included.
+    (fixture.nativeElement.querySelector('#clear-filters') as HTMLButtonElement).click();
+    await settle();
+
+    expect(lastQuery().needsSeo).toBe(false);
+    expect(urlParams().has('needsSeo')).toBe(false);
+
+    // `[ngModel]` writes into the control a microtask after the state change, so
+    // the switch itself needs one more pass before its `checked` can be read.
+    await settle();
+    expect(needsSeoInput().checked).toBe(false);
+  });
+
+  it('U-09: with only needsSeo active, an empty answer reads as a filtered empty', async () => {
+    service.rows = [];
+    await mount('/products?needsSeo=true');
+
+    const empty = fixture.nativeElement.querySelector('[role="status"]') as HTMLElement | null;
+    expect(empty?.textContent).toContain('محصولی با این فیلترها پیدا نشد');
   });
 
   it('tc 7: clearing removes all four keys and returns to the full list', async () => {

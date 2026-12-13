@@ -115,6 +115,12 @@ describe('buildQuery (BO-F05 tc 1, tc 10)', () => {
     expect(withSort.get('sort')).toBe('name');
     expect(withSort.get('dir')).toBe('asc');
   });
+
+  it('U-09: sends needsSeo=true only, never the false half', () => {
+    expect(buildQuery({ needsSeo: true }).get('needsSeo')).toBe('true');
+    expect(buildQuery({ needsSeo: false }).has('needsSeo')).toBe(false);
+    expect(buildQuery().has('needsSeo')).toBe(false);
+  });
 });
 
 describe('ProductsService (BO-F05)', () => {

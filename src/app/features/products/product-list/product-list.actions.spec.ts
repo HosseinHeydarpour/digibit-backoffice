@@ -6,6 +6,8 @@ import { provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ConfirmService } from '@core/services/confirm';
 import type { ConfirmOptions } from '@core/services/confirm';
+import { ToastService } from '@core/services/toast';
+import { ApiError } from '@shared/models';
 import type { Page } from '@shared/models';
 import { MessageService } from 'primeng/api';
 import { Observable, of, Subject } from 'rxjs';
@@ -46,6 +48,8 @@ const ROWS: ProductListItem[] = [
     lowStockThreshold: 5,
     variantsCount: 0,
     status: 'draft',
+    shortDescription: true,
+    missingSeo: true,
     createdAt: 1728883200000,
   },
 ];
@@ -209,6 +213,57 @@ describe('ProductList row actions (BO-F06)', () => {
     expect(confirm.calls).toHaveLength(1);
     expect(service.statusCalls).toEqual([]);
     expect(component.items()![0].status).toBe('published');
+  });
+
+  it('U-09: publishing a flagged row names its warnings, and cancel sends nothing', async () => {
+    await mount();
+    const before = service.listCalls;
+    confirm.confirmed = false;
+
+    await component.toggleStatus(service.rows[1]); // draft, shortDescription + missingSeo
+
+    expect(confirm.calls[0].message).toContain('کیبورد مکانیکی ریزر');
+    expect(confirm.calls[0].message).toContain('توضیح کوتاه');
+    expect(confirm.calls[0].message).toContain('سئو ناقص');
+    expect(confirm.calls[0].message).not.toContain('بدون برند');
+    expect(confirm.calls[0].acceptLabel).toBe('منتشر کن');
+
+    // Cancel: the pill is untouched and no request left the page.
+    expect(service.statusCalls).toEqual([]);
+    expect(service.listCalls).toBe(before);
+    expect(component.items()![1].status).toBe('draft');
+  });
+
+  it('U-09: a clean row publishes without a warning sentence', async () => {
+    await mount();
+
+    await component.toggleStatus({
+      ...service.rows[1],
+      shortDescription: false,
+      missingSeo: false,
+    });
+
+    expect(confirm.calls[0].message).not.toContain('ناقص');
+    expect(service.statusCalls).toEqual([{ id: 'p-2', status: 'published' }]);
+  });
+
+  it('U-09: a 422 from the publish gate shows the server sentence and rolls back', async () => {
+    await mount();
+    const toast = TestBed.inject(ToastService);
+    const errorSpy = vi.spyOn(toast, 'error');
+
+    await component.toggleStatus(service.rows[1]);
+    expect(component.items()![1].status).toBe('published');
+
+    service.lastStatus!.error(
+      new ApiError('VALIDATION', 'انتشار محصول بدون برند مجاز نیست.', 422, {
+        brandId: ['برند محصول را انتخاب کنید.'],
+      }),
+    );
+    await settle();
+
+    expect(errorSpy).toHaveBeenCalledWith('انتشار محصول بدون برند مجاز نیست.');
+    expect(component.items()![1].status).toBe('draft');
   });
 
   it('tc 4: delete uses a dangerous confirm, removes the row and lowers the total', async () => {

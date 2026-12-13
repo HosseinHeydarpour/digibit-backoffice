@@ -23,12 +23,18 @@ import type { ParamMap } from '@angular/router';
 
 import type { ProductQuery, ProductStatus } from '../models/product.model';
 
-/** The four filters the list exposes. Empty string = "no filter". */
+/** The five filters the list exposes. Empty string = "no filter". */
 export interface ProductFilters {
   readonly query: string;
   readonly category: string;
   readonly brand: string;
   readonly status: ProductStatus | '';
+  /**
+   * U-09: only rows the server flagged as needing SEO work. A boolean rather
+   * than `'' | 'true'`, because it is one on/off narrowing choice, not a list
+   * of values; the URL layer is the only place that spells it.
+   */
+  readonly needsSeo: boolean;
 }
 
 /** The "no filters" state; also what a refresh of `/products` restores. */
@@ -37,6 +43,7 @@ export const EMPTY_FILTERS: ProductFilters = {
   category: '',
   brand: '',
   status: '',
+  needsSeo: false,
 };
 
 /** Narrow an arbitrary query-string value to the closed status union. */
@@ -53,6 +60,9 @@ export function isProductStatus(value: string | null): value is ProductStatus {
  * An unknown status (`?status=deleted`) is ignored rather than cast: a stale
  * bookmark must fall back to "all statuses", not send an invalid value to the
  * API. Missing keys become `''` so the template never binds `null`.
+ *
+ * `needsSeo` is spelled `true` only; anything else means "off", so an old link
+ * with `?needsSeo=false` reads as no filter rather than as a second state.
  */
 export function filtersFromParams(params: ParamMap): ProductFilters {
   const status = params.get('status');
@@ -62,6 +72,7 @@ export function filtersFromParams(params: ParamMap): ProductFilters {
     category: params.get('category') ?? '',
     brand: params.get('brand') ?? '',
     status: isProductStatus(status) ? status : '',
+    needsSeo: params.get('needsSeo') === 'true',
   };
 }
 
@@ -78,6 +89,7 @@ export function filtersToQuery(filters: ProductFilters): ProductQuery {
     categoryId: filters.category || null,
     brandId: filters.brand || null,
     status: filters.status || null,
+    needsSeo: filters.needsSeo,
   };
 }
 
@@ -95,6 +107,7 @@ export function filtersToQueryParams(filters: ProductFilters): Record<string, st
     category: filters.category || null,
     brand: filters.brand || null,
     status: filters.status || null,
+    needsSeo: filters.needsSeo ? 'true' : null,
   };
 }
 
@@ -104,7 +117,8 @@ export function hasActiveFilters(filters: ProductFilters): boolean {
     filters.query.trim() !== '' ||
     filters.category !== '' ||
     filters.brand !== '' ||
-    filters.status !== ''
+    filters.status !== '' ||
+    filters.needsSeo
   );
 }
 
@@ -114,6 +128,7 @@ export function filtersEqual(a: ProductFilters, b: ProductFilters): boolean {
     a.query.trim() === b.query.trim() &&
     a.category === b.category &&
     a.brand === b.brand &&
-    a.status === b.status
+    a.status === b.status &&
+    a.needsSeo === b.needsSeo
   );
 }
