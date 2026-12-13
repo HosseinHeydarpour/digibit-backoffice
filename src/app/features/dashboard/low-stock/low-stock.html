@@ -12,13 +12,21 @@
   yet) or a failed response can never fall through to the green "everything is
   fine" block.
 
-  THE CARD FILLS ITS ROW
-  ----------------------
+  THE CARD FILLS ITS ROW — BUT THE LIST DOES NOT SET ITS HEIGHT
+  --------------------------------------------------------------
   On `xl` this card shares a grid row with «آمار فروش». `h-full` + `flex
   flex-col` lets it take the row height, and `flex-1` on the rows area keeps the
   card's surface (border, background) reaching the bottom even when the list is
   shorter than the row — otherwise the card ends mid-row and the chart beside it
   hangs below it, which is exactly the ragged edge this used to have.
+
+  The reverse case was worse: a long list (ten rows, ~760px) used to stretch the
+  row, and the chart beside it grew to match, so the owner scrolled the page to
+  read a chart. On `xl` the rows area therefore caps at 24rem and scrolls inside
+  itself (`xl:max-h-96 xl:overflow-y-auto`); `min-h-0` lets it shrink below its
+  content inside the flex column. Below `xl` there is no cap — the two cards
+  stack and the page itself scrolls, which is the natural thing on a narrow
+  screen.
 -->
 <div
   class="flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
@@ -120,7 +128,11 @@
     }
 
     @default {
-      <div class="flex-1 divide-y divide-gray-200 dark:divide-gray-700">
+      <!-- `xl:` cap + scroll: see the header note. The row classes are pinned
+           by tc8d in low-stock.spec.ts. -->
+      <div
+        class="flex-1 divide-y divide-gray-200 xl:max-h-96 xl:min-h-0 xl:overflow-y-auto dark:divide-gray-700"
+      >
         @for (item of filteredItems(); track item.id) {
           <div
             class="flex items-center justify-between gap-2 p-4 transition hover:bg-gray-50 dark:hover:bg-gray-700/50"

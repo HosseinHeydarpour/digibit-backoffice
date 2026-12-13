@@ -100,6 +100,53 @@
 }
 
 /* ============================================================================
+   SCROLLBARS — one themed, minimal bar for the whole panel
+
+   The OS default bar is a fat grey slab in light mode and a light slab on a
+   dark card, so it out-weighs the 12px border it sits next to. Both pairs are
+   declared on purpose: the standard properties (Firefox, Chromium 121+) and the
+   WebKit pseudo-elements (Safari, older Chromium) — a browser takes one pair or
+   the other, and shipping only WebKit leaves Chrome 121+ on the default bar.
+   The colours are variables so the ONE `.app-dark` switch moves the bar with
+   the theme; the thumb paints inside a transparent border, which is what makes
+   it read as a thin pill on both a white card and a #1e293b one.
+   ========================================================================== */
+:root {
+  --scrollbar-thumb: #94a3b8;
+  --scrollbar-thumb-hover: #64748b;
+}
+
+.app-dark {
+  --scrollbar-thumb: #475569;
+  --scrollbar-thumb-hover: #64748b;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background-color: var(--scrollbar-thumb);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/* ============================================================================
    PRINT / PDF (BO-E06 tc 9)
 
    The panel is a screen application, so the shell is built to fill a viewport:

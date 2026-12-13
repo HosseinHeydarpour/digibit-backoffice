@@ -259,6 +259,14 @@ describe('LowStock (BO-E05)', () => {
 
     const rows = card.querySelector(':scope > div:last-child') as HTMLElement;
     expect(rows.classList.contains('flex-1')).toBe(true);
+
+    // The list must NOT decide the row height: ten rows used to stretch the row
+    // to ~760px and drag the chart with it. On `xl` the area caps at 24rem and
+    // scrolls inside itself; `min-h-0` is what lets a flex item shrink below its
+    // content. Below `xl` no cap — the cards stack and the page scrolls.
+    expect(rows.classList.contains('xl:max-h-96')).toBe(true);
+    expect(rows.classList.contains('xl:min-h-0')).toBe(true);
+    expect(rows.classList.contains('xl:overflow-y-auto')).toBe(true);
   });
 
   // ─── tc9: lowest stock first ───────────────────────────────────────────────

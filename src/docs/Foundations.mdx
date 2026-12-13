@@ -303,6 +303,58 @@ is visible immediately:
 
 ---
 
+## اسکرول‌بار / Scrollbars
+
+### کاربرد
+
+هر ناحیه‌ای که محتوایش از ظرفش بلندتر است، از همین یک قاعده رنگ می‌گیرد: خود صفحه، جدول سفارش‌ها، و فهرست کالاهای کم‌موجودی که در `xl` سقف ۲۴rem دارد. برای همین در هیچ template‌ای کلاس اسکرول اضافه نمی‌کنی — `overflow-y-auto` کافی است.
+
+به کارش نبر وقتی ظرف واقعاً اسکرول ندارد؛ قاعده بی‌اثر است و فقط یک لایهٔ اضافه است. اسکرول افقی جدول را هم با همان `overflow-x-auto` بساز، دستی چیزی به نوار اضافه نکن.
+
+### چطور
+
+دو متغیر روی `:root` رنگ روشن را می‌دهند و همان دو در `.app-dark` رنگ تاریک را. تغییر جای دیگری لازم نیست:
+
+```css
+:root {
+  --scrollbar-thumb: #94a3b8;
+  --scrollbar-thumb-hover: #64748b;
+}
+
+.app-dark {
+  --scrollbar-thumb: #475569;
+  --scrollbar-thumb-hover: #64748b;
+}
+```
+
+### منطق
+
+نوار پیش‌فرض سیستم‌عامل در حالت روشن یک تخته‌خاکستری کلفت است و در حالت تاریک یک تختهٔ روشن، پس از حاشیهٔ ۱۲ پیکسلی کارت‌ها سنگین‌تر دیده می‌شود. **هر دو جفت ویژگی** تعریف شده‌اند: `scrollbar-width` و `scrollbar-color` استاندارد (فایرفاکس و کروم ۱۲۱ به بعد)، و `::-webkit-scrollbar` برای سافاری و کروم قدیمی‌تر. یک مرورگر یکی از این دو را می‌گیرد، نه هر دو؛ اگر فقط مسیر WebKit نوشته شود، کروم جدید روی نوار پیش‌فرض می‌ماند.
+
+thumb با حاشیهٔ شفاف و `background-clip: content-box` کشیده می‌شود، پس باریک و گرد دیده می‌شود و رنگش را از سطح زیرش نمی‌گیرد؛ track هم شفاف است. حالت hover فقط در مسیر WebKit وجود دارد، چون `scrollbar-color` استاندارد حالت hover ندارد و همان رنگ پایه می‌ماند — این تفاوت عمدی است و باگ نیست.
+
+بدون `::ng-deep` و بدون استایل تک‌مصرف در کامپوننت: نوار اسکرول یک عنصر سیستم‌عامل است، نه یک کامپوننت، و اگر هر صفحه رنگ خودش را بدهد دوباره به همان آشفتگی اول می‌رسیم.
+
+### Use case
+
+Every area whose content is taller than its box takes its colour from this one rule: the page itself, the orders table, and the low-stock list, which caps at 24rem on `xl`. So you never add a scrollbar class in a template — `overflow-y-auto` is enough.
+
+Do not reach for it on a box that does not actually scroll; the rule is inert there and only adds a layer. Build a horizontally scrolling table with the same `overflow-x-auto` and leave the bar alone.
+
+### How
+
+Two variables on `:root` carry the light colours and the same two under `.app-dark` carry the dark ones. The CSS block above is the whole surface — a component that scrolls only needs `overflow-y-auto`.
+
+### Logic
+
+The OS default bar is a thick grey slab in light mode and a light slab in dark mode, so it out-weighs the 12px card border it sits beside. **Both pairs of properties** are declared: the standard `scrollbar-width` / `scrollbar-color` (Firefox, Chromium 121+) and `::-webkit-scrollbar` for Safari and older Chromium. A browser takes one pair, not both; with only the WebKit half, current Chrome stays on the default bar.
+
+The thumb paints inside a transparent border with `background-clip: content-box`, so it reads as a thin pill and never picks up the surface behind it; the track is transparent. Hover exists only in the WebKit path, because the standard `scrollbar-color` has no hover state and keeps the base colour — that difference is deliberate, not a bug.
+
+No `::ng-deep` and no per-component style: a scrollbar is an operating-system element, not a component, and one colour per page is how the old inconsistency comes back.
+
+---
+
 ## منطق پشت طراحی / Logic — why tokens and not values
 
 سه مصرف‌کنندهٔ پالت نمی‌توانند از همدیگر import کنند:
