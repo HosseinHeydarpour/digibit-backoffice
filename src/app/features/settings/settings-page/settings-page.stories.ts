@@ -53,7 +53,7 @@ const SETTINGS: Settings = {
 };
 
 class SettingsServiceStub {
-  private readonly data = SETTINGS;
+  constructor(private readonly data: Settings = SETTINGS) {}
 
   get(): Observable<Settings> {
     return of(this.data);
@@ -67,10 +67,31 @@ class SettingsServiceStub {
     return of({ message: 'پیامک آزمایشی ارسال شد.' });
   }
 
-  uploadLogo(): Observable<{ url: string }> {
+  uploadImage(): Observable<{ url: string }> {
     return of({ url: '' });
   }
 }
+
+/** A deterministic 1200×630 stand-in; a real `/media/…` URL needs the API host. */
+const OG_PREVIEW =
+  'data:image/svg+xml;charset=utf-8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">' +
+      '<rect width="1200" height="630" fill="#f97316"/>' +
+      '<text x="600" y="340" font-size="72" text-anchor="middle" fill="#fff">' +
+      'OG 1200x630</text></svg>',
+  );
+
+const SETTINGS_WITH_OG: Settings = {
+  ...SETTINGS,
+  seo: { ...SETTINGS.seo, ogImage: OG_PREVIEW },
+};
+
+/** A route already sitting on the SEO tab. */
+const SEO_ROUTE = {
+  snapshot: { queryParamMap: convertToParamMap({ tab: 'seo' }) },
+  queryParamMap: of(convertToParamMap({ tab: 'seo' })),
+};
 
 const meta: Meta<SettingsPage> = {
   title: 'Features/Settings',
@@ -92,6 +113,10 @@ const meta: Meta<SettingsPage> = {
           '',
           '**Secrets are write-only.** The key inputs start empty next to a «•••• 6789» mask; empty',
           'keeps the stored key, typing replaces it, and the answer only ever carries the mask.',
+          '',
+          '**Images upload on save.** Picking the store logo or the OG image only validates the file',
+          'and shows a `blob:` preview; «ذخیرهٔ همه» sends `POST /media` and the payload carries the',
+          'returned URL. «حذف تصویر» on the OG image sends an empty string, never null.',
         ].join('\n'),
       },
     },
@@ -140,6 +165,32 @@ export const PaymentTab: Story = {
             queryParamMap: of(convertToParamMap({ tab: 'payment' })),
           },
         },
+      ],
+    },
+  }),
+};
+
+/** The SEO tab with no OG image: the default-image empty state and the 1.91:1 guidance. */
+export const SeoTab: Story = {
+  render: () => ({
+    template: '<app-settings-page />',
+    moduleMetadata: {
+      providers: [
+        { provide: SettingsService, useValue: new SettingsServiceStub() },
+        { provide: ActivatedRoute, useValue: SEO_ROUTE },
+      ],
+    },
+  }),
+};
+
+/** A stored OG image fills the preview and shows «حذف تصویر». */
+export const SeoWithImage: Story = {
+  render: () => ({
+    template: '<app-settings-page />',
+    moduleMetadata: {
+      providers: [
+        { provide: SettingsService, useValue: new SettingsServiceStub(SETTINGS_WITH_OG) },
+        { provide: ActivatedRoute, useValue: SEO_ROUTE },
       ],
     },
   }),

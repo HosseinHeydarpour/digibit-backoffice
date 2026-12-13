@@ -61,6 +61,10 @@ class SettingsServiceStub {
 
   failSave: unknown = null;
 
+  uploaded: File[] = [];
+
+  failUpload: unknown = null;
+
   get() {
     return of(structuredClone(this.result) as Settings);
   }
@@ -79,9 +83,37 @@ class SettingsServiceStub {
     return of({ message: 'پیامک آزمایشی ارسال شد.' });
   }
 
-  uploadLogo() {
-    return of({ url: '/mock/logo.png' });
+  uploadImage(file: File) {
+    this.uploaded.push(file);
+
+    if (this.failUpload) {
+      return throwError(() => this.failUpload);
+    }
+
+    return of({ url: `/media/${file.name}` });
   }
+}
+
+/** jsdom has no object URLs; the picker tests only need stable strings. */
+const nativeCreateObjectURL = URL.createObjectURL;
+const nativeRevokeObjectURL = URL.revokeObjectURL;
+
+function stubObjectUrls(): void {
+  URL.createObjectURL = vi.fn(() => 'blob:og-preview');
+  URL.revokeObjectURL = vi.fn();
+}
+
+function restoreObjectUrls(): void {
+  URL.createObjectURL = nativeCreateObjectURL;
+  URL.revokeObjectURL = nativeRevokeObjectURL;
+}
+
+/** A file input whose `files` list answers with one file. */
+function inputWithFile(file: File): HTMLInputElement {
+  const input = document.createElement('input');
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+
+  return input;
 }
 
 async function settle(fixture: ComponentFixture<SettingsPage>): Promise<void> {
@@ -113,6 +145,8 @@ describe('SettingsPage (BO-M01..M07)', () => {
       };
     }
   });
+
+  afterEach(() => restoreObjectUrls());
 
   async function setup(query: Record<string, string> = {}, result?: Settings): Promise<void> {
     confirm = vi.fn().mockResolvedValue(true);
@@ -353,13 +387,116 @@ describe('SettingsPage (BO-M01..M07)', () => {
   it('refuses a logo that is not an allowed image', async () => {
     await setup();
 
-    const input = document.createElement('input');
     const file = new File(['x'], 'doc.pdf', { type: 'application/pdf' });
-    Object.defineProperty(input, 'files', { value: [file] });
+    const input = inputWithFile(file);
 
     component.onLogoSelected({ target: input } as unknown as Event);
 
     expect(component.logoError()).toContain('PNG');
+  });
+
+  it('replaces the OG text field with a picker that shows the default state', async () => {
+    await setup({ tab: 'seo' });
+
+    expect(fixture.nativeElement.querySelector('#seo-og')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('تصویر پیش‌فرض فروشگاه');
+    expect(fixture.nativeElement.textContent).toContain('۱.۹۱:۱');
+    expect(component.ogImagePreview()).toBe('');
+  });
+
+  it('shows the stored OG image after hydration', async () => {
+    await setup({ tab: 'seo' }, {
+      ...structuredClone(SEED),
+      seo: { ...SEED.seo, ogImage: '/media/og-default.jpg' },
+    } as Settings);
+
+    expect(component.ogImagePreview()).toBe('/media/og-default.jpg');
+    expect(
+      fixture.nativeElement.querySelector('img[alt="پیش‌نمایش تصویر اشتراک‌گذاری"]'),
+    ).not.toBeNull();
+  });
+
+  it('previews a picked OG image and uploads it only on save', async () => {
+    stubObjectUrls();
+    await setup({ tab: 'seo' });
+
+    const file = new File(['x'], 'og.png', { type: 'image/png' });
+    component.onOgImageSelected({ target: inputWithFile(file) } as unknown as Event);
+    fixture.detectChanges();
+
+    expect(component.ogImagePreview()).toBe('blob:og-preview');
+    expect(component.seoForm.dirty).toBe(true);
+    expect(service.uploaded).toHaveLength(0);
+
+    component.save();
+    service.save$.next(structuredClone(SEED) as Settings);
+    await settle(fixture);
+
+    expect(service.uploaded).toHaveLength(1);
+    expect(service.uploaded[0].name).toBe('og.png');
+    expect((service.saved as SettingsUpdate).seo.ogImage).toBe('/media/og.png');
+  });
+
+  it('refuses an OG file that is not an allowed image', async () => {
+    await setup({ tab: 'seo' });
+
+    const file = new File(['x'], 'og.gif', { type: 'image/gif' });
+    component.onOgImageSelected({ target: inputWithFile(file) } as unknown as Event);
+
+    expect(component.ogImageError()).toContain('PNG');
+    expect(component.ogImagePreview()).toBe('');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('فقط تصویر PNG');
+  });
+
+  it('refuses an OG image over 2 MB', async () => {
+    await setup({ tab: 'seo' });
+
+    const file = new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.png', {
+      type: 'image/png',
+    });
+    component.onOgImageSelected({ target: inputWithFile(file) } as unknown as Event);
+
+    expect(component.ogImageError()).toContain('۲ مگابایت');
+    expect(service.uploaded).toHaveLength(0);
+  });
+
+  it('removes the OG image, returns to the default and sends an empty string', async () => {
+    await setup({ tab: 'seo' }, {
+      ...structuredClone(SEED),
+      seo: { ...SEED.seo, ogImage: '/media/og-default.jpg' },
+    } as Settings);
+
+    component.removeOgImage();
+
+    expect(component.ogImagePreview()).toBe('');
+    expect(component.seoForm.dirty).toBe(true);
+
+    component.save();
+    service.save$.next(structuredClone(SEED) as Settings);
+    await settle(fixture);
+
+    const sent = (service.saved as SettingsUpdate).seo.ogImage;
+
+    // The server calls `.Trim()` on this value; null would answer 500.
+    expect(sent).toBe('');
+  });
+
+  it('keeps the picked OG file after a failed upload so save can retry', async () => {
+    stubObjectUrls();
+    await setup({ tab: 'seo' });
+    service.failUpload = new Error('offline');
+
+    const file = new File(['x'], 'og.png', { type: 'image/png' });
+    component.onOgImageSelected({ target: inputWithFile(file) } as unknown as Event);
+    component.save();
+    await settle(fixture);
+
+    expect(service.saved).toBeNull();
+    expect(component.saving()).toBe(false);
+    expect(component.saveError()).toContain('بارگذاری');
+    expect(component.ogImagePreview()).toBe('blob:og-preview');
+    expect(component.canSave()).toBe(true);
   });
 
   it('sends the exact eNamad snippet unchanged', async () => {

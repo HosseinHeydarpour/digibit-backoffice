@@ -2,9 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -26,7 +28,8 @@ import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
 import { ToggleSwitch } from 'primeng/toggleswitch';
-import { of, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
+import type { Observable } from 'rxjs';
 
 import { LocationPicker } from '../location-picker/location-picker';
 import type {
@@ -80,21 +83,31 @@ interface GatewayOption {
   readonly reason?: string;
 }
 
-/** The store logo shares the brand/banner limits (PNG/JPG/WebP, 2 MB). */
-const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-const LOGO_MAX = 2 * 1024 * 1024;
+/** The store logo and the OG image share the brand/banner limits (PNG/JPG/WebP, 2 MB). */
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const IMAGE_MAX = 2 * 1024 * 1024;
 
-/** One rule for the store-logo picker; the server repeats the limits. */
-function logoFileError(file: File): string | null {
-  if (!LOGO_TYPES.includes(file.type)) {
+/** One rule for both pickers; the server repeats the limits. */
+function imageFileError(file: File, label: string): string | null {
+  if (!IMAGE_TYPES.includes(file.type)) {
     return 'فقط تصویر PNG، JPG یا WebP مجاز است.';
   }
 
-  if (file.size > LOGO_MAX) {
-    return 'حجم لوگو نباید بیشتر از ۲ مگابایت باشد.';
+  if (file.size > IMAGE_MAX) {
+    return `حجم ${label} نباید بیشتر از ۲ مگابایت باشد.`;
   }
 
   return null;
+}
+
+/**
+ * A failed `POST /media`. The picked file stays in the form, so «ذخیرهٔ همه» is
+ * the retry — no second upload button.
+ */
+class ImageUploadError extends Error {
+  constructor(readonly fileName: string) {
+    super('image upload failed');
+  }
 }
 
 function tabFromUrl(value: string | null): SettingsTab {
@@ -111,6 +124,11 @@ function tabFromUrl(value: string | null): SettingsTab {
  * Secrets are write-only. The inputs start EMPTY next to a «•••• 4321» hint;
  * leaving one empty keeps the stored key, typing replaces it, and the response
  * still carries only the mask.
+ *
+ * Images are a preview until save. Picking the store logo or the OG image only
+ * validates the file and shows a `blob:`; «ذخیرهٔ همه» uploads through
+ * `POST /media` and the payload carries the returned URL. «حذف» on the OG image
+ * sends `''`, never `null` — the server calls `.Trim()` on it.
  *
  * TRACE — changing the store phone and switching tabs:
  *   1. The store form becomes dirty; `dirtyCount` recomputes from its `events`.
@@ -191,6 +209,19 @@ export class SettingsPage {
 
   readonly logoPreview = computed(() => this.logoObjectUrl() || this.logoUrl());
 
+  readonly ogImageUrl = signal('');
+
+  readonly ogImageError = signal<string | null>(null);
+
+  private readonly ogImageFile = signal<File | null>(null);
+
+  private readonly ogImageObjectUrl = signal('');
+
+  readonly ogImagePreview = computed(() => this.ogImageObjectUrl() || this.ogImageUrl());
+
+  /** Focus target after a delete removes the button that had it. */
+  private readonly ogInput = viewChild<ElementRef<HTMLInputElement>>('ogInput');
+
   readonly storeForm = new FormGroup({
     name: new FormControl('', {
       nonNullable: true,
@@ -253,6 +284,10 @@ export class SettingsPage {
     otpTemplateId: new FormControl<number | null>(null),
   });
 
+  /**
+   * SEO owns four text inputs; the OG image is a file picker, so it lives in
+   * signals (`ogImageUrl`) like the store logo instead of a form control.
+   */
   readonly seoForm = new FormGroup({
     metaTitle: new FormControl('', {
       nonNullable: true,
@@ -263,7 +298,6 @@ export class SettingsPage {
       validators: [Validators.maxLength(160)],
     }),
     keywords: new FormControl('', { nonNullable: true }),
-    ogImage: new FormControl('', { nonNullable: true }),
   });
 
   get gatewayOptions(): GatewayOption[] {
@@ -354,6 +388,7 @@ export class SettingsPage {
     window.addEventListener('beforeunload', onBeforeUnload);
     this.destroyRef.onDestroy(() => window.removeEventListener('beforeunload', onBeforeUnload));
     this.destroyRef.onDestroy(() => this.revokeLogo());
+    this.destroyRef.onDestroy(() => this.revokeOgImage());
   }
 
   tabInvalid(tab: SettingsTab): boolean {
@@ -447,12 +482,11 @@ export class SettingsPage {
 
     this.saving.set(true);
 
-    const file = this.logoFile();
-
-    of(file)
+    forkJoin([this.uploadSelected(this.logoFile()), this.uploadSelected(this.ogImageFile())])
       .pipe(
-        switchMap((picked) => (picked ? this.settings.uploadLogo(picked) : of(null))),
-        switchMap((uploaded) => this.settings.save(this.toUpdate(uploaded?.url ?? this.logoUrl()))),
+        switchMap(([logo, og]) =>
+          this.settings.save(this.toUpdate(logo ?? this.logoUrl(), og ?? this.ogImageUrl())),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
@@ -463,6 +497,14 @@ export class SettingsPage {
         },
         error: (error: unknown) => {
           this.saving.set(false);
+
+          if (error instanceof ImageUploadError) {
+            this.saveError.set(
+              `بارگذاری «${error.fileName}» ناموفق بود؛ فایل انتخاب‌شده است. «ذخیرهٔ همه» را دوباره بزن.`,
+            );
+            return;
+          }
+
           this.onSaveError(error);
         },
       });
@@ -546,7 +588,7 @@ export class SettingsPage {
       return;
     }
 
-    const error = logoFileError(file);
+    const error = imageFileError(file, 'لوگو');
 
     if (error !== null) {
       this.logoError.set(error);
@@ -567,6 +609,44 @@ export class SettingsPage {
     this.logoUrl.set('');
     this.logoError.set(null);
     this.storeForm.markAsDirty();
+  }
+
+  onOgImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    const error = imageFileError(file, 'تصویر اشتراک‌گذاری');
+
+    if (error !== null) {
+      this.ogImageError.set(error);
+      input.value = '';
+      return;
+    }
+
+    this.revokeOgImage();
+    this.ogImageFile.set(file);
+    this.ogImageError.set(null);
+    this.ogImageObjectUrl.set(URL.createObjectURL(file));
+    this.seoForm.markAsDirty();
+    // Cleared so picking the same file again after «حذف» still fires `change`.
+    input.value = '';
+  }
+
+  /**
+   * Back to the default: the payload carries an empty string (the server falls
+   * back to `LogoUrl`), never `null` — `Seo.OgImage.Trim()` would 500 on null.
+   */
+  removeOgImage(): void {
+    this.revokeOgImage();
+    this.ogImageFile.set(null);
+    this.ogImageUrl.set('');
+    this.ogImageError.set(null);
+    this.seoForm.markAsDirty();
+    this.ogInput()?.nativeElement.focus();
   }
 
   fieldError(form: FormGroup, name: string): string | null {
@@ -620,6 +700,10 @@ export class SettingsPage {
     this.logoUrl.set(settings.store.logoUrl);
     this.revokeLogo();
     this.logoFile.set(null);
+    this.ogImageUrl.set(settings.seo.ogImage);
+    this.revokeOgImage();
+    this.ogImageFile.set(null);
+    this.ogImageError.set(null);
 
     this.storeForm.reset({
       name: settings.store.name,
@@ -655,7 +739,6 @@ export class SettingsPage {
       metaTitle: settings.seo.metaTitle,
       metaDescription: settings.seo.metaDescription,
       keywords: settings.seo.keywords.join('، '),
-      ogImage: settings.seo.ogImage,
     });
   }
 
@@ -669,7 +752,7 @@ export class SettingsPage {
     }[tab];
   }
 
-  private toUpdate(logoUrl: string): SettingsUpdate {
+  private toUpdate(logoUrl: string, ogImageUrl: string): SettingsUpdate {
     const store = this.storeForm.getRawValue();
     const location = this.locationForm.getRawValue();
     const payment = this.paymentForm.getRawValue();
@@ -698,9 +781,23 @@ export class SettingsPage {
         metaTitle: seo.metaTitle.trim(),
         metaDescription: seo.metaDescription.trim(),
         keywords: this.seoKeywords(),
-        ogImage: seo.ogImage.trim(),
+        // Always a string. «حذف» means `''` (server falls back to LogoUrl);
+        // a null here reaches `Seo.OgImage.Trim()` and answers 500.
+        ogImage: ogImageUrl.trim(),
       },
     };
+  }
+
+  /** `POST /media` for a picked file, or `null` when the stored URL should stay. */
+  private uploadSelected(file: File | null): Observable<string | null> {
+    if (!file) {
+      return of(null);
+    }
+
+    return this.settings.uploadImage(file).pipe(
+      map((answer) => answer.url),
+      catchError(() => throwError(() => new ImageUploadError(file.name))),
+    );
   }
 
   private revokeLogo(): void {
@@ -709,6 +806,15 @@ export class SettingsPage {
     if (url !== '') {
       URL.revokeObjectURL(url);
       this.logoObjectUrl.set('');
+    }
+  }
+
+  private revokeOgImage(): void {
+    const url = this.ogImageObjectUrl();
+
+    if (url !== '') {
+      URL.revokeObjectURL(url);
+      this.ogImageObjectUrl.set('');
     }
   }
 }

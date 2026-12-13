@@ -31,8 +31,8 @@ export class SettingsService {
     return this.api.post<{ message: string }>(`${SETTINGS_PATH}/sms/test`, {});
   }
 
-  /** `POST /media` with the store logo → the stored URL. */
-  uploadLogo(file: File): Observable<{ url: string }> {
+  /** `POST /media` with one image (store logo or OG image) → the stored URL. */
+  uploadImage(file: File): Observable<{ url: string }> {
     const body = new FormData();
     body.append('file', file);
 

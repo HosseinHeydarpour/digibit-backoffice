@@ -45,6 +45,12 @@ Use it when the super admin must change shop, gateway and SMS details without co
 - **پیامک آزمایشی** فقط وقتی فرستنده و کلید ذخیره شده باشند جواب می‌دهد؛ قالب OTP باید `{code}`
   داشته باشد و سرور هم همین را بررسی می‌کند.
 - **سئو پیش‌نمایش دارد:** عنوان ۷۰ و توضیحات ۱۶۰ کاراکتر، شمارندهٔ زنده و کارت نتیجهٔ جستجو.
+- **تصویر اشتراک‌گذاری آپلود می‌شود، نه تایپ.** انتخاب فایل فقط نوع (PNG/JPG/WebP) و حجم
+  (۲ مگابایت) را بررسی می‌کند و پیش‌نمایش ۱.۹۱:۱ نشان می‌دهد. فایل با «ذخیرهٔ همه» از
+  `POST /media` بالا می‌رود و URL برگشتی در `seo.ogImage` می‌نشیند؛ تا آن لحظه فقط یک
+  `blob:` است و «انصراف» چیزی نمی‌نویسد. «حذف تصویر» رشتهٔ خالی می‌فرستد، نه `null`، چون
+  سرور روی همین مقدار `.Trim()` می‌زند و `null` یعنی خطای ۵۰۰. با خالی‌بودن، تصویر پیش‌فرض
+  فروشگاه و در نبود آن لوگو استفاده می‌شود.
 - **کد اینماد در همین تب ست می‌شود.** همان `<a><img></a>` پنل اینماد را بدون تغییر
   بچسبان؛ همان رشته ذخیره و عیناً در فوتر استورفرانت رندر می‌شود. خالی‌گذاشتن آن تصویر
   پیش‌فرض را برمی‌گرداند.
@@ -72,6 +78,11 @@ Use it when the super admin must change shop, gateway and SMS details without co
 - **Test SMS** works once a sender and key are stored; the OTP template must contain `{code}` and
   the server enforces the same rule.
 - **SEO has a preview:** title 70, description 160, live counters and a search-result card.
+- **The OG image is uploaded, not typed.** Picking a file only checks the type (PNG/JPG/WebP)
+  and the size (2 MB) and shows a 1.91:1 preview. «ذخیرهٔ همه» uploads it through `POST /media`
+  and the returned URL lands in `seo.ogImage`; until then it is only a `blob:`, and cancel writes
+  nothing. «حذف تصویر» sends an empty string, not `null`, because the server calls `.Trim()` on
+  the value and `null` means a 500. Empty falls back to the store OG image and then the logo.
 - **The eNamad code is set on this tab.** Paste the `<a><img></a>` snippet from the eNamad
   panel unchanged; the exact string is stored and rendered verbatim in the storefront footer.
   Leaving it empty restores the default image.
@@ -81,6 +92,10 @@ Use it when the super admin must change shop, gateway and SMS details without co
 <Canvas of={SettingsStories.Default} />
 
 <Canvas of={SettingsStories.PaymentTab} />
+
+<Canvas of={SettingsStories.SeoTab} />
+
+<Canvas of={SettingsStories.SeoWithImage} />
 
 <Canvas of={SettingsStories.Loading} />
 
