@@ -482,7 +482,8 @@ describe('SettingsPage (BO-M01..M07)', () => {
 
     const sent = (service.saved as SettingsUpdate).seo.ogImage;
 
-    // The server calls `.Trim()` on this value; null would answer 500.
+    // Empty string is the explicit «clear» value; the payload never relies on
+    // server null handling.
     expect(sent).toBe('');
   });
 

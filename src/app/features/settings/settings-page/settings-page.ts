@@ -128,7 +128,8 @@ function tabFromUrl(value: string | null): SettingsTab {
  * Images are a preview until save. Picking the store logo or the OG image only
  * validates the file and shows a `blob:`; «ذخیرهٔ همه» uploads through
  * `POST /media` and the payload carries the returned URL. «حذف» on the OG image
- * sends `''`, never `null` — the server calls `.Trim()` on it.
+ * sends `''`, never `null`: an empty string is the explicit «clear» value, so
+ * the payload shape never depends on the server's null handling.
  *
  * TRACE — changing the store phone and switching tabs:
  *   1. The store form becomes dirty; `dirtyCount` recomputes from its `events`.
@@ -642,8 +643,9 @@ export class SettingsPage {
   }
 
   /**
-   * Back to the default: the payload carries an empty string (the server falls
-   * back to `LogoUrl`), never `null` — `Seo.OgImage.Trim()` would 500 on null.
+   * Back to the default: an empty string clears the stored image and the server
+   * falls back to `SeoOgImage`, then `LogoUrl`. `null` is tolerated now, but
+   * `''` is the contract and keeps the payload one shape.
    */
   removeOgImage(): void {
     this.revokeOgImage();
@@ -787,8 +789,8 @@ export class SettingsPage {
         metaTitle: seo.metaTitle.trim(),
         metaDescription: seo.metaDescription.trim(),
         keywords: this.seoKeywords(),
-        // Always a string. «حذف» means `''` (server falls back to LogoUrl);
-        // a null here reaches `Seo.OgImage.Trim()` and answers 500.
+        // Always a string: «حذف» sends `''`, which the server reads as «clear»
+        // and falls back to SeoOgImage then LogoUrl.
         ogImage: ogImageUrl.trim(),
       },
     };
