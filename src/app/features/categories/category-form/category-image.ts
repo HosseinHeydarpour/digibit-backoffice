@@ -40,10 +40,3 @@ export function categoryImageErrorMessage(file: File, error: CategoryImageError)
 
   return `حجم فایل بیشتر از ۱ مگابایت است. («${file.name}»)`;
 }
-
-/** The tile's alt text; a nameless draft still gets a usable sentence. */
-export function categoryImageAlt(name: string): string {
-  const trimmed = name.trim();
-
-  return trimmed === '' ? 'تصویر دسته‌بندی' : `تصویر دسته‌بندی ${trimmed}`;
-}

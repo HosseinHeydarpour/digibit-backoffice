@@ -46,7 +46,6 @@ import { CategoriesService } from '../services/categories.service';
 import {
   CATEGORY_IMAGE_ACCEPT,
   CATEGORY_IMAGE_HINT,
-  categoryImageAlt,
   categoryImageErrorMessage,
   validateCategoryImageFile,
 } from './category-image';
@@ -373,10 +372,11 @@ export class CategoryForm {
   private readonly seoDescriptionField =
     viewChild<ElementRef<HTMLTextAreaElement>>('seoDescriptionField');
 
+  /** Empty falls back to the bare name, which is the alt the storefront prints. */
   imageAltFor(): string {
     const typed = this.form.controls.imageAlt.value.trim();
 
-    return typed === '' ? categoryImageAlt(this.form.controls.name.value) : typed;
+    return typed === '' ? this.form.controls.name.value.trim() : typed;
   }
 
   /**
