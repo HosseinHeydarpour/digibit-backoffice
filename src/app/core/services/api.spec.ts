@@ -123,6 +123,25 @@ describe('ApiService', () => {
     expect(error?.isValidation).toBe(true);
   });
 
+  it('reads field errors from a flat 422 body', () => {
+    let error: ApiError | undefined;
+    api.patch<Product>('/products/1/status', { status: 'published' }).subscribe({
+      error: (e) => (error = e),
+    });
+
+    httpMock
+      .expectOne((r) => r.url.endsWith('/products/1/status'))
+      .flush(
+        { message: 'برای انتشار برند و توضیح لازم است.', fields: { brandId: ['برند لازم است.'] } },
+        { status: 422, statusText: 'Unprocessable Content' },
+      );
+
+    expect(error?.status).toBe(422);
+    expect(error?.fieldError('brandId')).toBe('برند لازم است.');
+    expect(error?.message).toContain('برند');
+    expect(error?.isValidation).toBe(true);
+  });
+
   it('maps a network failure (status 0) to ApiError after one retry', async () => {
     vi.useFakeTimers();
     try {

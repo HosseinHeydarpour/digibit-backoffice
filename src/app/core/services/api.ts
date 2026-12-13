@@ -211,8 +211,11 @@ export function toApiError(error: unknown): ApiError {
       title?: string;
       detail?: string;
       errors?: Record<string, string[]>;
+      fields?: Record<string, string[]>;
     } | null;
-    const fields = body?.error?.fields ?? body?.errors;
+    // The gate answers 422 with a flat `{ message, fields }` body, while the
+    // shared envelope nests them under `error` and FluentValidation under `errors`.
+    const fields = body?.error?.fields ?? body?.fields ?? body?.errors;
     const message =
       body?.error?.message ??
       body?.message ??
