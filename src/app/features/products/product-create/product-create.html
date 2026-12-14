@@ -703,7 +703,7 @@
                       for="product-price"
                       class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                     >
-                      قیمت اصلی (تومان) <span class="text-red-500">*</span>
+                      قیمت پایه (تومان) <span class="text-red-500">*</span>
                     </label>
                     <p-inputnumber
                       inputId="product-price"
@@ -717,8 +717,13 @@
                       [showButtons]="false"
                       styleClass="w-full"
                       class="w-full"
-                      placeholder="قیمت اصلی"
+                      placeholder="قیمت پایه"
                     />
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      قیمت فروش هر واریانت مستقل است؛ این عدد فقط برای ساخت واریانت جدید و محصول
+                      بدون واریانت استفاده می‌شود و با ذخیره از کمترین قیمت واریانت‌ها به‌روز
+                      می‌شود.
+                    </p>
                     @if (errorFor('price')) {
                       <p class="mt-1 text-xs text-red-600 dark:text-red-400">
                         {{ errorFor('price') }}
