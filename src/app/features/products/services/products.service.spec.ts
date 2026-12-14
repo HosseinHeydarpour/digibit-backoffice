@@ -137,6 +137,22 @@ describe('ProductsService (BO-F05)', () => {
 
   afterEach(() => httpMock.verify());
 
+  it('uploadMedia() posts one file to /media and returns its URL', async () => {
+    const file = new File(['image-bytes'], 'variant.webp', { type: 'image/webp' });
+    const resultPromise = firstValueFrom(service.uploadMedia(file, 'product'));
+
+    const req = httpMock.expectOne(`${environment.API_BASE_URL}/media`);
+    expect(req.request.method).toBe('POST');
+
+    const body = req.request.body as FormData;
+    expect((body.get('file') as File).name).toBe('variant.webp');
+    expect(body.get('context')).toBe('product');
+
+    req.flush({ url: '/media/variant.webp' });
+
+    await expect(resultPromise).resolves.toBe('/media/variant.webp');
+  });
+
   it('tc 1: list() calls GET /products with the built query and returns a Page', async () => {
     const resultPromise = firstValueFrom(service.list({ query: 'سونی', page: 2, pageSize: 10 }));
 

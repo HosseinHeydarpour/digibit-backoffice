@@ -5,6 +5,9 @@ import type { FormArray, FormGroup } from '@angular/forms';
 import { ConfirmService } from '@core/services/confirm';
 import type { ConfirmOptions } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
+import { of } from 'rxjs';
+
+import { ProductsService } from '../services/products.service';
 
 import { ProductVariantEditor } from './product-variant-editor';
 import { createVariantArray, createVariantGroup } from './variant-form';
@@ -61,6 +64,7 @@ describe('ProductVariantEditor (BO-F10)', () => {
       providers: [
         { provide: ConfirmService, useValue: confirm },
         { provide: ToastService, useValue: toast },
+        { provide: ProductsService, useValue: { uploadMedia: () => of('/media/variant.webp') } },
       ],
     }).compileComponents();
   });
@@ -113,17 +117,25 @@ describe('ProductVariantEditor (BO-F10)', () => {
     mount([{ sku: 'SONY-1', price: 250, stock: 4, attributes: { رنگ: 'مشکی' } }]);
 
     const sku = fixture.nativeElement.querySelector('[data-variant-sku="0"]') as HTMLInputElement;
-    const price = fixture.nativeElement.querySelector(
-      '[data-variant-price="0"]',
-    ) as HTMLInputElement;
+    const price = fixture.nativeElement.querySelector('#variant-price-0') as HTMLInputElement;
     const stock = fixture.nativeElement.querySelector(
       '[data-variant-stock="0"]',
     ) as HTMLInputElement;
 
     expect(sku.value).toBe('SONY-1');
-    expect(price.value).toBe('250');
+    expect(array.at(0).get('price')?.value).toBe(250);
+    expect(price.value).toBe('۲۵۰');
     expect(stock.value).toBe('4');
     expect(text()).toContain('مشکی');
+  });
+
+  it('shows grouped Persian digits in the price input', () => {
+    mount([{ sku: 'SONY-BIG', price: 2_100_000, stock: 1 }]);
+
+    const price = fixture.nativeElement.querySelector('#variant-price-0') as HTMLInputElement;
+
+    expect(price.value).toContain('٬');
+    expect(array.at(0).get('price')?.value).toBe(2_100_000);
   });
 
   it('tc 1: an empty array shows the shared empty state', () => {

@@ -31,13 +31,28 @@
 // asks, then calls `removeAt`. The same split keeps the row free of ToastService
 // and makes its story trivial to mount.
 
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import type { AbstractControl, FormGroup } from '@angular/forms';
+import { ApiError } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { TomanPipe } from '@shared/pipes/toman.pipe';
+import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
+
+import { compressImageFile } from '../product-gallery/compress-image';
+import { imageFileErrorMessage, validateImageFile } from '../product-gallery/gallery-form';
+import { ProductsService } from '../services/products.service';
 
 import {
   VARIANT_ATTRIBUTE_SUGGESTIONS,
@@ -55,7 +70,14 @@ import {
 
 @Component({
   selector: 'app-product-variant-row',
-  imports: [AssetUrlPipe, InputText, ReactiveFormsModule, PersianDigitsPipe, TomanPipe],
+  imports: [
+    AssetUrlPipe,
+    InputNumber,
+    InputText,
+    ReactiveFormsModule,
+    PersianDigitsPipe,
+    TomanPipe,
+  ],
   templateUrl: './product-variant-row.html',
   // A custom element is `display: inline` until told otherwise, and the editor
   // separates rows with `space-y-*` (sibling margins), which an inline box
@@ -77,6 +99,16 @@ export class ProductVariantRow {
   readonly duplicate = output<void>();
 
   private readonly fb = inject(FormBuilder);
+
+  private readonly products = inject(ProductsService);
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** True while the picked image is uploading; the field and button stay disabled. */
+  readonly uploadingImage = signal(false);
+
+  /** A local sentence for a rejected file or a failed upload. */
+  readonly imageUploadError = signal<string | null>(null);
 
   /**
    * A detached array returned when the group is malformed.
@@ -211,6 +243,61 @@ export class ProductVariantRow {
 
   imageError(): string | null {
     return variantImageError(this.imageUrl);
+  }
+
+  /**
+   * Picks one file, compresses it, uploads it to `/media` and writes the returned
+   * URL into the same `imageUrl` control the text field edits.
+   *
+   * The URL field stays: an operator who already has a CDN URL can still paste
+   * it, and the no-JS path never depended on a picker. The server owns the real
+   * type/size limits; `validateImageFile` only catches the obvious rejections
+   * before the upload.
+   */
+  async uploadImage(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    if (!file || this.uploadingImage()) {
+      return;
+    }
+
+    this.imageUploadError.set(null);
+    const validation = validateImageFile(file);
+
+    if (validation !== null) {
+      this.imageUploadError.set(imageFileErrorMessage(file, validation));
+      input.value = '';
+      return;
+    }
+
+    this.uploadingImage.set(true);
+
+    try {
+      const stored = await compressImageFile(file);
+      this.products
+        .uploadMedia(stored, 'product')
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (url) => {
+            this.imageUrl.setValue(url);
+            this.imageUrl.markAsDirty();
+            this.imageUrl.markAsTouched();
+            this.uploadingImage.set(false);
+          },
+          error: (error: unknown) => {
+            this.uploadingImage.set(false);
+            this.imageUploadError.set(
+              error instanceof ApiError ? error.message : 'بارگذاری تصویر واریانت ناموفق بود.',
+            );
+          },
+        });
+    } catch {
+      this.uploadingImage.set(false);
+      this.imageUploadError.set('بارگذاری تصویر واریانت ناموفق بود.');
+    } finally {
+      input.value = '';
+    }
   }
 
   attributeError(pair: AbstractControl): string | null {

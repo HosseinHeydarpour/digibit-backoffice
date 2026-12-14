@@ -705,14 +705,19 @@
                     >
                       قیمت اصلی (تومان) <span class="text-red-500">*</span>
                     </label>
-                    <input
-                      id="product-price"
-                      type="number"
-                      min="1"
-                      pInputText
+                    <p-inputnumber
+                      inputId="product-price"
                       formControlName="price"
+                      mode="decimal"
+                      locale="fa-IR"
+                      [useGrouping]="true"
+                      [min]="1"
+                      [minFractionDigits]="0"
+                      [maxFractionDigits]="0"
+                      [showButtons]="false"
+                      styleClass="w-full"
+                      class="w-full"
                       placeholder="قیمت اصلی"
-                      class="w-full text-left"
                     />
                     @if (errorFor('price')) {
                       <p class="mt-1 text-xs text-red-600 dark:text-red-400">

@@ -107,15 +107,19 @@
       >
         قیمت (تومان) <span class="text-red-500">*</span>
       </label>
-      <input
-        [id]="'variant-price-' + index()"
-        type="number"
-        min="1"
-        inputmode="decimal"
-        pInputText
+      <p-inputnumber
+        [inputId]="'variant-price-' + index()"
         formControlName="price"
+        mode="decimal"
+        locale="fa-IR"
+        [useGrouping]="true"
+        [min]="1"
+        [minFractionDigits]="0"
+        [maxFractionDigits]="0"
+        [showButtons]="false"
         [attr.data-variant-price]="index()"
-        class="w-full text-left"
+        styleClass="w-full"
+        class="w-full"
       />
       @if (priceError(); as message) {
         <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ message }}</p>
@@ -134,15 +138,19 @@
       >
         قیمت با تخفیف (تومان)
       </label>
-      <input
-        [id]="'variant-discount-price-' + index()"
-        type="number"
-        min="0"
-        inputmode="decimal"
-        pInputText
+      <p-inputnumber
+        [inputId]="'variant-discount-price-' + index()"
         formControlName="discountPrice"
+        mode="decimal"
+        locale="fa-IR"
+        [useGrouping]="true"
+        [min]="0"
+        [minFractionDigits]="0"
+        [maxFractionDigits]="0"
+        [showButtons]="false"
         [attr.data-variant-discount-price]="index()"
-        class="w-full text-left"
+        styleClass="w-full"
+        class="w-full"
       />
       @if (discountError(); as message) {
         <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ message }}</p>
@@ -217,6 +225,36 @@
             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
               خالی بگذارید یا آدرس کامل تصویر را وارد کنید.
             </p>
+          }
+
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <label
+              [for]="'variant-image-file-' + index()"
+              class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/5 px-3 text-xs font-medium text-primary transition hover:bg-primary/10 max-sm:min-h-11 dark:border-primary/40 dark:bg-primary/10"
+              [class.pointer-events-none]="uploadingImage()"
+              [class.opacity-60]="uploadingImage()"
+            >
+              <i
+                [class]="uploadingImage() ? 'pi pi-spinner pi-spin' : 'pi pi-upload'"
+                class="text-xs"
+                aria-hidden="true"
+              ></i>
+              {{ uploadingImage() ? 'در حال بارگذاری…' : 'انتخاب فایل' }}
+            </label>
+            <input
+              [id]="'variant-image-file-' + index()"
+              type="file"
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              class="sr-only"
+              (change)="uploadImage($event)"
+              [disabled]="uploadingImage()"
+              data-variant-image-upload
+            />
+            <span class="text-[11px] text-gray-400 dark:text-gray-500">PNG، JPG یا WebP</span>
+          </div>
+
+          @if (imageUploadError(); as message) {
+            <p role="alert" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ message }}</p>
           }
         </div>
       </div>

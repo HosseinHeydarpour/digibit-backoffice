@@ -255,6 +255,21 @@ export class ProductsService {
     });
   }
 
+  /**
+   * `POST /media` → the stored file's URL.
+   *
+   * The media endpoint is the one uploader; the gallery attaches the URL to the
+   * product afterwards, while a variant row only needs the URL for its own
+   * `imageUrl` control.
+   */
+  uploadMedia(file: File, context = 'product'): Observable<string> {
+    const body = new FormData();
+    body.append('file', file);
+    body.append('context', context);
+
+    return this.api.post<{ url: string }>('/media', body).pipe(map((answer) => answer.url));
+  }
+
   /** `GET /products/:id/audit` — price/stock changes, newest first (UI-022). */
   audit(id: EntityId): Observable<readonly ProductAuditEntry[]> {
     type RawAudit = Omit<ProductAuditEntry, 'createdAt'> & { createdAt: string | number };

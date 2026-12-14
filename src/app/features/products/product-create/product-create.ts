@@ -39,6 +39,7 @@ import type { SeoLengthTone } from '@shared/utils/seo';
 import { slugify } from '@shared/utils/slugify';
 import { PrimeTemplate } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
+import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
@@ -218,6 +219,7 @@ interface InventorySnapshot {
     AssetUrlPipe,
     PageHeader,
     Dialog,
+    InputNumber,
     InputText,
     LoadingDirective,
     PersianDatePipe,
