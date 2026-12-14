@@ -95,7 +95,7 @@ describe('AccessPage (UI-007)', () => {
     component.userForm.setValue({
       fullName: 'رضا کریمی',
       email: 'reza@example.com',
-      password: 'Str0ngPass!',
+      password: 'Str0ngPass!2026',
     });
     component.togglePermission('media.manage', true);
     component.saveUser();
@@ -103,10 +103,23 @@ describe('AccessPage (UI-007)', () => {
     expect(service.createUser).toHaveBeenCalledWith({
       fullName: 'رضا کریمی',
       email: 'reza@example.com',
-      password: 'Str0ngPass!',
+      password: 'Str0ngPass!2026',
       permissions: ['media.manage'],
     });
     expect(toast.success).toHaveBeenCalledWith('ادمین جدید ساخته شد.');
+  });
+
+  it('keeps a weak password in the dialog with the rule that failed', () => {
+    component.openCreateUser();
+    component.userForm.setValue({
+      fullName: 'رضا کریمی',
+      email: 'reza@example.com',
+      password: 'Short1!',
+    });
+    component.saveUser();
+
+    expect(service.createUser).not.toHaveBeenCalled();
+    expect(component.passwordError()).toBe('رمز عبور باید حداقل ۱۲ کاراکتر باشد.');
   });
 
   it('saves one admin permissions from the dialog', () => {

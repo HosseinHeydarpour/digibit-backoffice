@@ -265,11 +265,23 @@
   [style]="{ width: '95vw', maxWidth: '40rem' }"
 >
   <form [formGroup]="userForm" (ngSubmit)="saveUser()" class="space-y-4">
-    <app-form-field controlName="fullName" label="نام و نام خانوادگی" inputId="admin-name">
+    <app-form-field
+      controlName="fullName"
+      label="نام و نام خانوادگی"
+      inputId="admin-name"
+      [error]="fullNameError()"
+      [serverError]="userError()"
+    >
       <input pInputText id="admin-name" formControlName="fullName" class="w-full" />
     </app-form-field>
 
-    <app-form-field controlName="email" label="ایمیل" inputId="admin-email">
+    <app-form-field
+      controlName="email"
+      label="ایمیل"
+      inputId="admin-email"
+      [error]="emailError()"
+      [serverError]="userError()"
+    >
       <input
         pInputText
         id="admin-email"
@@ -283,7 +295,9 @@
       controlName="password"
       label="رمز عبور"
       inputId="admin-password"
-      hint="حداقل ۸ کاراکتر، شامل حرف و رقم."
+      [error]="passwordError()"
+      [serverError]="userError()"
+      hint="حداقل ۱۲ کاراکتر، شامل حرف بزرگ، حرف کوچک، رقم و علامت."
     >
       <input
         pInputText

@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   FormGroup,
@@ -33,6 +33,7 @@ import { Tag } from 'primeng/tag';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 
 import type { AdminRole, AdminUser } from '../models/access.model';
+import { passwordProblem } from '../password-policy';
 import { AccessService } from '../services/access.service';
 
 /** Persian labels for the permission catalogue. An unknown code stays visible. */
@@ -114,6 +115,11 @@ export class AccessPage {
 
   readonly formError = signal<string | null>(null);
 
+  /** The rejected create request, so each field can show its own server message. */
+  readonly userError = signal<ApiError | null>(null);
+
+  readonly submitted = signal(false);
+
   readonly permissionsUser = signal<AdminUser | null>(null);
 
   readonly userDialog = signal(false);
@@ -137,8 +143,77 @@ export class AccessPage {
     }),
     password: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(8), Validators.maxLength(128)],
+      validators: [Validators.required, Validators.maxLength(128)],
     }),
+  });
+
+  /** Re-evaluates the error messages while the dialog is being corrected. */
+  private readonly changes = toSignal(this.userForm.valueChanges, {
+    initialValue: this.userForm.getRawValue(),
+  });
+
+  readonly fullNameError = computed<string | null>(() => {
+    this.changes();
+
+    if (!this.submitted()) {
+      return null;
+    }
+
+    const control = this.userForm.controls.fullName;
+
+    if (control.hasError('required')) {
+      return 'نام و نام خانوادگی را وارد کنید.';
+    }
+
+    if (control.hasError('maxlength')) {
+      return 'نام و نام خانوادگی حداکثر ۱۵۰ کاراکتر است.';
+    }
+
+    return null;
+  });
+
+  readonly emailError = computed<string | null>(() => {
+    this.changes();
+
+    if (!this.submitted()) {
+      return null;
+    }
+
+    const control = this.userForm.controls.email;
+
+    if (control.hasError('required')) {
+      return 'ایمیل را وارد کنید.';
+    }
+
+    if (control.hasError('email')) {
+      return 'ایمیل معتبر وارد کنید.';
+    }
+
+    if (control.hasError('maxlength')) {
+      return 'ایمیل حداکثر ۲۰۰ کاراکتر است.';
+    }
+
+    return null;
+  });
+
+  readonly passwordError = computed<string | null>(() => {
+    this.changes();
+
+    if (!this.submitted()) {
+      return null;
+    }
+
+    const control = this.userForm.controls.password;
+
+    if (control.hasError('required')) {
+      return 'رمز عبور را وارد کنید.';
+    }
+
+    if (control.hasError('maxlength')) {
+      return 'رمز عبور حداکثر ۱۲۸ کاراکتر است.';
+    }
+
+    return passwordProblem(control.value, this.userForm.controls.email.value);
   });
 
   readonly roleForm = new FormGroup({
@@ -156,6 +231,9 @@ export class AccessPage {
   ]);
 
   constructor() {
+    this.userForm.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.userError.set(null));
     this.load();
   }
 
@@ -189,6 +267,8 @@ export class AccessPage {
     }
 
     this.formError.set(null);
+    this.userError.set(null);
+    this.submitted.set(false);
     this.selectedPermissions.set([]);
     this.userForm.reset({ fullName: '', email: '', password: '' });
     this.userDialog.set(true);
@@ -206,14 +286,16 @@ export class AccessPage {
     }
 
     this.formError.set(null);
+    this.userError.set(null);
+    this.submitted.set(true);
     this.userForm.markAllAsTouched();
 
-    if (this.userForm.invalid) {
-      this.formError.set('نام، ایمیل معتبر و رمز حداقل ۸ کاراکتری الزامی است.');
+    const value = this.userForm.getRawValue();
+
+    if (this.userForm.invalid || passwordProblem(value.password, value.email) !== null) {
       return;
     }
 
-    const value = this.userForm.getRawValue();
     this.saving.set(true);
 
     this.access
@@ -233,7 +315,13 @@ export class AccessPage {
         },
         error: (error: unknown) => {
           this.saving.set(false);
-          this.formError.set(error instanceof ApiError ? error.message : 'ساخت ادمین ناموفق بود.');
+
+          if (error instanceof ApiError) {
+            this.userError.set(error);
+            this.formError.set(error.fields ? null : error.message);
+          } else {
+            this.formError.set('ساخت ادمین ناموفق بود.');
+          }
         },
       });
   }

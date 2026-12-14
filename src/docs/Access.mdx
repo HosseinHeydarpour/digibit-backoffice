@@ -21,23 +21,36 @@ defines a role with a known grant set. Before this page those operations were Sw
 
 ## چطور / How to use
 
-«ادمین جدید» نام، ایمیل، رمز حداقل ۸ کاراکتری و مجوزها را می‌گیرد. کلید مجوزها دیالوگ انتخاب
-دسترسی همان ادمین را باز می‌کند؛ نقش از یک select در همان ردیف انتساب می‌شود. نقش‌ها کارت جدا
-دارند و فقط نقش غیرسیستمی ویرایش یا حذف می‌شود.
+«ادمین جدید» نام، ایمیل، رمز و مجوزها را می‌گیرد. رمز باید حداقل ۱۲ کاراکتر باشد و حرف بزرگ،
+حرف کوچک، رقم و علامت داشته باشد و با ایمیل یکسان نباشد. کلید مجوزها دیالوگ انتخاب دسترسی همان
+ادمین را باز می‌کند؛ نقش از یک select در همان ردیف انتساب می‌شود. نقش‌ها کارت جدا دارند و فقط نقش
+غیرسیستمی ویرایش یا حذف می‌شود.
 
-New admin takes a name, email, 8+ character password and grants. The key button opens that admin's
-grant dialog; the role is assigned from the row's select. Roles have their own cards, and only a
-non-system role can be edited or deleted.
+New admin takes a name, email, password and grants. The password must be at least 12 characters
+with an uppercase letter, a lowercase letter, a digit, a symbol, and must not equal the email. The
+key button opens that admin's grant dialog; the role is assigned from the row's select. Roles have
+their own cards, and only a non-system role can be edited or deleted.
+
+هر خطای اعتبارسنجی زیر همان فیلد نوشته می‌شود، نه به‌صورت یک پیام کلی بالای فرم؛ خطای سرور هم
+از `fields` روی همان فیلد می‌نشیند.
+
+Every validation error appears under its own field instead of one generic banner, and a server
+error is mapped from `fields` onto the same field.
 
 ## منطق / Logic
 
+رمز با همان قاعدهٔ سرور (`PasswordPolicy`) در مرورگر هم بررسی می‌شود تا کاربر قبل از ارسال
+بداند کدام شرط کم است؛ فهرست رمزهای رایج فقط روی سرور است و خطایش زیر فیلد رمز برمی‌گردد.
 مجوزها از `/admin/permissions` خوانده می‌شوند، پس یک رشتهٔ ساختگی در مرورگر به وجود نمی‌آید. نقش
 سیستمی (مدیر کل) نمایش داده می‌شود ولی دکمه ندارد؛ سرور هم ویرایش و حذفش را رد می‌کند. تغییر نقش
 یا مجوز، توکن‌های آن حساب را باطل می‌کند تا دسترسی قدیمی زنده نماند.
 
-Grants come from `/admin/permissions`, so the browser cannot invent a permission string. The system
-role is shown without buttons; the server also refuses to edit or delete it. Changing a role or grant
-set revokes that account's refresh tokens so an old grant cannot survive.
+The browser checks the same policy as the server (`PasswordPolicy`) so the user knows which rule
+is missing before submitting; the common-password list stays server-side and its error comes back
+under the password field. Grants come from `/admin/permissions`, so the browser cannot invent a
+permission string. The system role is shown without buttons; the server also refuses to edit or
+delete it. Changing a role or grant set revokes that account's refresh tokens so an old grant
+cannot survive.
 
 ## پیش‌نمایش / Preview
 
