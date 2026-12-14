@@ -850,6 +850,24 @@ re-runs the same request.
 - **چرا یک قیمت ثابت برای محصول نه:** واریانت ۶۴ گیگ و ۱ ترابایت می‌توانند قیمت متفاوت داشته
   باشند؛ یکی‌کردنشان باعث می‌شود سبد مبلغی را بگیرد که صفحه نشان نداده است.
 
+## Price fields: digits in, Toman out
+
+- The product and variant price fields use a small `appPriceInput` accessor, not PrimeNG
+  InputNumber. InputNumber dropped the first `1` typed into an empty RTL field (`123` became
+  `۲۳`), which made a price starting with 1 impossible to enter.
+- Typing accepts Persian, Arabic-Indic or Latin digits. The field shows raw digits while focused,
+  groups on blur (`۱۰٬۰۰۰`), and writes a plain number into the form.
+- A «۱۰٬۰۰۰ تومان» hint sits under the base, variant and discount fields so the entered amount is
+  readable without counting zeros.
+
+**فارسی**
+
+- فیلدهای قیمت با یک accessor کوچک `appPriceInput` کار می‌کنند، نه InputNumber؛ InputNumber
+  اولین رقم «۱» را در فیلد خالی RTL می‌خورد (`۱۲۳` می‌شد `۲۳`).
+- ورودی رقم فارسی، عربی یا لاتین را می‌پذیرد؛ هنگام تایپ رقم خام و بعد از blur با جداکننده
+  (`۱۰٬۰۰۰`) نمایش داده می‌شود و عدد ساده در فرم ذخیره می‌شود.
+- زیر فیلدهای قیمت پایه، قیمت واریانت و تخفیف، مبلغ به تومان نوشته می‌شود تا صفرها شمرده نشوند.
+
 ## Variant discount and price history (UI-002, UI-022)
 
 - **The discount price is a real field of the variant row.** Save always sends it, `null` included;
