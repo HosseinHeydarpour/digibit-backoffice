@@ -19,6 +19,7 @@ import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { LoadingDirective } from '@shared/directives/loading.directive';
+import { ApiError } from '@shared/models';
 import type { SelectOption, TicketStatus } from '@shared/models';
 import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
@@ -26,6 +27,7 @@ import { ButtonDirective } from 'primeng/button';
 import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
+import { firstValueFrom } from 'rxjs';
 
 import type { TicketAgent, TicketDetail } from '../models/ticket.model';
 import { TicketsService } from '../services/tickets.service';
@@ -33,6 +35,43 @@ import { ticketDepartment, ticketNumber as displayTicketNumber } from '../ticket
 import { TICKET_PRIORITY_META, TICKET_TRANSITIONS, ticketStatusMeta } from '../ticket-labels';
 
 import type { TicketDetailResult } from './ticket-detail.resolver';
+
+type AttachmentKind = 'image' | 'pdf' | 'word' | 'file';
+
+interface PendingAttachment {
+  readonly key: string;
+  readonly file: File;
+  readonly kind: AttachmentKind;
+  readonly label: string;
+  readonly sizeLabel: string;
+  readonly previewUrl: string;
+}
+
+const ATTACHMENT_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'pdf', 'doc', 'docx'];
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+
+function attachmentKind(file: File): AttachmentKind {
+  const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+
+  if (file.type.startsWith('image/')) return 'image';
+  if (file.type === 'application/pdf' || extension === 'pdf') return 'pdf';
+  if (extension === 'doc' || extension === 'docx' || file.type.includes('word')) return 'word';
+  return 'file';
+}
+
+function attachmentLabel(kind: AttachmentKind): string {
+  if (kind === 'image') return 'IMG';
+  if (kind === 'pdf') return 'PDF';
+  if (kind === 'word') return 'DOC';
+  return 'FILE';
+}
+
+function attachmentSize(bytes: number): string {
+  const kb = bytes / 1024;
+  const format = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: kb < 1024 ? 0 : 1 });
+  const shown = kb < 1024 ? Math.max(1, Math.round(kb)) : kb / 1024;
+  return kb < 1024 ? `${format.format(shown)} کیلوبایت` : `${format.format(shown)} مگابایت`;
+}
 
 /**
  * One ticket and its thread — `/tickets/:id` (BO-O02..O05).
@@ -116,6 +155,12 @@ export class TicketDetailPage {
 
   readonly bodyControl = new FormControl('', { nonNullable: true });
 
+  readonly attachments = signal<PendingAttachment[]>([]);
+
+  readonly fileError = signal<string | null>(null);
+
+  private attachmentSequence = 0;
+
   readonly statusOptions = computed<SelectOption<TicketStatus>[]>(() => {
     const ticket = this.ticket();
 
@@ -145,6 +190,8 @@ export class TicketDetailPage {
   constructor() {
     // The GET already marked it read; the sidebar badge is a different request.
     this.unread.refresh();
+
+    this.destroyRef.onDestroy(() => this.releaseAttachmentUrls());
 
     if (this.canManage()) {
       this.tickets
@@ -195,6 +242,76 @@ export class TicketDetailPage {
   formatSize(size: number): string {
     const kb = Math.max(1, Math.round(size / 1024));
     return `${new Intl.NumberFormat('fa-IR').format(kb)} کیلوبایت`;
+  }
+
+  onFilesPicked(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const chosen = Array.from(input.files ?? []);
+    input.value = '';
+
+    if (chosen.length === 0) return;
+
+    const rejected: string[] = [];
+    const current = this.attachments();
+    const added: PendingAttachment[] = [];
+
+    for (const file of chosen) {
+      const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+      const duplicate = [...current, ...added].some(
+        (item) =>
+          item.file.name === file.name &&
+          item.file.size === file.size &&
+          item.file.lastModified === file.lastModified,
+      );
+
+      if (duplicate) continue;
+
+      if (!ATTACHMENT_EXTENSIONS.includes(extension) || file.size > MAX_ATTACHMENT_BYTES) {
+        rejected.push(file.name);
+        continue;
+      }
+
+      const kind = attachmentKind(file);
+      this.attachmentSequence += 1;
+      added.push({
+        key: `attachment-${this.attachmentSequence}`,
+        file,
+        kind,
+        label: attachmentLabel(kind),
+        sizeLabel: attachmentSize(file.size),
+        previewUrl: URL.createObjectURL(file),
+      });
+    }
+
+    this.attachments.set([...current, ...added]);
+    this.fileError.set(
+      rejected.length > 0
+        ? `پیوست‌های زیر مجاز نیستند (فقط تصویر، PDF یا سند Word تا ۵ مگابایت): ${rejected.join('، ')}`
+        : null,
+    );
+  }
+
+  removeAttachment(key: string): void {
+    const target = this.attachments().find((item) => item.key === key);
+
+    if (target) URL.revokeObjectURL(target.previewUrl);
+
+    this.attachments.update((items) => items.filter((item) => item.key !== key));
+    this.fileError.set(null);
+  }
+
+  previewAttachment(item: PendingAttachment): void {
+    window.open(item.previewUrl, '_blank', 'noopener');
+  }
+
+  private clearAttachments(): void {
+    this.releaseAttachmentUrls();
+    this.attachments.set([]);
+    this.fileError.set(null);
+  }
+
+  private releaseAttachmentUrls(): void {
+    for (const item of this.attachments()) URL.revokeObjectURL(item.previewUrl);
   }
 
   /** Closing without a single agent answer confirms with a warning (tc 10). */
@@ -262,10 +379,10 @@ export class TicketDetailPage {
     }
 
     event.preventDefault();
-    this.send();
+    void this.send();
   }
 
-  send(): void {
+  async send(): Promise<void> {
     const ticket = this.ticket();
     const body = this.bodyControl.value.trim();
 
@@ -275,23 +392,54 @@ export class TicketDetailPage {
 
     this.sending.set(true);
     this.actionError.set(null);
+    this.fileError.set(null);
 
-    this.tickets
-      .reply(ticket.id, { body })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (updated) => {
-          this.sending.set(false);
-          this.live.set(updated);
-          this.bodyControl.setValue('');
-          this.unread.refresh();
-          this.toast.success('پاسخ ارسال شد.');
-        },
-        error: () => {
-          this.sending.set(false);
-          this.actionError.set('ارسال پاسخ ناموفق بود؛ متن حفظ شد.');
-        },
-      });
+    const files = [...this.attachments()];
+    let updated: TicketDetail;
+
+    try {
+      updated = await firstValueFrom(this.tickets.reply(ticket.id, { body }));
+    } catch {
+      this.sending.set(false);
+      this.actionError.set('ارسال پاسخ ناموفق بود؛ متن حفظ شد.');
+      return;
+    }
+
+    const messageId = updated.messages.at(-1)?.id;
+    const uploadErrors: string[] = [];
+
+    for (const item of files) {
+      try {
+        await firstValueFrom(this.tickets.uploadAttachment(ticket.id, item.file, messageId));
+      } catch (error) {
+        const reason = error instanceof ApiError ? error.message : 'ارسال نشد';
+        uploadErrors.push(`${item.file.name}: ${reason}`);
+      }
+    }
+
+    let finalTicket = updated;
+
+    if (files.length > 0) {
+      try {
+        finalTicket = await firstValueFrom(this.tickets.get(ticket.id));
+      } catch {
+        // The reply is already saved; the next load picks up the attachments.
+      }
+    }
+
+    this.sending.set(false);
+    this.live.set(finalTicket);
+    this.bodyControl.setValue('');
+    this.clearAttachments();
+    this.unread.refresh();
+
+    if (uploadErrors.length > 0) {
+      this.actionError.set(
+        `پاسخ ارسال شد، اما این پیوست‌ها ارسال نشدند: ${uploadErrors.join('، ')}`,
+      );
+    }
+
+    this.toast.success('پاسخ ارسال شد.');
   }
 
   reload(): void {

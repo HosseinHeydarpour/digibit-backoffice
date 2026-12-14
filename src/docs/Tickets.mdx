@@ -59,8 +59,15 @@ reply and status change arrive with the later O tasks. The route is guarded by `
 - **Attachments keep their API shape.** The API names files `fileName`; the service maps that to
   `name` so the link renders the filename and an image thumbnail or PDF/Word icon.
 - **The composer follows the keyboard contract.** Enter sends, Shift+Enter adds a line,
-  Ctrl+Enter sends too. An empty box sends nothing, a failed send keeps the text, and a successful
-  answer appends to the thread and clears the box.
+  Ctrl+Enter sends too. An empty box sends nothing, a failed send keeps the text and its pending
+  files, and a successful answer appends to the thread and clears the box and chips.
+- **Agents attach files the same way customers do.** The paperclip opens the native picker for
+  PNG/JPEG/WebP, PDF and Word documents up to 5 MB each. Every selected file becomes a chip with
+  an image thumbnail or PDF/DOC badge, name and size; clicking it previews the file in a new tab
+  and the × removes it before sending. The reply is posted first, then each file is uploaded
+  with the new message id so it renders under that bubble instead of the first message.
+- **فارسی:** کارشناس هم مثل مشتری پیوست می‌فرستد: چیپ نوع‌دار با پیش‌نمایش و حذف، حداکثر ۵
+  مگابایت برای هر فایل، و اتصال هر فایل به همان پیام پاسخ تا زیر حباب درست نمایش داده شود.
 - **Closing asks, and warns when nobody answered.** Reopening a closed ticket needs the same
   `tickets.manage` grant as every other status action; it used to ask for `settings.write`, which a
   support role does not carry.

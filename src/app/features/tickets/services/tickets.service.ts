@@ -103,6 +103,24 @@ export class TicketsService {
       .pipe(map(mapDetail));
   }
 
+  /**
+   * Uploads one reply attachment (PNG/JPEG/WebP, PDF or Word, up to 5 MB).
+   * `messageId` binds the file to the reply it came with so the thread renders it
+   * under that bubble instead of the first message.
+   */
+  uploadAttachment(id: string, file: File, messageId?: string): Observable<void> {
+    const body = new FormData();
+    body.append('file', file);
+
+    if (messageId) {
+      body.append('messageId', messageId);
+    }
+
+    return this.api
+      .post<unknown>(`${TICKETS_PATH}/${encodeURIComponent(id)}/attachments`, body)
+      .pipe(map(() => undefined));
+  }
+
   changeStatus(id: string, input: TicketStatusChange): Observable<TicketDetail> {
     return this.api
       .patch<TicketDetailRaw>(`${TICKETS_PATH}/${encodeURIComponent(id)}/status`, input)

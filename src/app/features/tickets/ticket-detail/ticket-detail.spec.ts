@@ -54,8 +54,12 @@ class TicketsServiceStub {
 
   status: string | null = null;
 
+  uploads: { file: File; messageId?: string }[] = [];
+
+  private current: TicketDetail = structuredClone(TICKET);
+
   get() {
-    return of(structuredClone(TICKET));
+    return of(structuredClone(this.current));
   }
 
   agents() {
@@ -64,8 +68,7 @@ class TicketsServiceStub {
 
   reply(_id: string, input: { body: string }) {
     this.sent = input.body;
-
-    return of({
+    this.current = {
       ...structuredClone(TICKET),
       messages: [
         ...TICKET.messages,
@@ -78,7 +81,15 @@ class TicketsServiceStub {
           attachments: [],
         },
       ],
-    });
+    };
+
+    return of(structuredClone(this.current));
+  }
+
+  uploadAttachment(_id: string, file: File, messageId?: string) {
+    this.uploads.push({ file, messageId });
+
+    return of(undefined);
   }
 
   assign(_id: string, input: { userId: string | null }) {
@@ -110,6 +121,8 @@ describe('TicketDetailPage (BO-O02..O05)', () => {
     service = new TicketsServiceStub();
     confirm = vi.fn().mockResolvedValue(true);
     unread = { refresh: vi.fn() };
+    URL.createObjectURL = vi.fn(() => 'blob:mock');
+    URL.revokeObjectURL = vi.fn();
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailPage],
@@ -183,6 +196,63 @@ describe('TicketDetailPage (BO-O02..O05)', () => {
     expect(unread.refresh).toHaveBeenCalled();
   });
 
+  it('adds typed chips, previews a file and removes it', async () => {
+    await mount();
+    const image = new File(['pixels'], 'کارت ملی.png', { type: 'image/png', lastModified: 1 });
+    component.onFilesPicked({ target: { files: [image], value: '' } } as unknown as Event);
+    await settle(fixture);
+
+    const chip = fixture.nativeElement.querySelector('.td-file-chip');
+    expect(chip.textContent).toContain('کارت ملی.png');
+    expect(chip.querySelector('img')).toBeTruthy();
+
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    chip.querySelector('.td-file-open').click();
+    expect(open).toHaveBeenCalledWith('blob:mock', '_blank', 'noopener');
+
+    chip.querySelector('.td-file-remove').click();
+    await settle(fixture);
+
+    expect(component.attachments()).toHaveLength(0);
+    expect(fixture.nativeElement.querySelector('.td-file-chip')).toBeNull();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock');
+    open.mockRestore();
+  });
+
+  it('rejects a disallowed file type and shows the PDF badge', async () => {
+    await mount();
+    component.onFilesPicked({
+      target: { files: [new File(['x'], 'bad.exe')], value: '' },
+    } as unknown as Event);
+    await settle(fixture);
+
+    expect(component.attachments()).toHaveLength(0);
+    expect(text()).toContain('bad.exe');
+
+    component.onFilesPicked({
+      target: { files: [new File(['%PDF'], 'report.pdf', { type: 'application/pdf' })], value: '' },
+    } as unknown as Event);
+    await settle(fixture);
+
+    const chip = fixture.nativeElement.querySelector('.td-file-chip.is-pdf');
+    expect(chip.textContent).toContain('PDF');
+    expect(chip.textContent).toContain('report.pdf');
+  });
+
+  it('uploads the reply attachments with the new message id', async () => {
+    await mount();
+    const file = new File(['%PDF'], 'report.pdf', { type: 'application/pdf' });
+    component.onFilesPicked({ target: { files: [file], value: '' } } as unknown as Event);
+    component.bodyControl.setValue('فایل پیوست شد.');
+
+    await component.send();
+    await settle(fixture);
+
+    expect(service.uploads).toEqual([{ file, messageId: 'm3' }]);
+    expect(component.bodyControl.value).toBe('');
+    expect(component.attachments()).toHaveLength(0);
+  });
+
   it('does not send on Shift+Enter or an empty box', async () => {
     await mount();
 
@@ -201,7 +271,7 @@ describe('TicketDetailPage (BO-O02..O05)', () => {
     service.reply = () => throwError(() => new Error('offline'));
     component.bodyControl.setValue('متن مهم');
 
-    component.send();
+    await component.send();
     await settle(fixture);
 
     expect(component.bodyControl.value).toBe('متن مهم');

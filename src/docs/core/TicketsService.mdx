@@ -1,0 +1,67 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/TicketsService" />
+
+# TicketsService
+
+`src/app/features/tickets/services/tickets.service.ts`
+
+دروازهٔ واحد صفحه‌های پشتیبانی پنل به API تیکت‌ها؛ صفحه‌ها URL و شکل پاسخ خام را خودشان نمی‌سازند.
+
+One gateway for the panel's support pages to the tickets API; pages never build the URL or decode the raw response shape themselves.
+
+## کاربرد / Use case
+
+**این را بخوان وقتی** صفحهٔ تیکت‌ها، رشتهٔ پیام‌ها، تغییر وضعیت یا تخصیص کارشناس را تغییر می‌دهی یا
+پیوست پاسخ کارشناس را اضافه می‌کنی.
+**این را برای فرم تیکت مشتری در استورفرانت به کار نبر.** آن مسیر در پروژهٔ backend و با
+`StorefrontApiClient` است.
+
+**Read this when** you change the ticket queue, the thread, status changes or assignment, or the
+agent reply attachments.
+**Do not use it for the customer's ticket form in the storefront.** That path lives in the backend
+project and uses `StorefrontApiClient`.
+
+## نحوهٔ استفاده / How to use
+
+```ts
+this.tickets.reply(id, { body }).subscribe((updated) => {
+  const messageId = updated.messages.at(-1)?.id;
+  this.tickets.uploadAttachment(id, file, messageId).subscribe();
+});
+```
+
+- `list(query)` — صف تیکت‌ها با فیلتر وضعیت، اولویت، جستجو و صفحه‌بندی.
+- `get(id)` — یک تیکت کامل با پیام‌ها، پیوست‌ها و تاریخچهٔ وضعیت.
+- `reply(id, { body })` — پاسخ کارشناس؛ پاسخ سرور همان تیکت کامل و به‌روز است.
+- `uploadAttachment(id, file, messageId?)` — یک فایل (`FormData`) را به تیکت می‌فرستد. اگر
+  `messageId` بیاید، فایل به همان پیام وصل می‌شود. اعتبارسنجی نوع و حجم سمت سرور است؛ UI فقط
+  خطا را نشان می‌دهد.
+- `changeStatus` و `assign` — تغییر وضعیت و کارشناس مسئول، هر دو تیکت کامل را برمی‌گردانند.
+- `unreadCount` و `agents` — شمارندهٔ سایدبار و فهرست کارشناسان فعال.
+
+## منطق پشت طراحی / Logic
+
+- **تاریخ‌ها یک‌جا تبدیل می‌شوند.** سرور ISO می‌دهد؛ `mapDetail` همه را به میلی‌ثانیهٔ UTC
+  تبدیل می‌کند تا صفحه‌ها با یک نوع تاریخ کار کنند.
+- **نام فایل دو نام دارد.** API فیلد را `fileName` می‌فرستد و مدل پنل `name` است؛ نقشه‌برداری
+  همین‌جاست تا هر صفحه دوباره `fileName ?? name` ننویسد.
+- **پیوست به پیام وابسته است.** سرور پیوست را با `messageId` زیر همان حباب می‌گذارد؛ اگر
+  فراخوان `messageId` را نفرستد، فایل قدیمی زیر اولین پیام می‌نشیند.
+- **پیام‌های داخلی فقط برای مدیر.** پاسخ تیکت فیلد `internal` دارد، ولی این سرویس آن را برای
+  مشتری نمی‌فرستد؛ فقط سرور تشخیص می‌دهد که مدیر است.
+- **در این فایل چه چیزی عمداً نیست:** هیچ کش، هیچ انتخاب فایل و هیچ تصمیم UI. اعتبارسنجی و
+  نمایش چیپ‌ها در خود صفحه است.
+
+**English**
+
+- **Dates are parsed once.** The server sends ISO strings; `mapDetail` converts them to UTC
+  milliseconds so every page shares one date type.
+- **The file has two names.** The API sends `fileName` and the panel model uses `name`; the map
+  lives here so no page writes `fileName ?? name` again.
+- **An attachment belongs to a message.** The server renders the file under the bubble named by
+  `messageId`; omitting it falls back to the first message.
+- **Internal notes stay admin-only.** The reply payload accepts `internal`, but the server decides
+  whether the caller is an admin.
+- **Deliberately absent:** caching, file picking and UI state. Validation and chips live in the
+  page component.
