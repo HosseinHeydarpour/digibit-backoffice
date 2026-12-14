@@ -29,6 +29,7 @@ export interface TicketAttachment {
   readonly name: string;
   readonly url: string;
   readonly size: number;
+  readonly contentType?: string | null;
 }
 
 /** One message in the thread (BO-O02). */
@@ -50,6 +51,7 @@ export interface TicketStatusHistory {
 }
 
 export interface TicketDetail extends TicketListItem {
+  readonly createdAt?: number;
   readonly messages: readonly TicketMessage[];
   readonly statusHistory: readonly TicketStatusHistory[];
 }

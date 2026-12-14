@@ -17,10 +17,23 @@ const TICKETS_PATH = '/tickets';
 
 type TicketListRaw = Omit<TicketListItem, 'lastMessageAt'> & { lastMessageAt: string | number };
 
-type TicketDetailRaw = Omit<TicketDetail, 'lastMessageAt' | 'messages' | 'statusHistory'> & {
+type RawAttachment = {
+  fileName?: string;
+  name?: string;
+  url: string;
+  size: number;
+  contentType?: string | null;
+};
+
+type TicketDetailRaw = Omit<
+  TicketDetail,
+  'createdAt' | 'lastMessageAt' | 'messages' | 'statusHistory'
+> & {
+  createdAt?: string | number;
   lastMessageAt: string | number;
-  messages: (Omit<TicketDetail['messages'][number], 'createdAt'> & {
+  messages: (Omit<TicketDetail['messages'][number], 'createdAt' | 'attachments'> & {
     createdAt: string | number;
+    attachments?: RawAttachment[];
   })[];
   statusHistory: (Omit<TicketDetail['statusHistory'][number], 'createdAt'> & {
     createdAt: string | number;
@@ -38,9 +51,16 @@ function mapListItem(raw: TicketListRaw): TicketListItem {
 function mapDetail(raw: TicketDetailRaw): TicketDetail {
   return {
     ...mapListItem(raw),
+    createdAt: raw.createdAt === undefined ? undefined : millis(raw.createdAt),
     messages: raw.messages.map((message) => ({
       ...message,
       createdAt: millis(message.createdAt),
+      attachments: (message.attachments ?? []).map((attachment) => ({
+        name: attachment.name ?? attachment.fileName ?? 'پیوست',
+        url: attachment.url,
+        size: attachment.size,
+        contentType: attachment.contentType ?? null,
+      })),
     })),
     statusHistory: raw.statusHistory.map((entry) => ({
       ...entry,

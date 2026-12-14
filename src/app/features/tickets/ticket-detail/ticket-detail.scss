@@ -1,0 +1,263 @@
+:host {
+  display: block;
+}
+
+.td-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 14px;
+  border: 1px solid #f0f1f3;
+  border-radius: 12px;
+  background: #fff;
+  padding: 18px 24px;
+  box-shadow: 0 10px 28px rgb(16 24 40 / 0.04);
+}
+
+.td-meta-item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.td-meta-item span {
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.td-meta-item strong {
+  overflow: hidden;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.td-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.td-toolbar-info,
+.td-toolbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.td-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 18px;
+  padding: 4px 0;
+}
+
+.td-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.td-row.is-agent {
+  justify-content: flex-start;
+}
+
+.td-row.is-customer {
+  justify-content: flex-end;
+}
+
+.td-avatar {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #f97316;
+  box-shadow: 0 6px 16px rgb(15 23 42 / 0.08);
+}
+
+.td-bubble {
+  max-width: 68%;
+  border-radius: 10px;
+  padding: 16px 20px;
+}
+
+.is-agent .td-bubble {
+  border: 1px solid #f1f2f4;
+  background: #fff;
+  color: #374151;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.05);
+}
+
+.is-customer .td-bubble {
+  background: #f97316;
+  color: #fff;
+  box-shadow: 0 8px 22px rgb(249 115 22 / 0.2);
+}
+
+.td-body {
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 2;
+}
+
+.td-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.td-attachment {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #eef0f2;
+  border-radius: 8px;
+  background: #f8fafc;
+  padding: 6px;
+  color: #4b5563;
+  font-size: 11px;
+}
+
+.is-customer .td-attachment {
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+
+.td-attachment img {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.td-attachment-icon {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: #fff;
+  color: #f97316;
+}
+
+.td-attachment-name {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.td-meta-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  color: #9ca3af;
+  font-size: 10px;
+}
+
+.is-customer .td-meta-line {
+  color: rgb(255 255 255 / 0.8);
+}
+
+.td-composer {
+  border: 1px solid #f0f1f3;
+  border-radius: 12px;
+  background: #fff;
+  padding: 16px 20px;
+  box-shadow: 0 10px 30px rgb(16 24 40 / 0.05);
+}
+
+.td-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.td-textarea {
+  width: 100%;
+  min-height: 64px;
+  resize: vertical;
+}
+
+.td-send {
+  flex: 0 0 auto;
+  min-height: 44px;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #ff8a1f, #f9650a) !important;
+  padding-inline: 18px;
+  color: #fff !important;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.td-note {
+  margin-top: 10px;
+  color: #9ca3af;
+  font-size: 10px;
+  text-align: center;
+}
+
+:host-context(.app-dark) .td-meta,
+:host-context(.app-dark) .td-composer {
+  border-color: #374151;
+  background: #1f2937;
+}
+
+:host-context(.app-dark) .td-meta-item strong {
+  color: #f9fafb;
+}
+
+:host-context(.app-dark) .is-agent .td-bubble,
+:host-context(.app-dark) .td-avatar {
+  border-color: #374151;
+  background: #1f2937;
+  color: #e5e7eb;
+}
+
+:host-context(.app-dark) .td-attachment,
+:host-context(.app-dark) .td-attachment-icon {
+  border-color: #374151;
+  background: #111827;
+  color: #e5e7eb;
+}
+
+@media (max-width: 767px) {
+  .td-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 16px 18px;
+  }
+
+  .td-bubble {
+    max-width: 88%;
+  }
+
+  .td-composer-row {
+    flex-wrap: wrap;
+  }
+
+  .td-textarea {
+    flex-basis: 100%;
+  }
+
+  .td-send {
+    margin-inline-start: auto;
+  }
+}

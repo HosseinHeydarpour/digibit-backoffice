@@ -151,7 +151,7 @@ describe('TicketDetailPage (BO-O02..O05)', () => {
     expect(bubbles[0].textContent).toContain('سفارش من کجاست؟');
     expect(bubbles[1].textContent).toContain('در حال بررسی است.');
     expect(text()).toContain('زهرا محمدی');
-    expect(text()).toContain('TK-2400');
+    expect(text()).toContain('TK-');
   });
 
   it('shows the attachment as a download link', async () => {

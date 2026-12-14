@@ -21,6 +21,7 @@ import { PageHeader } from '@shared/components/page-header/page-header';
 import { LoadingDirective } from '@shared/directives/loading.directive';
 import type { SelectOption, TicketStatus } from '@shared/models';
 import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
+import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { ButtonDirective } from 'primeng/button';
 import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
@@ -54,12 +55,14 @@ import type { TicketDetailResult } from './ticket-detail.resolver';
     ErrorState,
     LoadingDirective,
     PersianDatePipe,
+    PersianDigitsPipe,
     ButtonDirective,
     Select,
     Tag,
     Textarea,
   ],
   templateUrl: './ticket-detail.html',
+  styleUrl: './ticket-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TicketDetailPage {
@@ -160,6 +163,25 @@ export class TicketDetailPage {
 
   isAgent(message: { author: 'customer' | 'agent' }): boolean {
     return message.author === 'agent';
+  }
+
+  /** Short customer-facing number: `#45678` rather than the storage code. */
+  ticketNumber(code: string): string {
+    return code.startsWith('TKT-') ? code.slice(code.lastIndexOf('-') + 1) : code.replace(/^#/, '');
+  }
+
+  /** A display department derived from the subject, matching the storefront. */
+  department(subject: string): string {
+    if (subject.includes('پرداخت') || subject.includes('وجه')) return 'مالی و پرداخت‌ها';
+    if (subject.includes('ارسال') || subject.includes('سفارش') || subject.includes('مرجوعی')) {
+      return 'سفارشات و ارسال';
+    }
+    if (subject.includes('محصول')) return 'محصولات';
+    return 'پشتیبانی';
+  }
+
+  isImage(file: { contentType?: string | null }): boolean {
+    return file.contentType?.startsWith('image/') === true;
   }
 
   /** Closing without a single agent answer confirms with a warning (tc 10). */
