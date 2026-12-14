@@ -52,7 +52,12 @@ reply and status change arrive with the later O tasks. The route is guarded by `
 ## Thread, reply and assignment (BO-O02..O08)
 
 - **The thread is one record.** Opening the page marks the ticket read, which is what makes the
-  sidebar badge drop; the messages paint in time order, customer right and agent left.
+  sidebar badge drop; the messages paint in time order, support messages on the right and the
+  customer's orange bubbles on the left, with the attachment previews inside the bubble.
+- **The header mirrors the Arino ticket card.** A four-column meta strip shows the short
+  `#12345` number, the department derived from the subject, the priority and the creation date.
+- **Attachments keep their API shape.** The API names files `fileName`; the service maps that to
+  `name` so the link renders the filename and an image thumbnail or PDF/Word icon.
 - **The composer follows the keyboard contract.** Enter sends, Shift+Enter adds a line,
   Ctrl+Enter sends too. An empty box sends nothing, a failed send keeps the text, and a successful
   answer appends to the thread and clears the box.
