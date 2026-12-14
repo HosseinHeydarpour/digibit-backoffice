@@ -49,11 +49,13 @@ this.contactUnread.refresh();
 
 ## منطق / Logic
 
-هر ۱۰ ثانیه یک درخواست کوچک به `/contact-messages/unread-count` می‌رود و تب مخفی رد
-می‌شود؛ با برگشتن به تب، شمارش فوراً تازه می‌شود. وب‌سوکت اضافه نشد چون برای یک صف پیام
-ساده، یک poll سبک کافی است. خطای poll بج را خراب نمی‌کند و آخرین عدد را نگه می‌دارد.
+هر ۱۰ ثانیه یک درخواست کوچک به `/contact-messages/unread-count` می‌رود و در تب مخفی هم
+ادامه پیدا می‌کند تا زنگ جا نیفتد؛ با برگشتن به تب، شمارش فوراً تازه می‌شود. با زیاد شدن تعداد،
+`playNotificationSound` یک زنگ کوتاه پخش می‌کند. وب‌سوکت اضافه نشد چون برای یک صف پیام ساده،
+یک poll سبک کافی است. خطای poll بج را خراب نمی‌کند و آخرین عدد را نگه می‌دارد.
 
-A small request to `/contact-messages/unread-count` runs every ten seconds, skipped while
-the tab is hidden; returning to the tab refreshes it immediately. No websocket was added
-because a light poll is enough for a simple message queue. A failed poll keeps the last
-number and never breaks the shell.
+A small request to `/contact-messages/unread-count` runs every ten seconds and continues in a
+hidden tab so the chime is not missed; returning to the tab refreshes it immediately. When the
+count grows, `playNotificationSound` plays a short chime. No websocket was added because a light
+poll is enough for a simple message queue. A failed poll keeps the last number and never breaks
+the shell.

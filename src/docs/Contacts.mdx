@@ -40,10 +40,12 @@ The body is rendered as plain text with `whitespace-pre-wrap`, never as HTML, be
 public. `setRead` updates both the row and the badge so the two halves of the page cannot disagree.
 
 بج کنار «پیام‌ها» در سایدبار هر ۱۰ ثانیه یک بار `ContactUnread` را تازه می‌کند، پس پیام تازهٔ
-فرم تماس بدون رفرش دیده می‌شود. همین تعداد، مبنای فیلتر «فقط خوانده‌نشده‌ها» در فهرست است.
+فرم تماس بدون رفرش دیده می‌شود. همین تعداد، مبنای فیلتر «فقط خوانده‌نشده‌ها» در فهرست است. با
+زیاد شدن تعداد، پنل یک زنگ کوتاه دو نُتی پخش می‌کند، حتی اگر تب در پس‌زمینه باشد.
 
 The sidebar badge polls `ContactUnread` every ten seconds, so a new contact-form message shows
-up without a refresh. That same count drives the unread-only filter in the list.
+up without a refresh. That same count drives the unread-only filter in the list. When the count
+grows, the panel plays a short two-note chime, even if the tab is in the background.
 
 ## پیش‌نمایش / Preview
 

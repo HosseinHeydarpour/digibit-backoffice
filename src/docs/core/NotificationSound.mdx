@@ -1,0 +1,52 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/NotificationSound" />
+
+# NotificationSound
+
+`src/app/core/services/notification-sound.ts`
+
+زنگ کوتاه اعلان برای پیام تازهٔ پشتیبانی؛ بدون فایل صوتی و بدون وابستگی جدید.
+
+A short notification chime for a new support message, with no audio file and no new dependency.
+
+---
+
+## کاربرد / Use case
+
+**کِی سراغش برو:** وقتی یک شمارندهٔ پیامِ خوانده‌نشده زیاد می‌شود و می‌خواهی ادمین حتی در تب
+دیگر متوجه شود. `TicketUnread` و `ContactUnread` همین کار را می‌کنند.
+
+**کِی سراغش نرو:** برای هر رفرش یا کاهش شمارنده. زنگ فقط برای «پیام تازه» است، نه هر بار
+عوض شدن عدد.
+
+**Reach for it when** an unread count grows and the admin should notice even from another tab.
+`TicketUnread` and `ContactUnread` already do this.
+
+**Do not reach for it when** the count merely refreshes or drops. The chime means “new
+message”, not “the number changed”.
+
+---
+
+## نحوهٔ استفاده / How to use
+
+تابع را import کن و صدا بزن؛ یا در تست، توکن `NOTIFICATION_SOUND` را با یک تابع ساختگی
+جایگزین کن.
+
+Import the function and call it; in a spec, replace the `NOTIFICATION_SOUND` token with a stub.
+
+```ts
+this.sound();
+```
+
+---
+
+## منطق / Logic
+
+صدا با Web Audio API ساخته می‌شود: دو نُت کوتاه، بدون فایل. مرورگر تا اولین کلیک یا کلید در
+همان صفحه، `AudioContext` را معلق نگه می‌دارد؛ یک listener یک‌باره آن را باز می‌کند. اگر
+مرورگر اجازه ندهد، تابع بی‌صدا رد می‌شود و صفحه خراب نمی‌شود.
+
+The sound is synthesised with the Web Audio API: two short notes, no file. The browser keeps an
+`AudioContext` suspended until the first click or key press in that page; a one-shot listener
+unlocks it. When the browser refuses, the function is a silent no-op and never breaks the page.

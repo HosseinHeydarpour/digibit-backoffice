@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '@core/services/api';
+import { NOTIFICATION_SOUND } from '@core/services/notification-sound.token';
 import { interval, map } from 'rxjs';
 
 const POLL_MS = 10_000;
@@ -11,13 +12,17 @@ const POLL_MS = 10_000;
  * A contact-form submission is written by the public site; the owner only finds
  * out when this poll sees `/contact-messages/unread-count` change. It polls
  * faster than the blog badge because a customer waiting for an answer is the
- * point, and it skips a hidden tab so a background panel costs nothing.
+ * point, and it keeps polling in a hidden tab so the chime can still fire.
  */
 @Injectable({ providedIn: 'root' })
 export class ContactUnread {
   private readonly api = inject(ApiService);
 
+  private readonly sound = inject(NOTIFICATION_SOUND);
+
   private readonly destroyRef = inject(DestroyRef);
+
+  private lastCount: number | null = null;
 
   readonly count = signal(0);
 
@@ -26,11 +31,7 @@ export class ContactUnread {
 
     interval(POLL_MS)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        if (!document.hidden) {
-          this.refresh();
-        }
-      });
+      .subscribe(() => this.refresh());
 
     const onVisible = (): void => {
       if (!document.hidden) {
@@ -51,7 +52,14 @@ export class ContactUnread {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (count) => this.count.set(count),
+        next: (count) => {
+          if (this.lastCount !== null && count > this.lastCount) {
+            this.sound();
+          }
+
+          this.lastCount = count;
+          this.count.set(count);
+        },
         // A badge is decoration; a failed poll must not toast or break the shell.
         error: () => undefined,
       });

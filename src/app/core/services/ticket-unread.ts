@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '@core/services/api';
+import { NOTIFICATION_SOUND } from '@core/services/notification-sound.token';
 import { interval, map } from 'rxjs';
 
 const POLL_MS = 10_000;
@@ -14,15 +15,19 @@ const POLL_MS = 10_000;
  * module refreshes it after opening, replying or closing a ticket.
  *
  * Polling, not websockets: one small request every ten seconds is enough for a support
- * queue, and it keeps the mock honest. The poll skips a hidden tab (tc 9) and a
- * `visibilitychange` listener refreshes the moment the tab comes back, so a
- * returning user never reads a stale number.
+ * queue, and it keeps the mock honest. The poll keeps running in a hidden tab so the
+ * notification chime still reaches an admin working elsewhere, and a
+ * `visibilitychange` listener refreshes the moment the tab comes back.
  */
 @Injectable({ providedIn: 'root' })
 export class TicketUnread {
   private readonly api = inject(ApiService);
 
+  private readonly sound = inject(NOTIFICATION_SOUND);
+
   private readonly destroyRef = inject(DestroyRef);
+
+  private lastCount: number | null = null;
 
   readonly count = signal(0);
 
@@ -31,11 +36,7 @@ export class TicketUnread {
 
     interval(POLL_MS)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        if (!document.hidden) {
-          this.refresh();
-        }
-      });
+      .subscribe(() => this.refresh());
 
     const onVisible = (): void => {
       if (!document.hidden) {
@@ -56,7 +57,14 @@ export class TicketUnread {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (count) => this.count.set(count),
+        next: (count) => {
+          if (this.lastCount !== null && count > this.lastCount) {
+            this.sound();
+          }
+
+          this.lastCount = count;
+          this.count.set(count);
+        },
         // A badge is decoration; a failed poll must not toast or break the shell.
         error: () => undefined,
       });
