@@ -145,7 +145,7 @@
                   class="whitespace-nowrap px-4 py-3 text-xs text-gray-500 dark:text-gray-400"
                   dir="ltr"
                 >
-                  {{ ticket.code }}
+                  #{{ ticketNumber(ticket.code) | persianDigits }}
                 </td>
                 <td class="whitespace-nowrap px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
                   {{ ticket.userName }}
@@ -222,7 +222,9 @@
           <article class="space-y-2 p-4" [class.font-bold]="ticket.unread">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <p class="text-xs text-gray-500 dark:text-gray-400" dir="ltr">{{ ticket.code }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400" dir="ltr">
+                  #{{ ticketNumber(ticket.code) | persianDigits }}
+                </p>
                 <p class="mt-1 flex items-center gap-2 text-sm">
                   @if (ticket.unread) {
                     <i class="pi pi-envelope shrink-0 text-xs text-primary" aria-hidden="true"></i>

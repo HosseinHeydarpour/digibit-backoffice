@@ -29,6 +29,7 @@ import { Textarea } from 'primeng/textarea';
 
 import type { TicketAgent, TicketDetail } from '../models/ticket.model';
 import { TicketsService } from '../services/tickets.service';
+import { ticketDepartment, ticketNumber as displayTicketNumber } from '../ticket-display';
 import { TICKET_PRIORITY_META, TICKET_TRANSITIONS, ticketStatusMeta } from '../ticket-labels';
 
 import type { TicketDetailResult } from './ticket-detail.resolver';
@@ -166,19 +167,10 @@ export class TicketDetailPage {
   }
 
   /** Short customer-facing number: `#45678` rather than the storage code. */
-  ticketNumber(code: string): string {
-    return code.startsWith('TKT-') ? code.slice(code.lastIndexOf('-') + 1) : code.replace(/^#/, '');
-  }
+  readonly ticketNumber = displayTicketNumber;
 
   /** A display department derived from the subject, matching the storefront. */
-  department(subject: string): string {
-    if (subject.includes('پرداخت') || subject.includes('وجه')) return 'مالی و پرداخت‌ها';
-    if (subject.includes('ارسال') || subject.includes('سفارش') || subject.includes('مرجوعی')) {
-      return 'سفارشات و ارسال';
-    }
-    if (subject.includes('محصول')) return 'محصولات';
-    return 'پشتیبانی';
-  }
+  readonly department = ticketDepartment;
 
   isImage(file: { contentType?: string | null }): boolean {
     return file.contentType?.startsWith('image/') === true;

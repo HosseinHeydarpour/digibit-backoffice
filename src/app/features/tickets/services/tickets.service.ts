@@ -17,13 +17,13 @@ const TICKETS_PATH = '/tickets';
 
 type TicketListRaw = Omit<TicketListItem, 'lastMessageAt'> & { lastMessageAt: string | number };
 
-type RawAttachment = {
+interface RawAttachment {
   fileName?: string;
   name?: string;
   url: string;
   size: number;
   contentType?: string | null;
-};
+}
 
 type TicketDetailRaw = Omit<
   TicketDetail,

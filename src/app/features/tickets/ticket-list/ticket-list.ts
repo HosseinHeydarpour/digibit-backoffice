@@ -25,6 +25,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import type { TicketListItem, TicketPriority } from '../models/ticket.model';
 import { TicketsService } from '../services/tickets.service';
+import { ticketNumber as displayTicketNumber } from '../ticket-display';
 import { TICKET_PRIORITY_META, ticketStatusMeta } from '../ticket-labels';
 
 const PAGE_SIZE = 10;
@@ -63,6 +64,8 @@ export class TicketList {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly page = signal<Page<TicketListItem> | null>(null);
+
+  readonly ticketNumber = displayTicketNumber;
 
   readonly loading = signal(true);
 
