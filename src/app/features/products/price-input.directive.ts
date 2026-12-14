@@ -101,10 +101,9 @@ export class PriceInputDirective implements ControlValueAccessor {
   }
 
   onFocus(): void {
-    if (this.value !== null) {
-      // Edit the raw number, not the grouped display.
-      this.input.value = String(this.value);
-    }
+    // The form's initial price is 0, not null; showing that 0 gives the first
+    // keystroke a leading zero (`1` → `01`). Treat zero like an empty field.
+    this.input.value = this.value !== null && this.value > 0 ? String(this.value) : '';
   }
 
   onBlur(): void {
