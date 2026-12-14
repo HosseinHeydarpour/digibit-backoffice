@@ -1,0 +1,59 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/ContactUnread" />
+
+# ContactUnread
+
+`src/app/core/services/contact-unread.ts`
+
+شمارندهٔ پیام‌های خوانده‌نشدهٔ فرم تماس با ما، برای بج کنار «پیام‌ها» در سایدبار.
+
+The unread count of contact-form messages, rendered as the badge beside «پیام‌ها» in the
+sidebar.
+
+---
+
+## کاربرد / Use case
+
+**کِی سراغش برو:** وقتی می‌خواهی بدانی از فرم تماس عمومی پیام تازه رسیده یا نه. سایدبار
+همین سرویس را می‌خواند.
+
+**کِی سراغش نرو:** برای شمارندهٔ داخل صفحهٔ پیام‌ها. آن عدد از پاسخ همان فهرست می‌آید و
+می‌تواند با فیلتر «فقط خوانده‌نشده‌ها» هم‌زمان باشد؛ این سرویس فقط تعداد کلِ خوانده‌نشده‌ها
+را برای بج نگه می‌دارد.
+
+**Reach for it when** you need to know a new message arrived from the public contact form.
+The sidebar reads this service.
+
+**Do not reach for it when** you need the count inside the contacts page. That number comes
+from the list response and coexists with the unread-only filter; this service only holds the
+global unread total for the badge.
+
+---
+
+## نحوهٔ استفاده / How to use
+
+سرویس root است؛ همان‌جا `inject` کن و `count()` را بخوان. بعد از خواندن، خواندنِ دوباره یا
+حذف یک پیام، `refresh()` صدا بزن.
+
+It is root-provided; inject it and read `count()`. Call `refresh()` after opening, toggling
+or deleting a message.
+
+```ts
+private readonly contactUnread = inject(ContactUnread);
+
+this.contactUnread.refresh();
+```
+
+---
+
+## منطق / Logic
+
+هر ۱۰ ثانیه یک درخواست کوچک به `/contact-messages/unread-count` می‌رود و تب مخفی رد
+می‌شود؛ با برگشتن به تب، شمارش فوراً تازه می‌شود. وب‌سوکت اضافه نشد چون برای یک صف پیام
+ساده، یک poll سبک کافی است. خطای poll بج را خراب نمی‌کند و آخرین عدد را نگه می‌دارد.
+
+A small request to `/contact-messages/unread-count` runs every ten seconds, skipped while
+the tab is hidden; returning to the tab refreshes it immediately. No websocket was added
+because a light poll is enough for a simple message queue. A failed poll keeps the last
+number and never breaks the shell.

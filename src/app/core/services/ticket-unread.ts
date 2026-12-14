@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '@core/services/api';
 import { interval, map } from 'rxjs';
 
-const POLL_MS = 60_000;
+const POLL_MS = 10_000;
 
 /**
  * The unread-ticket badge (BO-O06).

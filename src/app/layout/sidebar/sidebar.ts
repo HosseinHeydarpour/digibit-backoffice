@@ -2,6 +2,7 @@ import { Component, computed, inject, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { BlogPending } from '@core/services/blog-pending';
+import { ContactUnread } from '@core/services/contact-unread';
 import { TicketUnread } from '@core/services/ticket-unread';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 
@@ -19,6 +20,9 @@ export class Sidebar {
 
   /** One shared poller; the desktop sidebar and the mobile drawer render it twice. */
   protected readonly unread = inject(TicketUnread);
+
+  /** Contact-form messages waiting for a first read. */
+  protected readonly contactUnread = inject(ContactUnread);
 
   /** The blog menu badge: comments waiting for moderation. */
   protected readonly blogPending = inject(BlogPending);

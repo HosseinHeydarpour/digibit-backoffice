@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { BlogPending } from '@core/services/blog-pending';
+import { ContactUnread } from '@core/services/contact-unread';
 import { TicketUnread } from '@core/services/ticket-unread';
 
 import { MENU, MENU_PERMISSIONS } from './menu';
@@ -53,6 +54,7 @@ function createSidebar(initial: readonly Permission[] = MENU_PERMISSIONS): {
       provideRouter(ROUTES_FOR_TEST),
       { provide: PERMISSIONS, useValue: permissions },
       { provide: TicketUnread, useValue: { count: signal(0) } },
+      { provide: ContactUnread, useValue: { count: signal(0) } },
       { provide: BlogPending, useValue: { count: signal(0) } },
     ],
   });
@@ -159,6 +161,7 @@ describe('Sidebar', () => {
       providers: [
         provideRouter(ROUTES_FOR_TEST),
         { provide: TicketUnread, useValue: { count: signal(0) } },
+        { provide: ContactUnread, useValue: { count: signal(0) } },
         { provide: BlogPending, useValue: { count: signal(0) } },
       ],
     });
