@@ -107,19 +107,16 @@
       >
         قیمت (تومان) <span class="text-red-500">*</span>
       </label>
-      <p-inputnumber
-        [inputId]="'variant-price-' + index()"
+      <input
+        [id]="'variant-price-' + index()"
+        type="text"
+        inputmode="numeric"
+        pInputText
+        appPriceInput
         formControlName="price"
-        mode="decimal"
-        locale="fa-IR"
-        [useGrouping]="true"
-        [min]="1"
-        [minFractionDigits]="0"
-        [maxFractionDigits]="0"
-        [showButtons]="false"
+        dir="ltr"
         [attr.data-variant-price]="index()"
-        styleClass="w-full"
-        class="w-full"
+        class="w-full text-left"
       />
       @if (priceError(); as message) {
         <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ message }}</p>
@@ -138,22 +135,23 @@
       >
         قیمت با تخفیف (تومان)
       </label>
-      <p-inputnumber
-        [inputId]="'variant-discount-price-' + index()"
+      <input
+        [id]="'variant-discount-price-' + index()"
+        type="text"
+        inputmode="numeric"
+        pInputText
+        appPriceInput
         formControlName="discountPrice"
-        mode="decimal"
-        locale="fa-IR"
-        [useGrouping]="true"
-        [min]="0"
-        [minFractionDigits]="0"
-        [maxFractionDigits]="0"
-        [showButtons]="false"
+        dir="ltr"
         [attr.data-variant-discount-price]="index()"
-        styleClass="w-full"
-        class="w-full"
+        class="w-full text-left"
       />
       @if (discountError(); as message) {
         <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+      } @else if (discountValue() > 0) {
+        <p class="mt-1 text-xs font-medium text-gray-700 dark:text-gray-300">
+          {{ discountValue() | toman }}
+        </p>
       } @else {
         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">خالی یعنی بدون تخفیف.</p>
       }

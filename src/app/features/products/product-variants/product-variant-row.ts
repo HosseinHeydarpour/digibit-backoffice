@@ -47,9 +47,9 @@ import { ApiError } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { TomanPipe } from '@shared/pipes/toman.pipe';
-import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
 
+import { PriceInputDirective } from '../price-input.directive';
 import { compressImageFile } from '../product-gallery/compress-image';
 import { imageFileErrorMessage, validateImageFile } from '../product-gallery/gallery-form';
 import { ProductsService } from '../services/products.service';
@@ -72,10 +72,10 @@ import {
   selector: 'app-product-variant-row',
   imports: [
     AssetUrlPipe,
-    InputNumber,
     InputText,
     ReactiveFormsModule,
     PersianDigitsPipe,
+    PriceInputDirective,
     TomanPipe,
   ],
   templateUrl: './product-variant-row.html',
@@ -161,6 +161,13 @@ export class ProductVariantRow {
   /** A finite number for the formatted price hint. */
   priceValue(): number {
     const value = Number(this.price.value);
+
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  /** A finite number for the formatted discount hint. */
+  discountValue(): number {
+    const value = Number(this.discountPrice.value);
 
     return Number.isFinite(value) ? value : 0;
   }

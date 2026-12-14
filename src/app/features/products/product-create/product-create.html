@@ -705,20 +705,22 @@
                     >
                       قیمت پایه (تومان) <span class="text-red-500">*</span>
                     </label>
-                    <p-inputnumber
-                      inputId="product-price"
+                    <input
+                      id="product-price"
+                      type="text"
+                      inputmode="numeric"
+                      pInputText
+                      appPriceInput
                       formControlName="price"
-                      mode="decimal"
-                      locale="fa-IR"
-                      [useGrouping]="true"
-                      [min]="1"
-                      [minFractionDigits]="0"
-                      [maxFractionDigits]="0"
-                      [showButtons]="false"
-                      styleClass="w-full"
-                      class="w-full"
+                      dir="ltr"
+                      class="w-full text-left"
                       placeholder="قیمت پایه"
                     />
+                    @if (priceValue() > 0) {
+                      <p class="mt-1 text-xs font-medium text-gray-700 dark:text-gray-300">
+                        {{ priceValue() | toman }}
+                      </p>
+                    }
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                       قیمت فروش هر واریانت مستقل است؛ این عدد فقط برای ساخت واریانت جدید و محصول
                       بدون واریانت استفاده می‌شود و با ذخیره از کمترین قیمت واریانت‌ها به‌روز

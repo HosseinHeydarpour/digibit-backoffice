@@ -25,6 +25,7 @@ import type { SelectOption } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
+import { TomanPipe } from '@shared/pipes/toman.pipe';
 import {
   SEO_DESCRIPTION_LONG,
   SEO_DESCRIPTION_MAX,
@@ -39,7 +40,6 @@ import type { SeoLengthTone } from '@shared/utils/seo';
 import { slugify } from '@shared/utils/slugify';
 import { PrimeTemplate } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
-import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
@@ -63,6 +63,7 @@ import type {
   ProductStatus,
   SlugCheck,
 } from '../models/product.model';
+import { PriceInputDirective } from '../price-input.directive';
 import type { ProductEditResult } from '../product-edit/product-edit.resolver';
 import {
   createImageArray,
@@ -219,11 +220,12 @@ interface InventorySnapshot {
     AssetUrlPipe,
     PageHeader,
     Dialog,
-    InputNumber,
     InputText,
     LoadingDirective,
     PersianDatePipe,
     PersianDigitsPipe,
+    PriceInputDirective,
+    TomanPipe,
     ProductGalleryUploader,
     ProductVariantEditor,
     ReactiveFormsModule,
@@ -424,6 +426,11 @@ export class ProductCreate {
    */
   protected readonly seoTitleValue = toSignal(this.form.controls.seoTitle.valueChanges, {
     initialValue: this.form.controls.seoTitle.value,
+  });
+
+  /** The live base price, for the «... تومان» hint under the field. */
+  readonly priceValue = toSignal(this.form.controls.price.valueChanges, {
+    initialValue: this.form.controls.price.value,
   });
 
   protected readonly seoDescriptionValue = toSignal(
