@@ -1,0 +1,48 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as FaqStories from '../app/features/faq/faq-list/faq-list.stories';
+
+<Meta title="Features/Faq" />
+
+# سوالات متداول / FAQ CMS
+
+مدیریت ردیف‌هایی که صفحهٔ `/faq` سایت از آن‌ها ساخته می‌شود: دسته، سوال، پاسخ، ترتیب و فعال بودن.
+
+The rows the storefront `/faq` page is built from: category, question, answer, order and active.
+
+## کاربرد / Use case
+
+وقتی پشتیبانی یا محتوا می‌خواهد سوالی را اضافه، اصلاح یا پنهان کند. این صفحه تنها نویسندهٔ واقعی
+`FaqItems` است؛ ویرایش صفحه‌ای به نام `faq` در بخش «صفحات» دیگر نمایش داده نمی‌شود، چون استورفرانت
+از `ContentPages` نمی‌خواند.
+
+Use it when support or content adds, fixes or hides a question. This page is the only real writer of
+`FaqItems`; the old `faq` ContentPage was removed from the pages list because the storefront never
+reads it for that route.
+
+## چطور / How to use
+
+«سوال جدید» یک دیالوگ با دسته، سوال، پاسخ، ترتیب و کلید نمایش باز می‌کند. دستهٔ خالی در سایت با
+برچسب «عمومی» گروه می‌شود. حذف تأیید می‌گیرد. دکمه‌ها بدون `content.manage` دیده نمی‌شوند.
+
+New question opens one dialog with category, question, answer, order and the visibility switch. An
+empty category groups under «عمومی» on the site. Delete confirms first. Without `content.manage` the
+write controls are hidden.
+
+## منطق / Logic
+
+ترتیب نمایش مال سرور است، نه آرایهٔ صفحه؛ دو ردیف با ترتیب برابر ترتیب ذخیره‌شان را نگه می‌دارند.
+دکمهٔ ذخیره تا پایان درخواست غیرفعال می‌ماند تا دو کلیک دو ردیف نسازد.
+
+Order is the server's field, not the page array: two rows sharing an order keep their saved order.
+The submit button disables for the request so a double click cannot create two rows.
+
+## پیش‌نمایش / Preview
+
+<Canvas of={FaqStories.Default} />
+
+<Canvas of={FaqStories.Loading} />
+
+<Canvas of={FaqStories.Empty} />
+
+<Canvas of={FaqStories.RequestFailed} />

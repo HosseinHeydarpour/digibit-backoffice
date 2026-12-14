@@ -1,0 +1,481 @@
+<app-page-header title="ادمین‌ها و نقش‌ها" description="حساب‌های پنل، نقش‌ها و مجوزهای هر کدام">
+  @if (canManage()) {
+    <div page-header-actions class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        pButton
+        severity="secondary"
+        [outlined]="true"
+        (click)="openRole('new')"
+        class="min-h-10 max-sm:min-h-11"
+        data-create-role
+      >
+        <i class="pi pi-shield text-xs" aria-hidden="true"></i>
+        نقش جدید
+      </button>
+      <button
+        type="button"
+        pButton
+        (click)="openCreateUser()"
+        class="min-h-10 max-sm:min-h-11"
+        data-create-admin
+      >
+        <i class="pi pi-user-plus text-xs" aria-hidden="true"></i>
+        ادمین جدید
+      </button>
+    </div>
+  }
+</app-page-header>
+
+@if (loadError(); as message) {
+  <div
+    class="mb-4 rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+  >
+    <app-error-state [title]="message" (retry)="retry()" />
+  </div>
+} @else if (loading()) {
+  <div
+    class="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-md dark:border-gray-700 dark:bg-gray-800"
+    role="status"
+    aria-busy="true"
+    aria-label="در حال بارگذاری ادمین‌ها"
+  >
+    @for (row of [1, 2, 3, 4]; track row) {
+      <div class="h-14 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700"></div>
+    }
+  </div>
+} @else {
+  <section aria-labelledby="admins-title" class="mb-6">
+    <h2 id="admins-title" class="mb-3 text-sm font-bold text-gray-900 dark:text-white">
+      ادمین‌ها ({{ users()!.length | persianDigits }})
+    </h2>
+
+    @if (users()!.length === 0) {
+      <div
+        class="rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
+      >
+        <app-empty-state
+          icon="pi pi-users"
+          title="ادمینی ثبت نشده"
+          description="اولین حساب ادمین را با دکمهٔ «ادمین جدید» بساز."
+        />
+      </div>
+    } @else {
+      <div
+        class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
+      >
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+            <thead class="bg-gray-50 dark:bg-gray-900/40">
+              <tr>
+                <th
+                  scope="col"
+                  class="px-4 py-3 text-start text-xs font-bold text-gray-500 dark:text-gray-400"
+                >
+                  نام
+                </th>
+                <th
+                  scope="col"
+                  class="px-4 py-3 text-start text-xs font-bold text-gray-500 dark:text-gray-400"
+                >
+                  ایمیل
+                </th>
+                <th
+                  scope="col"
+                  class="px-4 py-3 text-start text-xs font-bold text-gray-500 dark:text-gray-400"
+                >
+                  نقش
+                </th>
+                <th
+                  scope="col"
+                  class="px-4 py-3 text-start text-xs font-bold text-gray-500 dark:text-gray-400"
+                >
+                  دسترسی
+                </th>
+                <th
+                  scope="col"
+                  class="px-4 py-3 text-start text-xs font-bold text-gray-500 dark:text-gray-400"
+                >
+                  وضعیت
+                </th>
+                <th
+                  scope="col"
+                  class="px-4 py-3 text-start text-xs font-bold text-gray-500 dark:text-gray-400"
+                >
+                  مجوزها
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+              @for (user of users(); track user.id) {
+                <tr [attr.data-admin-id]="user.id">
+                  <td
+                    class="whitespace-nowrap px-4 py-3 text-sm font-medium text-gray-900 dark:text-white"
+                  >
+                    {{ user.fullName }}
+                  </td>
+                  <td
+                    class="whitespace-nowrap px-4 py-3 text-xs text-gray-500 dark:text-gray-400"
+                    dir="ltr"
+                  >
+                    {{ user.email }}
+                  </td>
+                  <td class="px-4 py-3">
+                    @if (canManage()) {
+                      <p-select
+                        [inputId]="'admin-role-' + user.id"
+                        [ngModel]="user.adminRoleId ?? ''"
+                        (onChange)="assignRole(user, $event.value)"
+                        [options]="roleOptions()"
+                        optionLabel="label"
+                        optionValue="value"
+                        appendTo="body"
+                        class="w-40"
+                        styleClass="w-40"
+                      />
+                    } @else {
+                      <span class="text-xs text-gray-500 dark:text-gray-400">—</span>
+                    }
+                  </td>
+                  <td class="px-4 py-3">
+                    <p-tag
+                      [value]="
+                        user.permissions.includes('*')
+                          ? 'مدیر کل'
+                          : (user.permissions.length | persianDigits) + ' مجوز'
+                      "
+                      [severity]="user.permissions.includes('*') ? 'danger' : 'secondary'"
+                    />
+                  </td>
+                  <td class="px-4 py-3">
+                    @if (canManage()) {
+                      <p-toggleswitch
+                        #statusToggle
+                        [inputId]="'admin-status-' + user.id"
+                        [ngModel]="user.isActive"
+                        (onChange)="toggleStatus(user, statusToggle.checked())"
+                        [attr.aria-label]="'وضعیت حساب ' + user.fullName"
+                      />
+                    } @else {
+                      <span
+                        class="text-xs"
+                        [class]="user.isActive ? 'text-green-600' : 'text-red-600'"
+                      >
+                        {{ user.isActive ? 'فعال' : 'غیرفعال' }}
+                      </span>
+                    }
+                  </td>
+                  <td class="px-4 py-3">
+                    @if (canManage()) {
+                      <button
+                        type="button"
+                        pButton
+                        [text]="true"
+                        size="small"
+                        (click)="openPermissions(user)"
+                        [attr.data-edit-permissions]="user.id"
+                        class="min-h-9 max-sm:min-h-11"
+                      >
+                        <i class="pi pi-key text-xs" aria-hidden="true"></i>
+                        ویرایش
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section aria-labelledby="roles-title">
+    <h2 id="roles-title" class="mb-3 text-sm font-bold text-gray-900 dark:text-white">
+      نقش‌ها ({{ roles()!.length | persianDigits }})
+    </h2>
+
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      @for (role of roles(); track role.id) {
+        <article
+          class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+          [attr.data-role-id]="role.id"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-gray-900 dark:text-white">{{ role.name }}</h3>
+            @if (role.isSystem) {
+              <p-tag value="سیستمی" severity="danger" />
+            }
+          </div>
+
+          <div class="mt-2 flex flex-wrap gap-1">
+            @for (code of role.permissions; track code) {
+              <span
+                class="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+              >
+                {{ permissionLabel(code) }}
+              </span>
+            }
+            @if (role.permissions.length === 0) {
+              <span class="text-xs text-gray-400">بدون مجوز</span>
+            }
+          </div>
+
+          @if (canManage() && !role.isSystem) {
+            <div class="mt-3 flex justify-end gap-2">
+              <button
+                type="button"
+                pButton
+                [text]="true"
+                size="small"
+                (click)="openRole(role)"
+                [attr.data-edit-role]="role.id"
+                class="min-h-9 max-sm:min-h-11"
+              >
+                <i class="pi pi-pencil text-xs" aria-hidden="true"></i>
+                ویرایش
+              </button>
+              <button
+                type="button"
+                pButton
+                severity="danger"
+                [text]="true"
+                size="small"
+                (click)="removeRole(role)"
+                [attr.data-delete-role]="role.id"
+                class="min-h-9 max-sm:min-h-11"
+              >
+                <i class="pi pi-trash text-xs" aria-hidden="true"></i>
+                حذف
+              </button>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  </section>
+}
+
+<!-- Create an admin (UI-007) -->
+<p-dialog
+  [visible]="userDialog()"
+  (visibleChange)="onCreateUserVisibility($event)"
+  header="ادمین جدید"
+  [modal]="true"
+  [style]="{ width: '95vw', maxWidth: '40rem' }"
+>
+  <form [formGroup]="userForm" (ngSubmit)="saveUser()" class="space-y-4">
+    <app-form-field controlName="fullName" label="نام و نام خانوادگی" inputId="admin-name">
+      <input pInputText id="admin-name" formControlName="fullName" class="w-full" />
+    </app-form-field>
+
+    <app-form-field controlName="email" label="ایمیل" inputId="admin-email">
+      <input
+        pInputText
+        id="admin-email"
+        formControlName="email"
+        dir="ltr"
+        class="w-full text-left"
+      />
+    </app-form-field>
+
+    <app-form-field
+      controlName="password"
+      label="رمز عبور"
+      inputId="admin-password"
+      hint="حداقل ۸ کاراکتر، شامل حرف و رقم."
+    >
+      <input
+        pInputText
+        id="admin-password"
+        type="password"
+        formControlName="password"
+        dir="ltr"
+        class="w-full text-left"
+      />
+    </app-form-field>
+
+    <fieldset>
+      <legend class="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">دسترسی‌ها</legend>
+      <div
+        class="grid grid-cols-1 gap-2 rounded-lg border border-gray-200 p-3 sm:grid-cols-2 dark:border-gray-700"
+      >
+        @for (code of catalog(); track code) {
+          <label
+            [for]="'perm-' + code"
+            class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
+          >
+            <p-checkbox
+              [binary]="true"
+              [ngModel]="hasPermission(code)"
+              [ngModelOptions]="{ standalone: true }"
+              (onChange)="togglePermission(code, $event.checked)"
+              [inputId]="'perm-' + code"
+              [value]="code"
+            />
+            {{ permissionLabel(code) }}
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    @if (formError(); as message) {
+      <p role="alert" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+    }
+
+    <div
+      class="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end dark:border-gray-700"
+    >
+      <button
+        type="button"
+        pButton
+        [text]="true"
+        (click)="onCreateUserVisibility(false)"
+        [disabled]="saving()"
+        class="min-h-10 max-sm:min-h-11"
+      >
+        انصراف
+      </button>
+      <button
+        type="submit"
+        pButton
+        [disabled]="saving()"
+        pLoading
+        [loading]="saving()"
+        class="min-h-10 max-sm:min-h-11"
+      >
+        ساخت ادمین
+      </button>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Edit one admin's permissions (UI-007) -->
+<p-dialog
+  [visible]="permissionsUser() !== null"
+  (visibleChange)="onPermissionsVisibility($event)"
+  [header]="'دسترسی‌های ' + (permissionsUser()?.fullName ?? '')"
+  [modal]="true"
+  [style]="{ width: '95vw', maxWidth: '36rem' }"
+>
+  @if (permissionsUser(); as user) {
+    <div class="space-y-4">
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        نقش فعلی: {{ user.adminRoleId ? 'انتساب‌شده' : 'بدون نقش' }} · این تغییر جای نقش را
+        نمی‌گیرد.
+      </p>
+
+      <div
+        class="grid grid-cols-1 gap-2 rounded-lg border border-gray-200 p-3 sm:grid-cols-2 dark:border-gray-700"
+      >
+        @for (code of catalog(); track code) {
+          <label
+            [for]="'edit-perm-' + code"
+            class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
+          >
+            <p-checkbox
+              [binary]="true"
+              [ngModel]="hasPermission(code)"
+              [ngModelOptions]="{ standalone: true }"
+              (onChange)="togglePermission(code, $event.checked)"
+              [inputId]="'edit-perm-' + code"
+            />
+            {{ permissionLabel(code) }}
+          </label>
+        }
+      </div>
+
+      @if (formError(); as message) {
+        <p role="alert" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+      }
+
+      <div class="flex justify-end gap-2 border-t border-gray-100 pt-4 dark:border-gray-700">
+        <button
+          type="button"
+          pButton
+          [text]="true"
+          (click)="onPermissionsVisibility(false)"
+          [disabled]="saving()"
+          class="min-h-10 max-sm:min-h-11"
+        >
+          انصراف
+        </button>
+        <button
+          type="button"
+          pButton
+          (click)="savePermissions()"
+          [disabled]="saving()"
+          pLoading
+          [loading]="saving()"
+          class="min-h-10 max-sm:min-h-11"
+        >
+          ذخیرهٔ دسترسی‌ها
+        </button>
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<!-- Create/edit a role (UI-007) -->
+<p-dialog
+  [visible]="roleDialog() !== null"
+  (visibleChange)="onRoleVisibility($event)"
+  [header]="roleDialog() === 'new' ? 'نقش جدید' : 'ویرایش نقش'"
+  [modal]="true"
+  [style]="{ width: '95vw', maxWidth: '36rem' }"
+>
+  <form [formGroup]="roleForm" (ngSubmit)="saveRole()" class="space-y-4">
+    <app-form-field controlName="name" label="نام نقش" inputId="role-name">
+      <input pInputText id="role-name" formControlName="name" class="w-full" />
+    </app-form-field>
+
+    <div
+      class="grid grid-cols-1 gap-2 rounded-lg border border-gray-200 p-3 sm:grid-cols-2 dark:border-gray-700"
+    >
+      @for (code of catalog(); track code) {
+        <label
+          [for]="'role-perm-' + code"
+          class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
+        >
+          <p-checkbox
+            [binary]="true"
+            [ngModel]="hasRolePermission(code)"
+            [ngModelOptions]="{ standalone: true }"
+            (onChange)="toggleRolePermission(code, $event.checked)"
+            [inputId]="'role-perm-' + code"
+          />
+          {{ permissionLabel(code) }}
+        </label>
+      }
+    </div>
+
+    @if (formError(); as message) {
+      <p role="alert" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+    }
+
+    <div
+      class="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end dark:border-gray-700"
+    >
+      <button
+        type="button"
+        pButton
+        [text]="true"
+        (click)="onRoleVisibility(false)"
+        [disabled]="saving()"
+        class="min-h-10 max-sm:min-h-11"
+      >
+        انصراف
+      </button>
+      <button
+        type="submit"
+        pButton
+        [disabled]="saving()"
+        pLoading
+        [loading]="saving()"
+        class="min-h-10 max-sm:min-h-11"
+      >
+        ذخیرهٔ نقش
+      </button>
+    </div>
+  </form>
+</p-dialog>

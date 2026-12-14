@@ -20,7 +20,6 @@ import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { LoadingDirective } from '@shared/directives/loading.directive';
 import type { SelectOption, TicketStatus } from '@shared/models';
-import { TICKET_STATUS_META } from '@shared/models';
 import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
 import { ButtonDirective } from 'primeng/button';
 import { Select } from 'primeng/select';
@@ -29,7 +28,7 @@ import { Textarea } from 'primeng/textarea';
 
 import type { TicketAgent, TicketDetail } from '../models/ticket.model';
 import { TicketsService } from '../services/tickets.service';
-import { TICKET_PRIORITY_META, TICKET_TRANSITIONS } from '../ticket-labels';
+import { TICKET_PRIORITY_META, TICKET_TRANSITIONS, ticketStatusMeta } from '../ticket-labels';
 
 import type { TicketDetailResult } from './ticket-detail.resolver';
 
@@ -102,7 +101,8 @@ export class TicketDetailPage {
 
   readonly canManage = computed(() => this.permissions().includes('tickets.manage'));
 
-  readonly canReopen = computed(() => this.permissions().includes('settings.write'));
+  /** Reopening a closed ticket is the same support action as changing a status. */
+  readonly canReopen = computed(() => this.permissions().includes('tickets.manage'));
 
   readonly agents = signal<TicketAgent[]>([]);
 
@@ -117,9 +117,9 @@ export class TicketDetailPage {
 
     if (!ticket) return [];
 
-    return TICKET_TRANSITIONS[ticket.status]
+    return (TICKET_TRANSITIONS[ticket.status] ?? [])
       .filter((status) => status !== 'open' || this.canReopen())
-      .map((status) => ({ label: TICKET_STATUS_META[status].label, value: status }));
+      .map((status) => ({ label: ticketStatusMeta(status).label, value: status }));
   });
 
   readonly assigneeOptions = computed<SelectOption<string>[]>(() => {
@@ -151,7 +151,7 @@ export class TicketDetailPage {
   }
 
   statusMeta(status: TicketStatus) {
-    return TICKET_STATUS_META[status];
+    return ticketStatusMeta(status);
   }
 
   priorityMeta(priority: TicketDetail['priority']) {
@@ -175,7 +175,7 @@ export class TicketDetailPage {
     const confirmed = await this.confirm.confirm({
       message: closingWithoutReply
         ? 'این تیکت هنوز پاسخ کارشناس ندارد؛ با این حال بسته شود؟'
-        : `وضعیت تیکت به «${TICKET_STATUS_META[target].label}» تغییر کند؟`,
+        : `وضعیت تیکت به «${ticketStatusMeta(target).label}» تغییر کند؟`,
       header: 'تغییر وضعیت تیکت',
       acceptLabel: 'تغییر',
       rejectLabel: 'انصراف',

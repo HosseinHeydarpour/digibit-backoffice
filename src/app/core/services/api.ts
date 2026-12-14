@@ -109,6 +109,24 @@ export class ApiService {
       .pipe(timeout(REQUEST_TIMEOUT_MS), map(unwrap), catchError(throwApiError));
   }
 
+  /**
+   * GET a binary response (a server-generated CSV, a PDF).
+   *
+   * `responseType: 'blob'` keeps Angular from parsing the body as JSON, and the
+   * auth interceptor still attaches the token — a plain `window.open` on the
+   * same URL would download a 401 page because a navigation cannot carry the
+   * bearer header.
+   */
+  getBlob(path: string, params?: QueryParams): Observable<Blob> {
+    return this.http
+      .get(this.url(path), {
+        params: toHttpParams(params),
+        headers: new HttpHeaders({ Accept: 'text/csv, application/octet-stream' }),
+        responseType: 'blob',
+      })
+      .pipe(timeout(REQUEST_TIMEOUT_MS), catchError(throwApiError));
+  }
+
   private url(path: string): string {
     // Tolerate both '/products' and 'products' from callers.
     return `${this.baseUrl}${path.startsWith('/') ? '' : '/'}${path}`;

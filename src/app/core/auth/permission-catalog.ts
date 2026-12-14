@@ -18,6 +18,7 @@ export const ALL_PERMISSIONS: readonly string[] = [
   'orders.manage',
   'payments.view',
   'payments.manage',
+  'payments.refund',
   'customers.view',
   'customers.block',
   'coupons.view',

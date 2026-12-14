@@ -11,6 +11,7 @@ export type Permission =
   | 'orders.view'
   | 'payments.view'
   | 'payments.manage'
+  | 'payments.refund'
   | 'customers.view'
   | 'customers.block'
   | 'coupons.view'
@@ -26,6 +27,9 @@ export type Permission =
   | 'blog.publish'
   | 'tickets.view'
   | 'tickets.manage'
+  | 'contacts.manage'
+  | 'admins.manage'
+  | 'media.manage'
   | 'settings.write';
 
 export interface MenuItem {

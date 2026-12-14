@@ -1,0 +1,153 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { PERMISSIONS } from '@core/auth/permissions.token';
+import { ConfirmService } from '@core/services/confirm';
+import { ToastService } from '@core/services/toast';
+import { of } from 'rxjs';
+
+import type { AdminRole, AdminUser } from '../models/access.model';
+import { AccessService } from '../services/access.service';
+
+import { AccessPage } from './access-page';
+
+const USERS: readonly AdminUser[] = [
+  {
+    id: 'u1',
+    fullName: 'حسین حیدرپور',
+    email: 'owner@example.com',
+    isActive: true,
+    adminRoleId: null,
+    permissions: ['*'],
+  },
+  {
+    id: 'u2',
+    fullName: 'مریم حسینی',
+    email: 'maryam@example.com',
+    isActive: true,
+    adminRoleId: 'r1',
+    permissions: ['orders.manage', 'tickets.manage'],
+  },
+];
+
+const ROLES: readonly AdminRole[] = [
+  { id: 'r0', name: 'SuperAdmin', isSystem: true, permissions: ['*'] },
+  { id: 'r1', name: 'پشتیبانی', isSystem: false, permissions: ['tickets.manage'] },
+];
+
+const CATALOG = ['orders.manage', 'tickets.manage', 'media.manage'];
+
+/** The component calls `users()`, `roles()` and `permissionCatalog()`. */
+class ServiceStub {
+  users = vi.fn(() => of([...USERS]));
+  roles = vi.fn(() => of([...ROLES]));
+  permissionCatalog = vi.fn(() => of(CATALOG));
+  createUser = vi.fn(() => of({}));
+  setPermissions = vi.fn(() => of({}));
+  setStatus = vi.fn(() => of({}));
+  assignRole = vi.fn(() => of({}));
+  createRole = vi.fn(() => of({}));
+  updateRole = vi.fn(() => of({}));
+  removeRole = vi.fn(() => of(undefined));
+}
+
+async function settle(fixture: ComponentFixture<AccessPage>): Promise<void> {
+  await fixture.whenStable();
+  fixture.detectChanges();
+}
+
+describe('AccessPage (UI-007)', () => {
+  let fixture: ComponentFixture<AccessPage>;
+  let component: AccessPage;
+  let service: ServiceStub;
+  let toast: { success: ReturnType<typeof vi.fn> };
+
+  beforeEach(async () => {
+    service = new ServiceStub();
+    toast = { success: vi.fn() };
+
+    await TestBed.configureTestingModule({
+      imports: [AccessPage],
+      providers: [
+        { provide: AccessService, useValue: service },
+        { provide: ToastService, useValue: toast },
+        { provide: ConfirmService, useValue: { confirm: vi.fn().mockResolvedValue(true) } },
+        { provide: PERMISSIONS, useValue: signal(['admins.manage']) },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(AccessPage);
+    component = fixture.componentInstance;
+    await settle(fixture);
+  });
+
+  it('lists admins and roles with the system role marked', () => {
+    const text = fixture.nativeElement.textContent;
+
+    expect(fixture.nativeElement.querySelectorAll('[data-admin-id]').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('[data-role-id]').length).toBe(2);
+    expect(text).toContain('حسین حیدرپور');
+    expect(text).toContain('سیستمی');
+    expect(fixture.nativeElement.querySelector('[data-delete-role="r0"]')).toBeNull();
+  });
+
+  it('creates an admin with the selected permissions', () => {
+    component.openCreateUser();
+    component.userForm.setValue({
+      fullName: 'رضا کریمی',
+      email: 'reza@example.com',
+      password: 'Str0ngPass!',
+    });
+    component.togglePermission('media.manage', true);
+    component.saveUser();
+
+    expect(service.createUser).toHaveBeenCalledWith({
+      fullName: 'رضا کریمی',
+      email: 'reza@example.com',
+      password: 'Str0ngPass!',
+      permissions: ['media.manage'],
+    });
+    expect(toast.success).toHaveBeenCalledWith('ادمین جدید ساخته شد.');
+  });
+
+  it('saves one admin permissions from the dialog', () => {
+    component.openPermissions(USERS[1]);
+    component.selectedPermissions.set(['tickets.manage', 'orders.manage']);
+    component.savePermissions();
+
+    expect(service.setPermissions).toHaveBeenCalledWith('u2', ['tickets.manage', 'orders.manage']);
+  });
+
+  it('creates a role and never edits a system role', () => {
+    component.openRole('new');
+    component.roleForm.setValue({ name: 'انبار' });
+    component.toggleRolePermission('orders.manage', true);
+    component.saveRole();
+
+    expect(service.createRole).toHaveBeenCalledWith({
+      name: 'انبار',
+      permissions: ['orders.manage'],
+    });
+
+    expect(fixture.nativeElement.querySelector('[data-edit-role="r0"]')).toBeNull();
+  });
+
+  it('hides every write control without admins.manage', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [AccessPage],
+      providers: [
+        { provide: AccessService, useValue: service },
+        { provide: ToastService, useValue: toast },
+        { provide: ConfirmService, useValue: { confirm: vi.fn() } },
+        { provide: PERMISSIONS, useValue: signal([]) },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(AccessPage);
+    await settle(fixture);
+
+    expect(fixture.nativeElement.querySelector('[data-create-admin]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-edit-permissions]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-edit-role]')).toBeNull();
+  });
+});

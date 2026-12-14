@@ -56,11 +56,31 @@ reply and status change arrive with the later O tasks. The route is guarded by `
 - **The composer follows the keyboard contract.** Enter sends, Shift+Enter adds a line,
   Ctrl+Enter sends too. An empty box sends nothing, a failed send keeps the text, and a successful
   answer appends to the thread and clears the box.
-- **Closing asks, and warns when nobody answered.** Reopening a closed ticket needs the
-  SuperAdmin grant (`settings.write`); every other action needs `tickets.manage`.
+- **Closing asks, and warns when nobody answered.** Reopening a closed ticket needs the same
+  `tickets.manage` grant as every other status action; it used to ask for `settings.write`, which a
+  support role does not carry.
 - **The assignee select is the support team**, with the current user labelled «(من)» and an
   explicit «بدون کارشناس» option.
 - **The sidebar badge polls once a minute** (skipping a hidden tab) and refreshes on visibility,
   after opening, replying or changing a status.
+- **All six server statuses are known.** `answered`, `in_progress` and `resolved` join the original
+  three; an unknown status still renders «نامشخص» instead of a blank pill or a crash.
+- **Both unread flags and the related order are visible.** The queue distinguishes «پیام جدید
+  مشتری» from «پاسخ دیده‌نشدهٔ مشتری» and links `relatedOrderId` to its order.
 
 <Canvas of={TicketDetailStories.Default} />
+
+## Statuses, flags and reopen (UI-004, UI-018, UI-019)
+
+- `TicketStatus` is the server's six-value union: `open`, `pending`, `answered`, `in_progress`,
+  `resolved`, `closed`. `TICKET_TRANSITIONS` gives each one a safe path, so an old ticket in a new
+  status still has controls.
+- The status filter and both pages read `ticketStatusMeta`, whose fallback keeps a future status
+  legible instead of throwing.
+- The two flags are separate: «پیام جدید مشتری» is `hasUnreadByAdmin`, «پاسخ دیده‌نشده» is
+  `hasUnreadByCustomer`. The related order chip opens `/orders/:id`.
+- Reopen is gated by `tickets.manage`, the action the API actually requires.
+
+**فارسی:** شش وضعیت سرور در پنل شناخته می‌شوند و وضعیت ناشناخته «نامشخص» می‌شود. دو پرچم
+خوانده‌نشده جدا نمایش داده می‌شوند و سفارش مرتبط لینک دارد. بازکردن تیکت بسته هم با
+`tickets.manage` است، نه `settings.write`.

@@ -13,7 +13,6 @@ import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import type { Page, SelectOption, TicketStatus } from '@shared/models';
-import { TICKET_STATUS_META } from '@shared/models';
 import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { ButtonDirective } from 'primeng/button';
@@ -26,7 +25,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import type { TicketListItem, TicketPriority } from '../models/ticket.model';
 import { TicketsService } from '../services/tickets.service';
-import { TICKET_PRIORITY_META } from '../ticket-labels';
+import { TICKET_PRIORITY_META, ticketStatusMeta } from '../ticket-labels';
 
 const PAGE_SIZE = 10;
 
@@ -91,6 +90,9 @@ export class TicketList {
     { label: 'همهٔ وضعیت‌ها', value: '' },
     { label: 'باز', value: 'open' },
     { label: 'در انتظار پاسخ مشتری', value: 'pending' },
+    { label: 'پاسخ داده‌شده', value: 'answered' },
+    { label: 'در حال بررسی', value: 'in_progress' },
+    { label: 'حل‌شده', value: 'resolved' },
     { label: 'بسته', value: 'closed' },
   ];
 
@@ -109,7 +111,7 @@ export class TicketList {
   }
 
   statusMeta(status: TicketStatus) {
-    return TICKET_STATUS_META[status];
+    return ticketStatusMeta(status);
   }
 
   priorityMeta(priority: TicketPriority) {

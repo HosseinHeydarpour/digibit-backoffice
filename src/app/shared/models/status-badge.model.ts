@@ -2,7 +2,7 @@
 export type OrderStatus =
   'pending' | 'paid' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'returned';
 
-export type TicketStatus = 'open' | 'pending' | 'closed';
+export type TicketStatus = 'open' | 'pending' | 'answered' | 'in_progress' | 'resolved' | 'closed';
 export type CommentStatus = 'pending' | 'approved' | 'rejected';
 
 /** PrimeNG severity values, so a badge colour never gets invented inline. */
@@ -57,7 +57,10 @@ export function orderStatusFromApi(value: string): OrderStatus {
 export const TICKET_STATUS_META: Record<TicketStatus, { label: string; severity: BadgeSeverity }> =
   {
     open: { label: 'باز', severity: 'info' },
-    pending: { label: 'در انتظار پاسخ', severity: 'warn' },
+    pending: { label: 'در انتظار پاسخ مشتری', severity: 'warn' },
+    answered: { label: 'پاسخ داده‌شده', severity: 'success' },
+    in_progress: { label: 'در حال بررسی', severity: 'warn' },
+    resolved: { label: 'حل‌شده', severity: 'success' },
     closed: { label: 'بسته', severity: 'secondary' },
   };
 

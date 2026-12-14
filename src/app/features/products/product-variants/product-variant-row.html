@@ -71,7 +71,7 @@
 
   <div class="grid grid-cols-1 gap-5 p-5 md:grid-cols-2 xl:grid-cols-12">
     <!-- SKU: the identity of the row and the field the duplicate rule watches. -->
-    <div class="xl:col-span-4">
+    <div class="xl:col-span-3">
       <label
         [for]="'variant-sku-' + index()"
         class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
@@ -126,8 +126,33 @@
       }
     </div>
 
-    <!-- Stock: integer, zero allowed, validated per row (tc 5). -->
+    <!-- Sale price: optional, must stay at or below the main price (UI-002). -->
     <div class="xl:col-span-2">
+      <label
+        [for]="'variant-discount-price-' + index()"
+        class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+      >
+        قیمت با تخفیف (تومان)
+      </label>
+      <input
+        [id]="'variant-discount-price-' + index()"
+        type="number"
+        min="0"
+        inputmode="decimal"
+        pInputText
+        formControlName="discountPrice"
+        [attr.data-variant-discount-price]="index()"
+        class="w-full text-left"
+      />
+      @if (discountError(); as message) {
+        <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+      } @else {
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">خالی یعنی بدون تخفیف.</p>
+      }
+    </div>
+
+    <!-- Stock: integer, zero allowed, validated per row (tc 5). -->
+    <div class="xl:col-span-1">
       <label
         [for]="'variant-stock-' + index()"
         class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"

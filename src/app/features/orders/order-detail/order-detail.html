@@ -125,6 +125,12 @@
           <dt class="text-gray-500 dark:text-gray-400">روش ارسال</dt>
           <dd class="text-gray-900 dark:text-white">{{ order.shippingMethod }}</dd>
         </div>
+        @if (paymentDeadline(); as deadline) {
+          <div class="flex items-center justify-between gap-3" data-payment-deadline>
+            <dt class="text-gray-500 dark:text-gray-400">مهلت پرداخت</dt>
+            <dd class="text-xs font-medium text-amber-700 dark:text-amber-400">{{ deadline }}</dd>
+          </div>
+        }
       </dl>
     </section>
 
@@ -237,10 +243,20 @@
           </div>
         }
         <div class="flex items-center justify-between gap-3">
-          <dt class="text-gray-500 dark:text-gray-400">کد رهگیری</dt>
+          <dt class="text-gray-500 dark:text-gray-400">کد پیگیری پرداخت</dt>
           <dd class="tabular-nums text-gray-900 dark:text-white">
             @if (order.payment.trackingCode) {
               <bdi class="font-mono">{{ order.payment.trackingCode | persianDigits }}</bdi>
+            } @else {
+              —
+            }
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-3" data-postal-tracking>
+          <dt class="text-gray-500 dark:text-gray-400">کد رهگیری پستی</dt>
+          <dd class="tabular-nums text-gray-900 dark:text-white">
+            @if (postalTrackingCode(); as code) {
+              <bdi class="font-mono">{{ code | persianDigits }}</bdi>
             } @else {
               —
             }
@@ -592,6 +608,26 @@
           [placeholder]="statusNeedsNote() ? 'دلیل مرجوعی الزامی است' : 'اختیاری'"
         ></textarea>
       </div>
+
+      @if (statusNeedsTracking()) {
+        <div>
+          <label
+            for="order-tracking-code"
+            class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            کد رهگیری پستی <span class="text-red-600">*</span>
+          </label>
+          <input
+            id="order-tracking-code"
+            pInputText
+            dir="ltr"
+            [formControl]="statusTrackingCode"
+            class="w-full text-left font-mono"
+            placeholder="۲۴ رقمی مرسولهٔ پست"
+            data-tracking-input
+          />
+        </div>
+      }
 
       @if (actionError(); as message) {
         <p role="alert" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>

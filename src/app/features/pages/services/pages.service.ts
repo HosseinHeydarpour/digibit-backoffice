@@ -28,7 +28,12 @@ export class PagesService {
   private readonly api = inject(ApiService);
 
   list(): Observable<ContentPage[]> {
-    return this.api.get<ContentPageRaw[]>(ADMIN_PAGES_PATH).pipe(map((rows) => rows.map(mapPage)));
+    // `faq` has its own CMS now (UI-006): the storefront reads FaqItems, so
+    // editing this ContentPage would save text nobody shows. Hide the row.
+    return this.api.get<ContentPageRaw[]>(ADMIN_PAGES_PATH).pipe(
+      map((rows) => rows.filter((row) => row.slug !== 'faq')),
+      map((rows) => rows.map(mapPage)),
+    );
   }
 
   get(slug: string): Observable<ContentPage> {

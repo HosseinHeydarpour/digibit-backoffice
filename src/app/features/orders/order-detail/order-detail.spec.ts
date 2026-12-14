@@ -95,7 +95,7 @@ describe('OrderDetail (BO-H01)', () => {
   };
 
   beforeEach(async () => {
-    permissions = signal<readonly string[]>(['payments.manage']);
+    permissions = signal<readonly string[]>(['payments.refund']);
     toast = { success: vi.fn(), warning: vi.fn(), error: vi.fn() };
     orders = {
       changeStatus: vi.fn((_id: string, input: { status: string }) =>
@@ -345,11 +345,27 @@ describe('OrderDetail (BO-H01)', () => {
     fixture.detectChanges();
 
     component().statusTarget.setValue('shipped');
+    component().statusTrackingCode.setValue(' 240000000000000000000001 ');
     component().applyStatus();
     fixture.detectChanges();
 
-    expect(orders.changeStatus).toHaveBeenCalledWith('7', { status: 'shipped', note: undefined });
+    expect(orders.changeStatus).toHaveBeenCalledWith('7', {
+      status: 'shipped',
+      note: undefined,
+      trackingCode: '240000000000000000000001',
+    });
     expect(text()).toContain('ارسال');
+  });
+
+  it('refuses to ship without a postal tracking code (UI-001)', () => {
+    fixture.componentRef.setInput('detail', { order: { ...ORDER, status: 'processing' } });
+    fixture.detectChanges();
+
+    component().statusTarget.setValue('shipped');
+    component().applyStatus();
+
+    expect(orders.changeStatus).not.toHaveBeenCalled();
+    expect(component().actionError()).toContain('رهگیری پستی');
   });
 
   it('refuses a cancel without a reason and sends the chosen one (BO-H07)', () => {
@@ -369,7 +385,7 @@ describe('OrderDetail (BO-H01)', () => {
     expect(text()).toContain('لغو شده');
   });
 
-  it('shows the refund action only for a Verified payment with payments.manage (BO-104)', () => {
+  it('shows the refund action only for a Verified payment with payments.refund (BO-104)', () => {
     fixture.componentRef.setInput('detail', { order: ORDER });
     fixture.detectChanges();
 
@@ -380,6 +396,10 @@ describe('OrderDetail (BO-H01)', () => {
     expect(fixture.nativeElement.querySelector('[data-refund]')).toBeNull();
 
     permissions.set(['payments.manage']);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-refund]')).toBeNull();
+
+    permissions.set(['payments.refund']);
     fixture.componentRef.setInput('detail', {
       order: { ...ORDER, payment: { ...ORDER.payment, status: 'Pending' } },
     });

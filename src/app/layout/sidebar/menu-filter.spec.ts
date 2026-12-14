@@ -25,7 +25,7 @@ describe('filterMenu', () => {
     const result = filterMenu(MENU, MENU_PERMISSIONS);
 
     expect(result).toHaveLength(MENU.length);
-    expect(labels(result)).toHaveLength(19);
+    expect(labels(result)).toHaveLength(24);
   });
 
   it('shows only the permitted parts for a Support role (tc 3)', () => {
@@ -67,7 +67,7 @@ describe('filterMenu', () => {
     filterMenu(MENU, ['products.view']);
 
     expect(JSON.stringify(MENU)).toBe(before);
-    expect(labels(MENU)).toHaveLength(19);
+    expect(labels(MENU)).toHaveLength(24);
   });
 
   it('returns new objects rather than the input references', () => {
@@ -86,14 +86,18 @@ describe('filterMenu', () => {
     const third = filterMenu(MENU, []);
 
     expect(first).toEqual(third);
-    expect(labels(second)).toHaveLength(19);
+    expect(labels(second)).toHaveLength(24);
   });
 
-  it('shows the financial group only with payments.view', () => {
-    const withPayments = filterMenu(MENU, ['payments.view']);
+  it('shows the financial group per item grant (UI-005)', () => {
+    const withView = filterMenu(MENU, ['payments.view']);
 
-    expect(labels(withPayments)).toEqual(['پیشخوان', 'پرداخت‌ها', 'صف عودت', 'سلامت درگاه']);
-    expect(groupLabels(withPayments)).toContain('مالی');
+    expect(labels(withView)).toEqual(['پیشخوان', 'پرداخت‌ها', 'سلامت درگاه']);
+    expect(groupLabels(withView)).toContain('مالی');
+
+    const withRefund = filterMenu(MENU, ['payments.refund']);
+
+    expect(labels(withRefund)).toEqual(['پیشخوان', 'صف عودت']);
 
     const withoutPayments = filterMenu(MENU, ['orders.view']);
 
@@ -111,7 +115,7 @@ describe('filterMenu', () => {
     expect(filterMenu([], ['products.view'])).toEqual([]);
   });
 
-  it('gives every financial item the payments.view grant', () => {
+  it('gives every financial item its own grant', () => {
     const financial = MENU.find((group) => group.label === 'مالی');
 
     expect(financial).toBeDefined();
@@ -120,7 +124,11 @@ describe('filterMenu', () => {
       '/payments/refunds',
       '/payments/health',
     ]);
-    expect(financial!.items.every((item) => item.permission === 'payments.view')).toBe(true);
+    expect(financial!.items.map((item) => [item.routerLink, item.permission])).toEqual([
+      ['/payments', 'payments.view'],
+      ['/payments/refunds', 'payments.refund'],
+      ['/payments/health', 'payments.view'],
+    ]);
   });
 
   it('every permission in MENU is a known permission', () => {

@@ -51,8 +51,23 @@ export interface ProductVariant {
   readonly sku: string;
   readonly attributes: Readonly<Record<string, string>>;
   readonly price: number;
+  /** Optional sale price; null/absent means the variant sells at `price`. */
+  readonly discountPrice?: number | null;
   readonly stock: number;
   readonly imageUrl: string | null;
+}
+
+/** One row of `GET /products/:id/audit` (UI-022). */
+export interface ProductAuditEntry {
+  readonly id: EntityId;
+  readonly variantId: EntityId | null;
+  readonly action: string;
+  /** JSON text as recorded; `null` for a create. */
+  readonly oldValue: string | null;
+  /** JSON text as recorded; `null` for a delete. */
+  readonly newValue: string | null;
+  readonly userName: string | null;
+  readonly createdAt: number;
 }
 
 /**
@@ -207,6 +222,12 @@ export interface ProductVariantInput {
   readonly sku: string;
   readonly attributes: Readonly<Record<string, string>>;
   readonly price: number;
+  /**
+   * Sale price. `null` clears the discount; omitting it from an update is what
+   * used to wipe every saved discount (UI-002), so the form always sends the
+   * field, even when there is no discount.
+   */
+  readonly discountPrice?: number | null;
   readonly stock: number;
   readonly imageUrl?: string | null;
 }

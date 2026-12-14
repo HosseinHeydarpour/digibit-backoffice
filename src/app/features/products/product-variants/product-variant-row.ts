@@ -46,6 +46,7 @@ import {
 } from './variant-form';
 import {
   attributeError as attributePairError,
+  variantDiscountError,
   variantImageError,
   variantPriceError,
   variantSkuError,
@@ -97,6 +98,10 @@ export class ProductVariantRow {
 
   get price(): AbstractControl {
     return this.group().controls['price'];
+  }
+
+  get discountPrice(): AbstractControl {
+    return this.group().controls['discountPrice'];
   }
 
   get stock(): AbstractControl {
@@ -194,6 +199,10 @@ export class ProductVariantRow {
 
   priceError(): string | null {
     return variantPriceError(this.price);
+  }
+
+  discountError(): string | null {
+    return variantDiscountError(this.group());
   }
 
   stockError(): string | null {

@@ -25,6 +25,7 @@ import { paymentErrorCopy } from '@shared/utils/payment-error-copy';
 import { paymentStatusBadgeClass, paymentStatusLabel } from '@shared/utils/payment-status';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
+import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
 
@@ -77,6 +78,7 @@ import type { OrderDetailResult } from './order-detail.resolver';
     ButtonDirective,
     LoadingDirective,
     Dialog,
+    InputText,
     Select,
     Textarea,
   ],
@@ -129,10 +131,10 @@ export class OrderDetail {
   /** An unpaid order is marked paid by the gateway or by this manual action. */
   readonly canRegisterManualPayment = computed(() => this.order()?.status === 'pending');
 
-  /** Refund is a finance action: `payments.manage` AND a Verified payment. */
+  /** Refund is a finance action: `payments.refund` AND a Verified payment. */
   readonly canRefund = computed(
     () =>
-      this.permissions().includes('payments.manage') && this.order()?.payment.status === 'Verified',
+      this.permissions().includes('payments.refund') && this.order()?.payment.status === 'Verified',
   );
 
   /**
@@ -177,6 +179,8 @@ export class OrderDetail {
 
   readonly statusTarget = new FormControl<OrderStatus | null>(null);
 
+  readonly statusTrackingCode = new FormControl('', { nonNullable: true });
+
   readonly statusNote = new FormControl('', { nonNullable: true });
 
   readonly manualReference = new FormControl('', { nonNullable: true });
@@ -193,7 +197,48 @@ export class OrderDetail {
 
   readonly needsCancelText = computed(() => this.cancelReason.value === 'سایر');
 
+  /** Ticks the payment countdown; a minute past the deadline is enough. */
+  constructor() {
+    const timer = setInterval(() => this.now.set(Date.now()), 30_000);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
+  }
+
   readonly statusNeedsNote = computed(() => this.statusTarget.value === 'returned');
+
+  /** The server refuses a shipped transition without the postal number. */
+  readonly statusNeedsTracking = computed(() => this.statusTarget.value === 'shipped');
+
+  /** The payment deadline in words; recomputed on every tick of `now`. */
+  readonly paymentDeadline = computed<string | null>(() => {
+    const order = this.order();
+    const expiresAt = order?.paymentExpiresAt ?? null;
+
+    if (expiresAt === null) {
+      return null;
+    }
+
+    if (order?.status !== 'pending') {
+      return null;
+    }
+
+    const remaining = expiresAt - this.now();
+
+    if (remaining <= 0) {
+      return 'مهلت پرداخت تمام شده؛ سفارش به‌زودی خودکار لغو می‌شود.';
+    }
+
+    const minutes = Math.ceil(remaining / 60_000);
+
+    return minutes < 60
+      ? `${minutes} دقیقه تا انقضای پرداخت`
+      : `${Math.ceil(minutes / 60)} ساعت تا انقضای پرداخت`;
+  });
+
+  /** Ticks the countdown every 30s; cleared with the component. */
+  private readonly now = signal(Date.now());
+
+  /** The postal consignment number, kept apart from the payment reference. */
+  readonly postalTrackingCode = computed(() => this.order()?.trackingCode ?? null);
 
   /** The sentence the error block prints when the resolver could not load. */
   readonly loadError = computed<string | null>(() => {
@@ -246,6 +291,7 @@ export class OrderDetail {
   openStatusDialog(): void {
     this.actionError.set(null);
     this.statusTarget.setValue(this.nextStatuses()[0] ?? null);
+    this.statusTrackingCode.setValue('');
     this.statusNote.setValue('');
     this.statusDialog.set(true);
   }
@@ -282,11 +328,22 @@ export class OrderDetail {
       return;
     }
 
+    const trackingCode = this.statusTrackingCode.value.trim();
+
+    if (target === 'shipped' && trackingCode === '') {
+      this.actionError.set('برای ارسال، کد رهگیری پستی را وارد کن.');
+      return;
+    }
+
     this.saving.set(true);
     this.actionError.set(null);
 
     this.ordersService
-      .changeStatus(order.id, { status: target, note: this.statusNote.value.trim() || undefined })
+      .changeStatus(order.id, {
+        status: target,
+        note: this.statusNote.value.trim() || undefined,
+        trackingCode: target === 'shipped' ? trackingCode : undefined,
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {

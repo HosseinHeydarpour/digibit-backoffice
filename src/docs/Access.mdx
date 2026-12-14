@@ -1,0 +1,46 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as AccessStories from '../app/features/access/access-page/access-page.stories';
+
+<Meta title="Features/Access" />
+
+# ادمین‌ها و نقش‌ها / Admins and roles
+
+حساب‌های پنل، نقش هر حساب و مجموعهٔ مجوزهای نقش یا ادمین، از کاتالوگ خود سرور.
+
+Panel accounts, each account's role, and the grant set of a role or an admin, taken from the
+server's own catalogue.
+
+## کاربرد / Use case
+
+وقتی مدیر کل باید ادمین تازه بسازد، دسترسی یک حساب را محدود کند، حساب را غیرفعال کند یا نقشی با
+مجوزهای مشخص تعریف کند. بدون این صفحه، این کارها فقط با Swagger ممکن بود.
+
+Use it when the super admin creates an admin, narrows an account's grants, disables an account or
+defines a role with a known grant set. Before this page those operations were Swagger-only.
+
+## چطور / How to use
+
+«ادمین جدید» نام، ایمیل، رمز حداقل ۸ کاراکتری و مجوزها را می‌گیرد. کلید مجوزها دیالوگ انتخاب
+دسترسی همان ادمین را باز می‌کند؛ نقش از یک select در همان ردیف انتساب می‌شود. نقش‌ها کارت جدا
+دارند و فقط نقش غیرسیستمی ویرایش یا حذف می‌شود.
+
+New admin takes a name, email, 8+ character password and grants. The key button opens that admin's
+grant dialog; the role is assigned from the row's select. Roles have their own cards, and only a
+non-system role can be edited or deleted.
+
+## منطق / Logic
+
+مجوزها از `/admin/permissions` خوانده می‌شوند، پس یک رشتهٔ ساختگی در مرورگر به وجود نمی‌آید. نقش
+سیستمی (مدیر کل) نمایش داده می‌شود ولی دکمه ندارد؛ سرور هم ویرایش و حذفش را رد می‌کند. تغییر نقش
+یا مجوز، توکن‌های آن حساب را باطل می‌کند تا دسترسی قدیمی زنده نماند.
+
+Grants come from `/admin/permissions`, so the browser cannot invent a permission string. The system
+role is shown without buttons; the server also refuses to edit or delete it. Changing a role or grant
+set revokes that account's refresh tokens so an old grant cannot survive.
+
+## پیش‌نمایش / Preview
+
+<Canvas of={AccessStories.Default} />
+
+<Canvas of={AccessStories.Loading} />

@@ -136,12 +136,26 @@ export interface Order extends OrderListItem {
   readonly address: OrderAddress;
   readonly payment: OrderPayment;
   readonly statusHistory: readonly OrderStatusHistoryEntry[];
+  /**
+   * The postal consignment number (رهگیری پستی), set when the order is marked
+   * shipped. Optional so an older API or a fixture still type-checks; the
+   * payment card's `trackingCode` is a different number and must not be shown
+   * under this label.
+   */
+  readonly trackingCode?: string | null;
+  /**
+   * UTC milliseconds after which an unpaid order expires. Optional for the same
+   * reason as `trackingCode`; the API always sends it (null for a paid order).
+   */
+  readonly paymentExpiresAt?: number | null;
 }
 
 /** `PATCH /orders/:id/status` (BO-H04). The note is required for `returned`. */
 export interface OrderStatusChange {
   readonly status: OrderStatus;
   readonly note?: string;
+  /** Required by the server when the target status is `shipped`. */
+  readonly trackingCode?: string;
 }
 
 /** `PATCH /orders/:id/cancel` (BO-H07) — the reason is always mandatory. */

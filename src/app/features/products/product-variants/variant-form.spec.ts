@@ -104,9 +104,29 @@ describe('variant form factories (BO-F10)', () => {
       sku: 'SKU-1',
       attributes: { رنگ: 'مشکی' },
       price: 300,
+      discountPrice: null,
       stock: 2,
       imageUrl: null,
     });
+  });
+
+  it('keeps a saved discount price in the payload (UI-002)', () => {
+    const group = row({ sku: 'SKU-1', price: 300, discountPrice: 240, stock: 2 });
+
+    expect(group.get('discountPrice')?.value).toBe(240);
+    expect(toVariantInput(group).discountPrice).toBe(240);
+
+    group.get('discountPrice')?.setValue('');
+    expect(toVariantInput(group).discountPrice).toBeNull();
+  });
+
+  it('refuses a discount above the selling price', () => {
+    const group = row({ sku: 'SKU-1', price: 100, discountPrice: 120 });
+
+    expect(group.hasError('discountAbovePrice')).toBe(true);
+
+    group.get('discountPrice')?.setValue(90);
+    expect(group.hasError('discountAbovePrice')).toBe(false);
   });
 
   it('maps every row into the payload in form order', () => {

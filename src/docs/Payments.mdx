@@ -143,3 +143,13 @@ finance must confirm a refund. **This is not the customer's payment page**; chec
 <Canvas of={PaymentHealthStories.Loading} />
 
 <Canvas of={PaymentHealthStories.LoadError} />
+
+## The refund grant (UI-005)
+
+Refund endpoints are gated by `payments.refund`, not `payments.manage`. The menu item, the
+`/payments/refunds` route, the queue's confirm button and the order page's refund button all read
+that one grant, so a finance role that was given only `payments.refund` can do its job and a
+`payments.manage` role no longer sees a button the API would answer 403 to.
+
+**فارسی:** مسیر و دکمه‌های عودت با مجوز `payments.refund` گیت شده‌اند، همان چیزی که سرور می‌خواهد؛
+نه `payments.manage` که قبلاً منو و دکمه را نشان می‌داد ولی API ۴۰۳ می‌داد.

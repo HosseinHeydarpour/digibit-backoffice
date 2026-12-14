@@ -184,6 +184,54 @@ export function variantStockValidator(control: AbstractControl): ValidationError
 }
 
 /**
+ * Sale price: optional, a whole Toman amount, never negative.
+ *
+ * The empty string is a legitimate value — it means "no discount" and becomes
+ * `null` in the payload. The upper bound (≤ price) is a GROUP rule, because it
+ * needs both controls; see `discountWithinPrice`.
+ */
+export function variantDiscountValidator(control: AbstractControl): ValidationErrors | null {
+  if (control.value === null || control.value === undefined || control.value === '') {
+    return null;
+  }
+
+  const value = Number(control.value);
+
+  if (!Number.isFinite(value)) {
+    return { number: true };
+  }
+
+  if (!Number.isInteger(value)) {
+    return { integer: true };
+  }
+
+  return value >= 0 ? null : { negative: true };
+}
+
+/**
+ * A discount above the selling price would make the shop pay the customer.
+ *
+ * Returns `null` while either side is still empty: the field validators own
+ * those answers, and painting the group red mid-typing would be noise.
+ */
+export function discountWithinPrice(group: AbstractControl): ValidationErrors | null {
+  const price = Number(group.get('price')?.value);
+  const discount = group.get('discountPrice')?.value;
+
+  if (discount === null || discount === undefined || discount === '') {
+    return null;
+  }
+
+  const value = Number(discount);
+
+  if (!Number.isFinite(value) || !Number.isFinite(price)) {
+    return null;
+  }
+
+  return value <= price ? null : { discountAbovePrice: true };
+}
+
+/**
  * Variant image: optional, but when present it must be an http(s) URL or an
  * absolute site path.
  *
@@ -523,6 +571,37 @@ export function variantImageError(control: AbstractControl | null | undefined): 
   }
 
   return 'آدرس تصویر معتبر نیست.';
+}
+
+/** First visible sale-price message, or `null`. */
+export function variantDiscountError(group: AbstractControl): string | null {
+  const control = group.get('discountPrice');
+
+  if (group.hasError('discountAbovePrice') && control?.touched) {
+    return 'قیمت با تخفیف نمی‌تواند از قیمت اصلی بیشتر باشد.';
+  }
+
+  if (!control?.errors || !control.touched) {
+    return null;
+  }
+
+  if (typeof control.errors['server'] === 'string') {
+    return control.errors['server'];
+  }
+
+  if (control.hasError('integer')) {
+    return 'قیمت با تخفیف باید عدد صحیح باشد.';
+  }
+
+  if (control.hasError('negative')) {
+    return 'قیمت با تخفیف نمی‌تواند منفی باشد.';
+  }
+
+  if (control.hasError('number')) {
+    return 'یک عدد معتبر وارد کنید.';
+  }
+
+  return 'قیمت با تخفیف معتبر نیست.';
 }
 
 /**

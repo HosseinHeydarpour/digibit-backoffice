@@ -38,6 +38,8 @@ import {
   attributeKeyValidator,
   attributePairValidator,
   attributeValueValidator,
+  discountWithinPrice,
+  variantDiscountValidator,
   variantImageUrlValidator,
   variantPriceValidator,
   variantSkuValidator,
@@ -80,6 +82,8 @@ export interface VariantSeed {
   readonly sku?: string;
   readonly attributes?: Readonly<Record<string, string>>;
   readonly price?: number;
+  /** Saved sale price; null/absent means no discount. */
+  readonly discountPrice?: number | null;
   readonly stock?: number;
   readonly imageUrl?: string | null;
 }
@@ -140,13 +144,17 @@ export function createVariantGroup(fb: FormBuilder, options: VariantGroupOptions
     createAttributeGroup(fb, { key, value }),
   );
 
-  return fb.nonNullable.group({
-    sku: [seed?.sku ?? '', variantSkuValidator],
-    attributes: fb.array<FormGroup>(attributes),
-    price: [seed?.price ?? options.basePrice, variantPriceValidator],
-    stock: [seed?.stock ?? 0, variantStockValidator],
-    imageUrl: [seed?.imageUrl ?? '', variantImageUrlValidator],
-  });
+  return fb.group(
+    {
+      sku: [seed?.sku ?? '', variantSkuValidator],
+      attributes: fb.array<FormGroup>(attributes),
+      price: [seed?.price ?? options.basePrice, variantPriceValidator],
+      discountPrice: [seed?.discountPrice ?? null, variantDiscountValidator],
+      stock: [seed?.stock ?? 0, variantStockValidator],
+      imageUrl: [seed?.imageUrl ?? '', variantImageUrlValidator],
+    },
+    { validators: discountWithinPrice },
+  );
 }
 
 /**
@@ -224,6 +232,11 @@ export function variantAttributes(group: AbstractControl): Readonly<Record<strin
  */
 export function toVariantInput(group: AbstractControl): ProductVariantInput {
   const price = Number(group.get('price')?.value);
+  const discountRaw = group.get('discountPrice')?.value;
+  const discount =
+    discountRaw === null || discountRaw === undefined || discountRaw === ''
+      ? null
+      : Number(discountRaw);
   const stock = Number(group.get('stock')?.value);
   const imageUrl = text(group.get('imageUrl')?.value);
 
@@ -231,6 +244,9 @@ export function toVariantInput(group: AbstractControl): ProductVariantInput {
     sku: text(group.get('sku')?.value),
     attributes: variantAttributes(group),
     price: Number.isFinite(price) ? price : 0,
+    // Always present: an omitted field made the server clear the saved discount
+    // on every unrelated product save (UI-002).
+    discountPrice: discount !== null && Number.isFinite(discount) ? discount : null,
     stock: Number.isFinite(stock) ? stock : 0,
     imageUrl: imageUrl === '' ? null : imageUrl,
   };
@@ -305,6 +321,11 @@ export function duplicateVariantGroup(
 ): FormGroup {
   const price = Number(source.get('price')?.value);
   const stock = Number(source.get('stock')?.value);
+  const discountRaw = source.get('discountPrice')?.value;
+  const discount =
+    discountRaw === null || discountRaw === undefined || discountRaw === ''
+      ? null
+      : Number(discountRaw);
 
   return createVariantGroup(fb, {
     basePrice: Number.isFinite(price) ? price : 0,
@@ -312,6 +333,7 @@ export function duplicateVariantGroup(
       sku: nextAvailableSku(text(source.get('sku')?.value), taken),
       attributes: variantAttributes(source),
       price: Number.isFinite(price) ? price : 0,
+      discountPrice: discount !== null && Number.isFinite(discount) ? discount : null,
       stock: Number.isFinite(stock) ? stock : 0,
       imageUrl: text(source.get('imageUrl')?.value),
     },

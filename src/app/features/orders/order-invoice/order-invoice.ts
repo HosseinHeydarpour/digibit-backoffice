@@ -61,8 +61,13 @@ import { orderStatusLabel } from '../order-status';
             }}
           </p>
           <p>
-            کد پیگیری: <span dir="ltr">{{ order().payment.trackingCode ?? '—' }}</span>
+            کد پیگیری پرداخت: <span dir="ltr">{{ order().payment.trackingCode ?? '—' }}</span>
           </p>
+          @if (order().trackingCode) {
+            <p>
+              کد رهگیری پستی: <span dir="ltr">{{ order().trackingCode }}</span>
+            </p>
+          }
           <p>وضعیت: {{ statusLabel(order().status) }}</p>
         </div>
       </section>

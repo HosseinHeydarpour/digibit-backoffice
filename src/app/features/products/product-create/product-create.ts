@@ -23,6 +23,7 @@ import { LoadingDirective } from '@shared/directives/loading.directive';
 import { ApiError } from '@shared/models';
 import type { SelectOption } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
+import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import {
   SEO_DESCRIPTION_LONG,
@@ -37,6 +38,7 @@ import {
 import type { SeoLengthTone } from '@shared/utils/seo';
 import { slugify } from '@shared/utils/slugify';
 import { PrimeTemplate } from 'primeng/api';
+import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
@@ -55,6 +57,7 @@ import {
 
 import type {
   Product,
+  ProductAuditEntry,
   ProductBrandOption,
   ProductStatus,
   SlugCheck,
@@ -214,8 +217,10 @@ interface InventorySnapshot {
   imports: [
     AssetUrlPipe,
     PageHeader,
+    Dialog,
     InputText,
     LoadingDirective,
+    PersianDatePipe,
     PersianDigitsPipe,
     ProductGalleryUploader,
     ProductVariantEditor,
@@ -268,6 +273,87 @@ export class ProductCreate {
 
     return result && 'error' in result ? result.error : null;
   });
+
+  /** Price/stock audit dialog (UI-022); `null` rows means "not loaded yet". */
+  readonly historyOpen = signal(false);
+
+  readonly historyLoading = signal(false);
+
+  readonly historyError = signal<string | null>(null);
+
+  readonly historyRows = signal<readonly ProductAuditEntry[] | null>(null);
+
+  openHistory(): void {
+    const product = this.editedProduct();
+
+    if (!product) {
+      return;
+    }
+
+    this.historyOpen.set(true);
+    this.historyLoading.set(true);
+    this.historyError.set(null);
+    this.historyRows.set(null);
+
+    this.products
+      .audit(product.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rows) => {
+          this.historyLoading.set(false);
+          this.historyRows.set(rows);
+        },
+        error: () => {
+          this.historyLoading.set(false);
+          this.historyError.set('دریافت تاریخچه ناموفق بود.');
+        },
+      });
+  }
+
+  onHistoryVisibility(open: boolean): void {
+    this.historyOpen.set(open);
+  }
+
+  /** Persian label for the recorded action. */
+  auditAction(action: string): string {
+    return action === 'variant.update'
+      ? 'ویرایش واریانت'
+      : action === 'variant.create'
+        ? 'ساخت واریانت'
+        : action;
+  }
+
+  /** A readable one-line summary of the stored JSON; raw text when parsing fails. */
+  auditValue(raw: string | null): string {
+    if (raw === null || raw === '') {
+      return '—';
+    }
+
+    try {
+      const value = JSON.parse(raw) as Record<string, unknown>;
+      const parts: string[] = [];
+
+      if (typeof value['Price'] === 'number') {
+        parts.push(`قیمت: ${value['Price'].toLocaleString('fa-IR')}`);
+      }
+
+      if ('DiscountPrice' in value) {
+        parts.push(
+          typeof value['DiscountPrice'] === 'number'
+            ? `تخفیف: ${value['DiscountPrice'].toLocaleString('fa-IR')}`
+            : 'تخفیف: ندارد',
+        );
+      }
+
+      if (typeof value['Stock'] === 'number') {
+        parts.push(`موجودی: ${value['Stock'].toLocaleString('fa-IR')}`);
+      }
+
+      return parts.length > 0 ? parts.join(' · ') : raw;
+    } catch {
+      return raw;
+    }
+  }
 
   readonly pageTitle = computed(() => (this.isEdit() ? 'ویرایش محصول' : 'افزودن محصول'));
 
@@ -637,6 +723,7 @@ export class ProductCreate {
             sku: variant.sku,
             attributes: variant.attributes,
             price: variant.price,
+            discountPrice: variant.discountPrice ?? null,
             stock: variant.stock,
             imageUrl: variant.imageUrl,
           },

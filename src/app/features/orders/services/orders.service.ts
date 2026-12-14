@@ -173,6 +173,8 @@ export function mapOrder(raw: {
     note?: string | null;
     createdAt: string | number;
   }[];
+  trackingCode?: string | null;
+  paymentExpiresAt?: string | number | null;
 }): Order {
   const address = raw.address ?? {};
 
@@ -221,6 +223,8 @@ export function mapOrder(raw: {
       note: entry.note ?? null,
       createdAt: millis(entry.createdAt),
     })),
+    trackingCode: raw.trackingCode ?? null,
+    paymentExpiresAt: nullableMillis(raw.paymentExpiresAt),
   };
 }
 
@@ -245,6 +249,7 @@ export class OrdersService {
       .patch<Parameters<typeof mapOrder>[0]>(`${ORDERS_PATH}/${encodeURIComponent(id)}/status`, {
         status: ORDER_STATUS_API[input.status],
         note: input.note,
+        trackingCode: input.trackingCode,
       })
       .pipe(map(mapOrder));
   }
@@ -277,5 +282,16 @@ export class OrdersService {
    */
   requestRefund(id: EntityId): Observable<RefundResult> {
     return this.api.post<RefundResult>(`/admin/orders/${encodeURIComponent(id)}/refund`, {});
+  }
+
+  /**
+   * `GET /reports/orders.csv` — the server streams every order.
+   *
+   * The list endpoint caps a page at 100 rows, so a client-side export silently
+   * truncated a large shop. This endpoint has no such cap and records an audit
+   * entry on the server.
+   */
+  exportCsv(): Observable<Blob> {
+    return this.api.getBlob('/reports/orders.csv');
   }
 }

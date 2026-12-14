@@ -1,0 +1,446 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  FormControl,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { PERMISSIONS } from '@core/auth/permissions.token';
+import { ConfirmService } from '@core/services/confirm';
+import { ToastService } from '@core/services/toast';
+import { EmptyState } from '@shared/components/empty-state/empty-state';
+import { ErrorState } from '@shared/components/error-state/error-state';
+import { FormField } from '@shared/components/form-field/form-field';
+import { PageHeader } from '@shared/components/page-header/page-header';
+import { LoadingDirective } from '@shared/directives/loading.directive';
+import { ApiError } from '@shared/models';
+import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
+import { ButtonDirective } from 'primeng/button';
+import { Checkbox } from 'primeng/checkbox';
+import { Dialog } from 'primeng/dialog';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { Tag } from 'primeng/tag';
+import { ToggleSwitch } from 'primeng/toggleswitch';
+
+import type { AdminRole, AdminUser } from '../models/access.model';
+import { AccessService } from '../services/access.service';
+
+/** Persian labels for the permission catalogue. An unknown code stays visible. */
+const PERMISSION_LABELS: Readonly<Record<string, string>> = {
+  'products.manage': 'مدیریت محصولات',
+  'customers.view': 'مشاهده مشتریان',
+  'customers.block': 'مسدودسازی مشتری',
+  'orders.manage': 'مدیریت سفارش‌ها',
+  'payments.view': 'مشاهده پرداخت‌ها',
+  'payments.manage': 'مدیریت پرداخت‌ها',
+  'payments.refund': 'عودت وجه',
+  'coupons.manage': 'مدیریت کوپن‌ها',
+  'shipping.manage': 'مدیریت ارسال',
+  'content.manage': 'مدیریت محتوا',
+  'settings.write': 'تنظیمات سایت',
+  'tickets.manage': 'پاسخ به تیکت‌ها',
+  'media.manage': 'کتابخانهٔ رسانه',
+  'comments.manage': 'مدیریت نظرات',
+  'reports.view': 'گزارش‌ها',
+  'admins.manage': 'مدیریت ادمین‌ها',
+  'contacts.manage': 'پیام‌های تماس',
+};
+
+/**
+ * Admins and roles — `/access` (UI-007).
+ *
+ * One page, two lists: who can sign in and what a role grants. Creating an admin
+ * needs an email and a strong password; permissions are chosen from the server's
+ * own catalogue, so a new grant cannot be invented in the browser. The role's
+ * grant set is copied into members by the backend when a role changes.
+ *
+ * A system role (the built-in SuperAdmin) is shown but not editable; the API
+ * refuses that too, and the UI hides the buttons rather than showing a dead one.
+ */
+@Component({
+  selector: 'app-access-page',
+  imports: [
+    FormsModule,
+    ReactiveFormsModule,
+    PageHeader,
+    EmptyState,
+    ErrorState,
+    FormField,
+    LoadingDirective,
+    PersianDigitsPipe,
+    ButtonDirective,
+    Checkbox,
+    Dialog,
+    InputText,
+    Select,
+    Tag,
+    ToggleSwitch,
+  ],
+  templateUrl: './access-page.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AccessPage {
+  private readonly access = inject(AccessService);
+
+  private readonly confirm = inject(ConfirmService);
+
+  private readonly toast = inject(ToastService);
+
+  private readonly permissions = inject(PERMISSIONS);
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly users = signal<readonly AdminUser[] | null>(null);
+
+  readonly roles = signal<readonly AdminRole[] | null>(null);
+
+  readonly catalog = signal<readonly string[]>([]);
+
+  readonly loading = signal(true);
+
+  readonly loadError = signal<string | null>(null);
+
+  readonly saving = signal(false);
+
+  readonly formError = signal<string | null>(null);
+
+  readonly permissionsUser = signal<AdminUser | null>(null);
+
+  readonly userDialog = signal(false);
+
+  readonly roleDialog = signal<AdminRole | 'new' | null>(null);
+
+  readonly selectedPermissions = signal<readonly string[]>([]);
+
+  readonly selectedRolePermissions = signal<readonly string[]>([]);
+
+  readonly canManage = computed(() => this.permissions().includes('admins.manage'));
+
+  readonly userForm = new FormGroup({
+    fullName: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(150)],
+    }),
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email, Validators.maxLength(200)],
+    }),
+    password: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(8), Validators.maxLength(128)],
+    }),
+  });
+
+  readonly roleForm = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(80)],
+    }),
+  });
+
+  readonly roleOptions = computed(() => [
+    { label: 'بدون نقش', value: '' },
+    ...(this.roles() ?? [])
+      .filter((role) => !role.isSystem)
+      .map((role) => ({ label: role.name, value: role.id })),
+  ]);
+
+  constructor() {
+    this.load();
+  }
+
+  permissionLabel(code: string): string {
+    return PERMISSION_LABELS[code] ?? code;
+  }
+
+  hasPermission(code: string): boolean {
+    return this.selectedPermissions().includes(code);
+  }
+
+  togglePermission(code: string, checked: boolean): void {
+    this.selectedPermissions.update((current) =>
+      checked ? [...current, code] : current.filter((value) => value !== code),
+    );
+  }
+
+  hasRolePermission(code: string): boolean {
+    return this.selectedRolePermissions().includes(code);
+  }
+
+  toggleRolePermission(code: string, checked: boolean): void {
+    this.selectedRolePermissions.update((current) =>
+      checked ? [...current, code] : current.filter((value) => value !== code),
+    );
+  }
+
+  openCreateUser(): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    this.formError.set(null);
+    this.selectedPermissions.set([]);
+    this.userForm.reset({ fullName: '', email: '', password: '' });
+    this.userDialog.set(true);
+  }
+
+  onCreateUserVisibility(open: boolean): void {
+    if (!open && !this.saving()) {
+      this.userDialog.set(false);
+    }
+  }
+
+  saveUser(): void {
+    if (!this.canManage() || this.saving()) {
+      return;
+    }
+
+    this.formError.set(null);
+    this.userForm.markAllAsTouched();
+
+    if (this.userForm.invalid) {
+      this.formError.set('نام، ایمیل معتبر و رمز حداقل ۸ کاراکتری الزامی است.');
+      return;
+    }
+
+    const value = this.userForm.getRawValue();
+    this.saving.set(true);
+
+    this.access
+      .createUser({
+        fullName: value.fullName.trim(),
+        email: value.email.trim(),
+        password: value.password,
+        permissions: this.selectedPermissions(),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.userDialog.set(false);
+          this.toast.success('ادمین جدید ساخته شد.');
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.formError.set(error instanceof ApiError ? error.message : 'ساخت ادمین ناموفق بود.');
+        },
+      });
+  }
+
+  openPermissions(user: AdminUser): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    this.formError.set(null);
+    this.selectedPermissions.set([...user.permissions]);
+    this.permissionsUser.set(user);
+  }
+
+  onPermissionsVisibility(open: boolean): void {
+    if (!open && !this.saving()) {
+      this.permissionsUser.set(null);
+    }
+  }
+
+  savePermissions(): void {
+    const user = this.permissionsUser();
+
+    if (!user || this.saving() || !this.canManage()) {
+      return;
+    }
+
+    this.saving.set(true);
+    this.formError.set(null);
+
+    this.access
+      .setPermissions(user.id, this.selectedPermissions())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.permissionsUser.set(null);
+          this.toast.success('دسترسی‌های ادمین به‌روز شد.');
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.formError.set(
+            error instanceof ApiError ? error.message : 'ذخیرهٔ دسترسی‌ها ناموفق بود.',
+          );
+        },
+      });
+  }
+
+  toggleStatus(user: AdminUser, isActive: boolean): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    this.access.setStatus(user.id, isActive).subscribe({
+      next: () => {
+        this.toast.success(isActive ? 'حساب فعال شد.' : 'حساب غیرفعال شد.');
+        this.load();
+      },
+      error: (error: unknown) =>
+        this.loadError.set(
+          error instanceof ApiError ? error.message : 'تغییر وضعیت حساب ناموفق بود.',
+        ),
+    });
+  }
+
+  assignRole(user: AdminUser, roleId: string): void {
+    if (!this.canManage() || roleId === '') {
+      return;
+    }
+
+    this.access.assignRole(user.id, roleId).subscribe({
+      next: () => {
+        this.toast.success('نقش ادمین تغییر کرد.');
+        this.load();
+      },
+      error: (error: unknown) =>
+        this.loadError.set(error instanceof ApiError ? error.message : 'تخصیص نقش ناموفق بود.'),
+    });
+  }
+
+  openRole(role: AdminRole | 'new'): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    this.formError.set(null);
+    this.roleForm.reset({ name: role === 'new' ? '' : role.name });
+    this.selectedRolePermissions.set(role === 'new' ? [] : [...role.permissions]);
+    this.roleDialog.set(role);
+  }
+
+  onRoleVisibility(open: boolean): void {
+    if (!open && !this.saving()) {
+      this.roleDialog.set(null);
+    }
+  }
+
+  saveRole(): void {
+    const mode = this.roleDialog();
+
+    if (!mode || this.saving() || !this.canManage()) {
+      return;
+    }
+
+    this.formError.set(null);
+    this.roleForm.markAllAsTouched();
+
+    if (this.roleForm.invalid) {
+      this.formError.set('نام نقش را وارد کنید.');
+      return;
+    }
+
+    const input = {
+      name: this.roleForm.controls.name.value.trim(),
+      permissions: this.selectedRolePermissions(),
+    };
+
+    this.saving.set(true);
+    const request =
+      mode === 'new' ? this.access.createRole(input) : this.access.updateRole(mode.id, input);
+
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.roleDialog.set(null);
+        this.toast.success(mode === 'new' ? 'نقش ساخته شد.' : 'نقش ذخیره شد.');
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.formError.set(error instanceof ApiError ? error.message : 'ذخیرهٔ نقش ناموفق بود.');
+      },
+    });
+  }
+
+  async removeRole(role: AdminRole): Promise<void> {
+    if (!this.canManage() || role.isSystem) {
+      return;
+    }
+
+    const confirmed = await this.confirm.confirm({
+      message: `نقش «${role.name}» حذف شود؟ نقشِ متصل به ادمین حذف نمی‌شود.`,
+      header: 'حذف نقش',
+      acceptLabel: 'حذف',
+      rejectLabel: 'انصراف',
+      danger: true,
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.access.removeRole(role.id).subscribe({
+      next: () => {
+        this.toast.success('نقش حذف شد.');
+        this.load();
+      },
+      error: (error: unknown) =>
+        this.loadError.set(error instanceof ApiError ? error.message : 'حذف نقش ناموفق بود.'),
+    });
+  }
+
+  retry(): void {
+    this.load();
+  }
+
+  private load(): void {
+    this.loading.set(true);
+    this.loadError.set(null);
+
+    this.access
+      .users()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (users) => {
+          this.users.set(users);
+          this.access
+            .roles()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: (roles) => {
+                this.roles.set(roles);
+                this.access
+                  .permissionCatalog()
+                  .pipe(takeUntilDestroyed(this.destroyRef))
+                  .subscribe({
+                    next: (catalog) => {
+                      this.catalog.set(catalog);
+                      this.loading.set(false);
+                    },
+                    error: () => {
+                      this.loading.set(false);
+                      this.loadError.set('دریافت فهرست دسترسی‌ها ناموفق بود.');
+                    },
+                  });
+              },
+              error: () => {
+                this.loading.set(false);
+                this.loadError.set('دریافت نقش‌ها ناموفق بود.');
+              },
+            });
+        },
+        error: () => {
+          this.loading.set(false);
+          this.loadError.set('دریافت ادمین‌ها ناموفق بود.');
+        },
+      });
+  }
+}

@@ -119,7 +119,7 @@ export class RefundQueue {
     note: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(500)] }),
   });
 
-  readonly canManage = computed(() => this.permissions().includes('payments.manage'));
+  readonly canManage = computed(() => this.permissions().includes('payments.refund'));
 
   readonly dateError = computed(() =>
     this.from() !== null && this.to() !== null && this.to()! < this.from()!

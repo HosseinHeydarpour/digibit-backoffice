@@ -63,6 +63,8 @@ const ORDER: Order = {
     { id: '7-h1', status: 'pending', note: null, createdAt: 1728969600000 },
     { id: '7-h2', status: 'paid', note: null, createdAt: 1728976800000 },
   ],
+  trackingCode: null,
+  paymentExpiresAt: null,
 };
 
 describe('buildQuery (BO-H01)', () => {

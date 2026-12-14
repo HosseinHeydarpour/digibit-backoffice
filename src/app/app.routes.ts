@@ -196,6 +196,20 @@ export const routes: Routes = [
         data: { permission: 'content.view' },
         loadChildren: () => import('@features/pages/pages.routes').then((m) => m.PAGES_ROUTES),
       },
+      // FAQ CMS (UI-006): the rows the storefront's /faq page actually reads.
+      {
+        path: 'faq',
+        canMatch: [authGuard, permissionMatchGuard],
+        data: { permission: 'content.view' },
+        loadChildren: () => import('@features/faq/faq.routes').then((m) => m.FAQ_ROUTES),
+      },
+      // Media library (UI-008): every uploaded file, one catalogue.
+      {
+        path: 'media',
+        canMatch: [authGuard, permissionMatchGuard],
+        data: { permission: 'media.manage' },
+        loadChildren: () => import('@features/media/media.routes').then((m) => m.MEDIA_ROUTES),
+      },
       {
         path: 'comments',
         canMatch: [authGuard, permissionMatchGuard],
@@ -215,6 +229,28 @@ export const routes: Routes = [
         data: { permission: 'tickets.view' },
         loadChildren: () =>
           import('@features/tickets/tickets.routes').then((m) => m.TICKETS_ROUTES),
+      },
+      // Contact inbox (UI-009): the other side of the public contact form.
+      {
+        path: 'contacts',
+        canMatch: [authGuard, permissionMatchGuard],
+        data: { permission: 'contacts.manage' },
+        loadChildren: () =>
+          import('@features/contacts/contacts.routes').then((m) => m.CONTACTS_ROUTES),
+      },
+      // System observability (UI-013/014): health, audit trail and outbox.
+      {
+        path: 'system',
+        canMatch: [authGuard, permissionMatchGuard],
+        data: { permission: 'admins.manage' },
+        loadChildren: () => import('@features/system/system.routes').then((m) => m.SYSTEM_ROUTES),
+      },
+      // Admin accounts and roles (UI-007).
+      {
+        path: 'access',
+        canMatch: [authGuard, permissionMatchGuard],
+        data: { permission: 'admins.manage' },
+        loadChildren: () => import('@features/access/access.routes').then((m) => m.ACCESS_ROUTES),
       },
       {
         path: 'settings',

@@ -81,13 +81,21 @@ describe('Payments routes (BO-102)', () => {
     ]);
   });
 
-  it('declares payments.view, a title and a breadcrumb on every route', () => {
+  it('declares a permission, a title and a breadcrumb on every route', () => {
     for (const route of PAYMENTS_ROUTES) {
-      expect(route.data?.['permission']).toBe('payments.view');
+      const expected = route.path === 'refunds' ? 'payments.refund' : 'payments.view';
+
+      expect(route.data?.['permission']).toBe(expected);
       expect(route.data?.['title']).toBeTruthy();
       expect(route.data?.['breadcrumb']).toBeTruthy();
       expect(route.title).toBeTruthy();
     }
+  });
+
+  it('gates the refund queue on the server permission, not payments.view (UI-005)', () => {
+    const route = PAYMENTS_ROUTES.find((row) => row.path === 'refunds');
+
+    expect(route?.data?.['permission']).toBe('payments.refund');
   });
 
   it('declares the queue and health routes before :id', () => {

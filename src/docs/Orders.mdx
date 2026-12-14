@@ -154,3 +154,23 @@ Loading, an empty shop, a failed request and a stale bookmark.
 <Canvas of={OrderInvoiceStories.Delivered} />
 
 <Canvas of={OrderInvoiceStories.Cancelled} />
+
+## Tracking, deadline and the streamed export (UI-001, UI-015, UI-016, UI-017)
+
+- **«ارسال شد» needs the postal code.** The status dialog shows one required field when the target is
+  `shipped` and sends it as `trackingCode`; the server refuses the transition without it. The panel
+  keeps that number apart from the payment's `trackingCode` in the card and the invoice.
+- **The payment deadline is visible while an order is unpaid.** `paymentExpiresAt` is printed from
+  one 30-second tick, so the admin knows why an auto-expiry may soon fire.
+- **CSV comes from the server.** The export downloads `/reports/orders.csv` with the auth header, so
+  a large shop is not truncated at 1000 rows and the server records its audit entry.
+- **The list search also matches the postal tracking code**, next to the order code and customer name.
+
+**فارسی**
+
+- **«ارسال شد» کد رهگیری پستی می‌خواهد.** دیالوگ وضعیت فقط برای این گذار یک فیلد اجباری نشان
+  می‌دهد و آن را به‌عنوان `trackingCode` می‌فرستد؛ سرور بدون آن گذار را رد می‌کند. این عدد در کارت
+  پرداخت و فاکتور از `trackingCode` پرداخت جدا نگه داشته می‌شود.
+- **مهلت پرداخت سفارش پرداخت‌نشده دیده می‌شود** و هر ۳۰ ثانیه تازه می‌شود.
+- **CSV از سرور می‌آید** (`/reports/orders.csv`) تا گزارش بزرگ در ۱۰۰۰ ردیف بریده نشود و Audit ثبت شود.
+- **جستجوی لیست، کد رهگیری پستی را هم پیدا می‌کند.**

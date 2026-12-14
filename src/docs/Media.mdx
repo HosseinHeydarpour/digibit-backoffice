@@ -1,0 +1,47 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as MediaStories from '../app/features/media/media-library/media-library.stories';
+
+<Meta title="Features/Media" />
+
+# کتابخانهٔ رسانه / Media library
+
+همهٔ فایل‌های بارگذاری‌شده در یک کاتالوگ: نمایش، جستجو، عنوان و متن جایگزین، کپی آدرس و حذف.
+
+Every uploaded file in one catalogue: view, search, title and alt, copy the URL and delete.
+
+## کاربرد / Use case
+
+وقتی محتوا می‌خواهد بداند چه تصویری قبلاً آپلود شده، دوباره از آن استفاده کند یا متن جایگزینش را
+درست کند. پیش از این صفحه، هر ویجت آپلود فقط فایل خودش را می‌دید. دسترسی با `media.manage` است.
+
+Use it when content needs to see which image already exists, reuse it or fix its alt text. Before this
+page each upload widget only saw its own file. It is gated by `media.manage`.
+
+## چطور / How to use
+
+جستجو روی نام فایل، عنوان و متن جایگزین کار می‌کند؛ فیلتر محل استفاده از یک فهرست بسته می‌آید.
+«ویرایش» عنوان و alt را در دیالوگ ذخیره می‌کند، آیکون زنجیر آدرس را کپی می‌کند و حذف تأیید
+می‌گیرد. فایلی که در محتوا استفاده شده باشد، با پیام سرور رد می‌شود.
+
+Search covers file name, title and alt; the context filter is a closed list. Edit saves title and alt
+in a dialog, the link icon copies the URL and delete confirms. A file still used in content is
+refused with the server's own message.
+
+## منطق / Logic
+
+آپلود تازه فهرست را از سرور دوباره می‌خواند، پس ردیف نمایش‌داده‌شده همان رکورد ذخیره‌شده است. حذف
+سمت سرور بررسی ارجاع می‌کند؛ کلاینت فقط تأیید انسانی را اضافه می‌کند، نه قاعدهٔ ایمنی را.
+
+A new upload re-reads the list from the server, so the rendered row is the saved record. The server
+checks references before deleting; the client adds the human confirmation, not the safety rule.
+
+## پیش‌نمایش / Preview
+
+<Canvas of={MediaStories.Default} />
+
+<Canvas of={MediaStories.Loading} />
+
+<Canvas of={MediaStories.Empty} />
+
+<Canvas of={MediaStories.RequestFailed} />

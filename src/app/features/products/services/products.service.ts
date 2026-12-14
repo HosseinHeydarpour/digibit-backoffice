@@ -28,6 +28,7 @@ import { Observable, map, switchMap } from 'rxjs';
 import type {
   CreateProductDto,
   Product,
+  ProductAuditEntry,
   ProductBrandOption,
   ProductCategoryOption,
   ProductListItem,
@@ -252,5 +253,22 @@ export class ProductsService {
     return this.api.patch<Product>(`${PRODUCTS_PATH}/${encodeURIComponent(id)}/status`, {
       status,
     });
+  }
+
+  /** `GET /products/:id/audit` — price/stock changes, newest first (UI-022). */
+  audit(id: EntityId): Observable<readonly ProductAuditEntry[]> {
+    type RawAudit = Omit<ProductAuditEntry, 'createdAt'> & { createdAt: string | number };
+
+    return this.api
+      .get<{ items: RawAudit[] }>(`${PRODUCTS_PATH}/${encodeURIComponent(id)}/audit`)
+      .pipe(
+        map((answer) =>
+          answer.items.map((row) => ({
+            ...row,
+            createdAt:
+              typeof row.createdAt === 'number' ? row.createdAt : Date.parse(row.createdAt) || 0,
+          })),
+        ),
+      );
   }
 }

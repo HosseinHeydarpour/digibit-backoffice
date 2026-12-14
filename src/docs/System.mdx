@@ -1,0 +1,49 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as SystemStories from '../app/features/system/system-status/system-status.stories';
+
+<Meta title="Features/System" />
+
+# سیستم / System status
+
+یک صفحه برای سه پرسش عملیاتی: آیا API، دیتابیس و MinIO سالم‌اند؛ چه کسی چه چیزی را تغییر داد؛ و
+کدام ایمیل/پیامک در صف ارسال گیر کرده است.
+
+One page for three operational questions: are the API, database and MinIO healthy; who changed
+what; and which outbound email/SMS is stuck.
+
+## کاربرد / Use case
+
+وقتی ادمین باید پیش از تماس با میزبان یا بعد از یک تغییر، وضعیت را ببیند یا صف ارسال را خالی کند.
+هر سه درخواست با `admins.manage` محافظت می‌شوند.
+
+Use it when an admin checks the stack before calling the host or after a change, or drains the
+outbox. All three requests are gated by `admins.manage`.
+
+## چطور / How to use
+
+کارت‌های سلامت هر کدام «فعال» یا «مشکل» می‌گویند؛ تاریخچه متن‌محور فیلتر می‌شود؛ صف ارسال بین
+در انتظار و پردازش‌شده جابه‌جا می‌شود و «اجرای صف» همان dispatcher پس‌زمینه را صدا می‌زند. خطای آخرین
+تلاش هر پیام زیر آن دیده می‌شود.
+
+The health cards read «فعال» or «مشکل»; the audit trail filters by text; the outbox toggles between
+pending and processed, and «اجرای صف» runs the same dispatcher the worker does. Each message's last
+error is shown under it.
+
+## منطق / Logic
+
+`/health/live` و `/health/ready` عمداً جزئیات نمی‌دهند چون probe عمومی‌اند؛ این صفحه یک endpoint
+ادمین جدا دارد که فقط نام سه سرویس را برمی‌گرداند. retry صف ردیفی نیست، چون زمان تلاش بعدی مال
+سرور است؛ اجرای دسته‌ای همان قرارداد worker را دارد.
+
+The public probes deliberately expose no details, so this page uses a separate admin endpoint that
+names the three services. The outbox retry is not per row because the next attempt time belongs to
+the server; a batch run follows the worker's own contract.
+
+## پیش‌نمایش / Preview
+
+<Canvas of={SystemStories.Default} />
+
+<Canvas of={SystemStories.Loading} />
+
+<Canvas of={SystemStories.Degraded} />

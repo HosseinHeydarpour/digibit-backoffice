@@ -105,7 +105,7 @@ const meta: Meta<OrderDetail> = {
     applicationConfig({
       providers: [
         provideRouter([]),
-        { provide: PERMISSIONS, useValue: signal(['payments.manage']) },
+        { provide: PERMISSIONS, useValue: signal(['payments.refund']) },
       ],
     }),
   ],

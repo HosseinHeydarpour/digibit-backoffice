@@ -14,6 +14,12 @@ export interface TicketListItem {
   readonly status: TicketStatus;
   readonly priority: TicketPriority;
   readonly unread: boolean;
+  /** True when the customer wrote and no agent has opened the ticket since. */
+  readonly hasUnreadByAdmin?: boolean;
+  /** True when an agent replied and the customer has not read it yet. */
+  readonly hasUnreadByCustomer?: boolean;
+  /** The order this ticket was opened about, when the customer linked one. */
+  readonly relatedOrderId?: string | null;
   readonly lastMessageAt: number;
   readonly assigneeId: string | null;
   readonly assigneeName: string | null;

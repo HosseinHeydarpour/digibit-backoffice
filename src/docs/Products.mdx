@@ -811,3 +811,19 @@ re-runs the same request.
 <Canvas of={ProductListStories.Empty} />
 
 <Canvas of={ProductListStories.RequestFailed} />
+
+## Variant discount and price history (UI-002, UI-022)
+
+- **The discount price is a real field of the variant row.** Save always sends it, `null` included;
+  the old payload omitted it and the server wrote `null` over every saved discount on an unrelated
+  edit. A value above the main price is blocked by the row's group validator.
+- **The edit page has a price/stock history dialog.** It reads `/products/:id/audit`, shows the
+  recorded old → new numbers, the acting admin and the Jalali time, and leaves the form untouched.
+
+**فارسی**
+
+- **قیمت با تخفیف فیلد واقعی هر واریانت است.** ذخیره همیشه آن را می‌فرستد، حتی `null`؛ payload قبلی
+  آن را نداشت و سرور با هر ویرایش بی‌ربط، تخفیف‌ها را پاک می‌کرد. مقدار بیشتر از قیمت اصلی با
+  validator گروه ردیف رد می‌شود.
+- **صفحهٔ ویرایش، دیالوگ تاریخچهٔ قیمت و موجودی دارد** که از `/products/:id/audit` قدیم → جدید،
+  ادمین و زمان جلالی را نشان می‌دهد و فرم را دست نمی‌زند.

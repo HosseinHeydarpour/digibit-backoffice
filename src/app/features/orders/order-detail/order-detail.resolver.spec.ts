@@ -58,6 +58,8 @@ const ORDER: Order = {
     { id: '7-h1', status: 'pending', note: null, createdAt: 1_729_152_000_000 },
     { id: '7-h2', status: 'paid', note: null, createdAt: 1_729_159_200_000 },
   ],
+  trackingCode: null,
+  paymentExpiresAt: null,
 };
 
 /** The two arguments a resolver receives; only the param map is read. */

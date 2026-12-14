@@ -75,7 +75,7 @@ const meta: Meta<RefundQueue> = {
     applicationConfig({
       providers: [
         provideRouter([]),
-        { provide: PERMISSIONS, useValue: signal(['payments.view', 'payments.manage']) },
+        { provide: PERMISSIONS, useValue: signal(['payments.view', 'payments.refund']) },
       ],
     }),
   ],

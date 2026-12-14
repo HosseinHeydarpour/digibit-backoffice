@@ -19,6 +19,13 @@ import { RefundQueue } from './refund-queue/refund-queue';
 /** One spelling of the module permission — same string as `menu.ts`. */
 export const PAYMENTS_PERMISSION = 'payments.view';
 
+/**
+ * Refunds are their own grant: the backend gates every refund endpoint on
+ * `payments.refund`, so a finance role holding only that must see the queue,
+ * and a `payments.manage` role must not see a button the API will refuse.
+ */
+export const PAYMENTS_REFUND_PERMISSION = 'payments.refund';
+
 export const PAYMENTS_ROUTES: Routes = [
   {
     path: '',
@@ -39,7 +46,7 @@ export const PAYMENTS_ROUTES: Routes = [
     data: {
       title: 'صف عودت',
       breadcrumb: 'صف عودت',
-      permission: PAYMENTS_PERMISSION,
+      permission: PAYMENTS_REFUND_PERMISSION,
     },
   },
   {

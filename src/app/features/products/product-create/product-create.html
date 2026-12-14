@@ -19,6 +19,19 @@
     <i [class]="submitting() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
     {{ submitting() ? 'در حال ذخیره…' : saveLabel() }}
   </button>
+
+  @if (isEdit()) {
+    <button
+      page-header-actions
+      type="button"
+      (click)="openHistory()"
+      data-product-history
+      class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+    >
+      <i class="pi pi-history" aria-hidden="true"></i>
+      تاریخچهٔ قیمت
+    </button>
+  }
 </app-page-header>
 
 <!--
@@ -978,4 +991,47 @@
       </div>
     </div>
   </form>
+
+  <p-dialog
+    [visible]="historyOpen()"
+    (visibleChange)="onHistoryVisibility($event)"
+    header="تاریخچهٔ قیمت و موجودی"
+    [modal]="true"
+    [style]="{ width: '95vw', maxWidth: '44rem' }"
+  >
+    @if (historyError(); as message) {
+      <p role="alert" class="text-sm text-red-600 dark:text-red-400">{{ message }}</p>
+    } @else if (historyLoading()) {
+      <div class="space-y-3" role="status" aria-busy="true" aria-label="در حال بارگذاری تاریخچه">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="h-14 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700"></div>
+        }
+      </div>
+    } @else if ((historyRows() ?? []).length === 0) {
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        هنوز تغییری برای این محصول ثبت نشده است.
+      </p>
+    } @else {
+      <ul class="divide-y divide-gray-100 dark:divide-gray-700">
+        @for (entry of historyRows(); track entry.id) {
+          <li class="py-3" [attr.data-audit-id]="entry.id">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-gray-800 dark:text-gray-100">{{
+                auditAction(entry.action)
+              }}</span>
+              <span class="text-gray-500 dark:text-gray-400">{{
+                entry.createdAt | persianDate: 'long'
+              }}</span>
+            </div>
+            <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">
+              {{ auditValue(entry.oldValue) }} ← {{ auditValue(entry.newValue) }}
+            </p>
+            <p class="mt-0.5 text-[11px] text-gray-400 dark:text-gray-500">
+              {{ entry.userName || 'سیستم' }}
+            </p>
+          </li>
+        }
+      </ul>
+    }
+  </p-dialog>
 }

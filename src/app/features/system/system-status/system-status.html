@@ -1,0 +1,252 @@
+<app-page-header title="سیستم" description="وضعیت سرویس‌ها، تاریخچهٔ تغییرات و صف ارسال پیام" />
+
+<!-- Service readiness (UI-014) -->
+<section aria-labelledby="health-title" class="mb-6">
+  <div class="mb-3 flex items-center justify-between gap-2">
+    <h2 id="health-title" class="text-sm font-bold text-gray-900 dark:text-white">
+      وضعیت سرویس‌ها
+    </h2>
+    <button type="button" pButton [text]="true" size="small" (click)="loadHealth()">
+      <i class="pi pi-refresh text-xs" aria-hidden="true"></i>
+      بررسی دوباره
+    </button>
+  </div>
+
+  @if (healthError()) {
+    <div
+      class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300"
+    >
+      وضعیت سرویس‌ها دریافت نشد.
+    </div>
+  } @else if (health(); as health) {
+    <div class="grid grid-cols-1 gap-3 min-[360px]:grid-cols-3">
+      @for (
+        service of [
+          { key: 'API', value: health.api },
+          { key: 'دیتابیس', value: health.database },
+          { key: 'رسانه (MinIO)', value: health.media },
+        ];
+        track service.key
+      ) {
+        <div
+          class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+        >
+          <p class="text-xs text-gray-500 dark:text-gray-400">{{ service.key }}</p>
+          <p-tag
+            [value]="service.value === 'ready' || service.value === 'live' ? 'فعال' : 'مشکل'"
+            [severity]="healthTone(service.value)"
+            styleClass="mt-2"
+          />
+        </div>
+      }
+    </div>
+    <p class="mt-2 text-[11px] text-gray-400 dark:text-gray-500">
+      آخرین بررسی: {{ health.checkedAt | persianDate: 'long' }}
+    </p>
+  } @else {
+    <div class="grid grid-cols-1 gap-3 min-[360px]:grid-cols-3" role="status" aria-busy="true">
+      @for (row of [1, 2, 3]; track row) {
+        <div class="h-24 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-700"></div>
+      }
+    </div>
+  }
+</section>
+
+<!-- Audit (UI-013) -->
+<section aria-labelledby="audit-title" class="mb-6">
+  <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <h2 id="audit-title" class="text-sm font-bold text-gray-900 dark:text-white">
+      تاریخچهٔ تغییرات
+    </h2>
+    <div class="flex items-center gap-2">
+      <input
+        pInputText
+        [formControl]="auditQuery"
+        class="w-full sm:w-64"
+        placeholder="جستجوی اقدام، موجودیت یا داده"
+        aria-label="جستجوی تاریخچه"
+      />
+      <button
+        type="button"
+        pButton
+        [text]="true"
+        size="small"
+        (click)="loadAudit()"
+        aria-label="تازه‌سازی تاریخچه"
+      >
+        <i class="pi pi-refresh text-xs" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+
+  <div
+    class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800"
+  >
+    @if (auditError()) {
+      <div class="p-4">
+        <app-error-state title="دریافت تاریخچه ناموفق بود" (retry)="loadAudit()" />
+      </div>
+    } @else if (audit() === null) {
+      <div
+        class="space-y-2 p-4"
+        role="status"
+        aria-busy="true"
+        aria-label="در حال بارگذاری تاریخچه"
+      >
+        @for (row of [1, 2, 3]; track row) {
+          <div class="h-12 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700"></div>
+        }
+      </div>
+    } @else if (filteredAudit().length === 0) {
+      <p class="p-4 text-sm text-gray-500 dark:text-gray-400">
+        {{ audit()!.length === 0 ? 'هنوز تغییری ثبت نشده است.' : 'موردی با این جستجو پیدا نشد.' }}
+      </p>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <thead class="bg-gray-50 dark:bg-gray-900/40">
+            <tr>
+              <th scope="col" class="px-4 py-3 text-start text-xs text-gray-500 dark:text-gray-400">
+                اقدام
+              </th>
+              <th scope="col" class="px-4 py-3 text-start text-xs text-gray-500 dark:text-gray-400">
+                موجودیت
+              </th>
+              <th scope="col" class="px-4 py-3 text-start text-xs text-gray-500 dark:text-gray-400">
+                داده
+              </th>
+              <th scope="col" class="px-4 py-3 text-start text-xs text-gray-500 dark:text-gray-400">
+                زمان
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+            @for (entry of filteredAudit(); track entry.id) {
+              <tr [attr.data-audit-id]="entry.id">
+                <td class="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white">
+                  {{ entry.action }}
+                </td>
+                <td class="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">
+                  {{ entry.entity }}
+                  @if (entry.entityId) {
+                    <span class="block font-mono text-[10px]" dir="ltr">{{ entry.entityId }}</span>
+                  }
+                </td>
+                <td class="max-w-96 px-4 py-3 text-xs text-gray-600 dark:text-gray-300">
+                  <span class="line-clamp-2 break-all" [title]="entry.data ?? ''">{{
+                    entry.data || '—'
+                  }}</span>
+                </td>
+                <td class="whitespace-nowrap px-4 py-3 text-xs text-gray-500 dark:text-gray-400">
+                  {{ entry.createdAt | persianDate }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Outbox (UI-013) -->
+<section aria-labelledby="outbox-title">
+  <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <h2 id="outbox-title" class="text-sm font-bold text-gray-900 dark:text-white">صف ارسال پیام</h2>
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-2">
+        <p-toggleswitch
+          #processedToggle
+          inputId="outbox-processed"
+          [ngModel]="processed()"
+          (onChange)="toggleProcessed(processedToggle.checked())"
+        />
+        <label for="outbox-processed" class="text-xs text-gray-600 dark:text-gray-300"
+          >پردازش‌شده‌ها</label
+        >
+      </div>
+      <button
+        type="button"
+        pButton
+        size="small"
+        (click)="processNow()"
+        [disabled]="processing()"
+        pLoading
+        [loading]="processing()"
+        class="min-h-9 max-sm:min-h-11"
+      >
+        <i class="pi pi-play text-xs" aria-hidden="true"></i>
+        اجرای صف
+      </button>
+      <button
+        type="button"
+        pButton
+        [text]="true"
+        size="small"
+        (click)="loadOutbox()"
+        aria-label="تازه‌سازی صف"
+      >
+        <i class="pi pi-refresh text-xs" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+
+  <div
+    class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800"
+  >
+    @if (outboxError()) {
+      <div class="p-4">
+        <app-error-state title="دریافت صف ارسال ناموفق بود" (retry)="loadOutbox()" />
+      </div>
+    } @else if (outbox() === null) {
+      <div class="space-y-2 p-4" role="status" aria-busy="true" aria-label="در حال بارگذاری صف">
+        @for (row of [1, 2]; track row) {
+          <div class="h-12 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700"></div>
+        }
+      </div>
+    } @else if (outbox()!.length === 0) {
+      <p class="p-4 text-sm text-green-700 dark:text-green-400">
+        {{ processed() ? 'پیام پردازش‌شده‌ای نیست.' : 'صف خالی است؛ پیامی در انتظار ارسال نیست.' }}
+      </p>
+    } @else {
+      <ul class="divide-y divide-gray-100 dark:divide-gray-700">
+        @for (message of outbox(); track message.id) {
+          <li class="p-4" [attr.data-outbox-id]="message.id">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <p-tag [value]="message.type" severity="secondary" />
+                <p-tag
+                  [value]="message.processedAt !== null ? 'پردازش شد' : 'در انتظار'"
+                  [severity]="outboxTone(message)"
+                />
+                <span class="text-[11px] text-gray-500 dark:text-gray-400">
+                  تلاش: {{ message.attempts | persianDigits }}
+                </span>
+              </div>
+              <span class="text-xs text-gray-500 dark:text-gray-400">
+                {{ message.createdAt | persianDate }}
+              </span>
+            </div>
+            <p
+              class="mt-2 line-clamp-2 break-all font-mono text-[11px] text-gray-500 dark:text-gray-400"
+            >
+              {{ message.payload }}
+            </p>
+            @if (message.error) {
+              <p
+                class="mt-2 rounded-lg bg-red-50 p-2 text-xs text-red-700 dark:bg-red-900/20 dark:text-red-300"
+              >
+                {{ message.error }}
+              </p>
+            }
+          </li>
+        }
+      </ul>
+      <p
+        class="border-t border-gray-100 px-4 py-2 text-[11px] text-gray-400 dark:border-gray-700 dark:text-gray-500"
+      >
+        {{ outboxTotal() | persianDigits }} پیام در این نما
+      </p>
+    }
+  </div>
+</section>

@@ -167,6 +167,34 @@
                       {{ ticket.subject }}
                     </a>
                   </span>
+                  <span class="mt-1 flex flex-wrap items-center gap-1.5">
+                    @if (ticket.hasUnreadByAdmin) {
+                      <span
+                        class="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary dark:bg-primary/20"
+                        data-unread-admin
+                      >
+                        پیام جدید مشتری
+                      </span>
+                    }
+                    @if (ticket.hasUnreadByCustomer) {
+                      <span
+                        class="inline-flex rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-300"
+                        data-unread-customer
+                      >
+                        پاسخ دیده‌نشدهٔ مشتری
+                      </span>
+                    }
+                    @if (ticket.relatedOrderId) {
+                      <a
+                        [routerLink]="['/orders', ticket.relatedOrderId]"
+                        class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 hover:text-primary dark:bg-gray-700 dark:text-gray-300"
+                        data-related-order
+                      >
+                        <i class="pi pi-shopping-cart text-[9px]" aria-hidden="true"></i>
+                        سفارش مرتبط
+                      </a>
+                    }
+                  </span>
                 </td>
                 <td class="whitespace-nowrap px-4 py-3">
                   <p-tag
@@ -209,6 +237,30 @@
                   </a>
                 </p>
                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ ticket.userName }}</p>
+                <span class="mt-1 flex flex-wrap items-center gap-1.5">
+                  @if (ticket.hasUnreadByAdmin) {
+                    <span
+                      class="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary"
+                    >
+                      پیام جدید مشتری
+                    </span>
+                  }
+                  @if (ticket.hasUnreadByCustomer) {
+                    <span
+                      class="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-300"
+                    >
+                      پاسخ دیده‌نشده
+                    </span>
+                  }
+                  @if (ticket.relatedOrderId) {
+                    <a
+                      [routerLink]="['/orders', ticket.relatedOrderId]"
+                      class="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                    >
+                      سفارش مرتبط
+                    </a>
+                  }
+                </span>
               </div>
               <p-tag
                 [value]="statusMeta(ticket.status).label"

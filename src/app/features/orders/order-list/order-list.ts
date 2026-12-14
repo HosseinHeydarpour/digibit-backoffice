@@ -38,7 +38,7 @@ import {
 } from 'rxjs';
 
 import type { OrderColumn, OrderListItem } from '../models/order.model';
-import { buildOrdersCsv, downloadCsv } from '../order-csv';
+import { downloadBlob } from '../order-csv';
 import { orderStatusBadgeClass, orderStatusLabel } from '../order-status';
 import { OrdersService } from '../services/orders.service';
 
@@ -369,11 +369,12 @@ export class OrderList {
   }
 
   /**
-   * Downloads every filtered row, not just the visible page (BO-H08).
+   * Downloads the server's full CSV report (BO-H08, UI-017).
    *
-   * The request reuses the SAME filter/paging builders as the table, so the
-   * file can never disagree with what the screen asked for; `pageSize: 1000`
-   * is the contract's "all rows" page.
+   * The old path fetched one 1000-row page and wrote the file in the browser:
+   * a larger shop silently lost rows and the server's audit/limit never ran.
+   * The stream endpoint owns both now; the request still goes through the auth
+   * interceptor, which a bare `window.open` would not.
    */
   exportCsv(): void {
     if (this.exporting()) {
@@ -384,20 +385,12 @@ export class OrderList {
     this.exportError.set(null);
 
     this.ordersService
-      .list({
-        ...pagingToQuery(this.paging()),
-        ...filtersToQuery(this.filters()),
-        page: 1,
-        pageSize: 1000,
-      })
+      .exportCsv()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (page) => {
+        next: (blob) => {
           this.exporting.set(false);
-          downloadCsv(
-            buildOrdersCsv(page.items),
-            `orders-${new Date().toISOString().slice(0, 10)}.csv`,
-          );
+          downloadBlob(blob, `orders-${new Date().toISOString().slice(0, 10)}.csv`);
         },
         error: () => {
           this.exporting.set(false);

@@ -85,7 +85,7 @@ describe('RefundQueue (BO-105)', () => {
 
   beforeEach(async () => {
     service = new PaymentsServiceStub();
-    permissions = signal<readonly string[]>(['payments.manage']);
+    permissions = signal<readonly string[]>(['payments.refund']);
     toast = { success: vi.fn() };
 
     await TestBed.configureTestingModule({
@@ -224,7 +224,7 @@ describe('RefundQueue (BO-105)', () => {
     expect(component.formError()).toContain('قبلاً عودت');
   });
 
-  it('hides the write action without payments.manage and refuses direct calls', () => {
+  it('hides the write action without payments.refund and refuses direct calls', () => {
     permissions.set([]);
     fixture.detectChanges();
 

@@ -39,6 +39,16 @@
         <span class="text-xs text-gray-500 dark:text-gray-400">
           آخرین پیام: {{ ticket.lastMessageAt | persianDate }}
         </span>
+        @if (ticket.relatedOrderId) {
+          <a
+            [routerLink]="['/orders', ticket.relatedOrderId]"
+            class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+            data-related-order
+          >
+            <i class="pi pi-shopping-cart text-[10px]" aria-hidden="true"></i>
+            سفارش مرتبط
+          </a>
+        }
       </div>
 
       @if (canManage()) {

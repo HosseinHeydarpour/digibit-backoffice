@@ -1,0 +1,206 @@
+<app-page-header
+  title="سوالات متداول"
+  description="سوال‌هایی که در صفحهٔ /faq سایت نمایش داده می‌شوند"
+>
+  @if (canManage()) {
+    <button
+      page-header-actions
+      type="button"
+      pButton
+      (click)="openCreate()"
+      class="min-h-10 max-sm:min-h-11"
+      data-create-faq
+    >
+      <i class="pi pi-plus text-xs" aria-hidden="true"></i>
+      سوال جدید
+    </button>
+  }
+</app-page-header>
+
+@if (listError(); as message) {
+  <div
+    class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+  >
+    <app-error-state [title]="message" (retry)="retry()" />
+  </div>
+} @else if (loading()) {
+  <div
+    class="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-md dark:border-gray-700 dark:bg-gray-800"
+    role="status"
+    aria-busy="true"
+    aria-label="در حال بارگذاری سوال‌ها"
+  >
+    @for (row of [1, 2, 3, 4]; track row) {
+      <div class="h-16 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700"></div>
+    }
+  </div>
+} @else if (rows()!.length === 0) {
+  <div
+    class="rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
+  >
+    <app-empty-state
+      icon="pi pi-question-circle"
+      title="هنوز سوالی ثبت نشده"
+      description="اولین سوال متداول را اضافه کن تا در صفحهٔ پشتیبانی سایت دیده شود."
+      [actionLabel]="canManage() ? 'افزودن سوال' : null"
+      (action)="openCreate()"
+    />
+  </div>
+} @else {
+  <div class="space-y-3">
+    @for (item of rows(); track item.id) {
+      <article
+        class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+        [attr.data-faq-id]="item.id"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="mb-1 flex flex-wrap items-center gap-2">
+              <span
+                class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+              >
+                {{ item.category || 'عمومی' }}
+              </span>
+              <span class="text-[11px] text-gray-500 dark:text-gray-400">
+                ترتیب: {{ item.displayOrder | persianDigits }}
+              </span>
+              @if (item.isActive) {
+                <p-tag value="فعال" severity="success" />
+              } @else {
+                <p-tag value="غیرفعال" severity="secondary" />
+              }
+            </div>
+            <h3 class="text-sm font-bold text-gray-900 dark:text-white">{{ item.question }}</h3>
+            <p class="mt-2 whitespace-pre-wrap text-sm leading-7 text-gray-600 dark:text-gray-300">
+              {{ item.answer }}
+            </p>
+          </div>
+
+          @if (canManage()) {
+            <div class="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                pButton
+                [text]="true"
+                size="small"
+                (click)="openEdit(item)"
+                [attr.data-edit-faq]="item.id"
+                [attr.aria-label]="'ویرایش سوال ' + item.question"
+                class="min-h-9 max-sm:min-h-11"
+              >
+                <i class="pi pi-pencil text-xs" aria-hidden="true"></i>
+                ویرایش
+              </button>
+              <button
+                type="button"
+                pButton
+                severity="danger"
+                [text]="true"
+                size="small"
+                (click)="remove(item)"
+                [attr.data-delete-faq]="item.id"
+                [attr.aria-label]="'حذف سوال ' + item.question"
+                class="min-h-9 max-sm:min-h-11"
+              >
+                <i class="pi pi-trash text-xs" aria-hidden="true"></i>
+                حذف
+              </button>
+            </div>
+          }
+        </div>
+      </article>
+    }
+  </div>
+}
+
+<p-dialog
+  [visible]="dialogOpen()"
+  (visibleChange)="onDialogVisibility($event)"
+  [header]="editing() ? 'ویرایش سوال' : 'سوال جدید'"
+  [modal]="true"
+  [style]="{ width: '95vw', maxWidth: '42rem' }"
+>
+  <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4">
+    <app-form-field
+      controlName="category"
+      label="دسته‌بندی"
+      inputId="faq-category"
+      hint="خالی بگذارید تا در «عمومی» بیاید."
+    >
+      <input pInputText id="faq-category" formControlName="category" class="w-full" />
+    </app-form-field>
+
+    <app-form-field controlName="question" label="سوال" inputId="faq-question">
+      <input pInputText id="faq-question" formControlName="question" class="w-full" />
+    </app-form-field>
+
+    <app-form-field controlName="answer" label="پاسخ" inputId="faq-answer">
+      <textarea
+        id="faq-answer"
+        rows="5"
+        pTextarea
+        formControlName="answer"
+        class="w-full"
+      ></textarea>
+    </app-form-field>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <app-form-field
+        controlName="displayOrder"
+        label="ترتیب نمایش"
+        inputId="faq-order"
+        hint="عدد کوچک‌تر بالاتر دیده می‌شود."
+      >
+        <p-inputnumber
+          inputId="faq-order"
+          formControlName="displayOrder"
+          [min]="0"
+          [showButtons]="true"
+          class="w-full"
+          styleClass="w-full"
+        />
+      </app-form-field>
+
+      <div class="flex items-center gap-3 pt-6">
+        <p-toggleswitch inputId="faq-active" formControlName="isActive" />
+        <label for="faq-active" class="text-sm text-gray-700 dark:text-gray-300">
+          نمایش در سایت
+        </label>
+      </div>
+    </div>
+
+    @if (formError(); as message) {
+      <p
+        role="alert"
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300"
+      >
+        {{ message }}
+      </p>
+    }
+
+    <div
+      class="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end dark:border-gray-700"
+    >
+      <button
+        type="button"
+        pButton
+        [text]="true"
+        (click)="onDialogVisibility(false)"
+        [disabled]="saving()"
+        class="min-h-10 max-sm:min-h-11"
+      >
+        انصراف
+      </button>
+      <button
+        type="submit"
+        pButton
+        [disabled]="saving()"
+        pLoading
+        [loading]="saving()"
+        class="min-h-10 max-sm:min-h-11"
+      >
+        ذخیره
+      </button>
+    </div>
+  </form>
+</p-dialog>

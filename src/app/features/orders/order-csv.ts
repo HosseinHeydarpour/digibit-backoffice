@@ -38,7 +38,11 @@ export function buildOrdersCsv(rows: readonly OrderListItem[]): string {
 
 /** Trigger a client-side download; the DOM part is deliberately tiny. */
 export function downloadCsv(content: string, filename: string): void {
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+  downloadBlob(new Blob([content], { type: 'text/csv;charset=utf-8' }), filename);
+}
+
+/** Save a server-generated file; the name is the only thing the client chooses. */
+export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
 

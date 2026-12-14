@@ -79,7 +79,7 @@ export const MENU: readonly MenuGroup[] = [
         label: 'صف عودت',
         icon: 'pi pi-replay',
         routerLink: '/payments/refunds',
-        permission: 'payments.view',
+        permission: 'payments.refund',
       },
       {
         label: 'سلامت درگاه',
@@ -117,6 +117,18 @@ export const MENU: readonly MenuGroup[] = [
         permission: 'content.view',
       },
       {
+        label: 'سوالات متداول',
+        icon: 'pi pi-question-circle',
+        routerLink: '/faq',
+        permission: 'content.view',
+      },
+      {
+        label: 'کتابخانهٔ رسانه',
+        icon: 'pi pi-images',
+        routerLink: '/media',
+        permission: 'media.manage',
+      },
+      {
         label: 'نظرات',
         icon: 'pi pi-comments',
         routerLink: '/comments',
@@ -138,6 +150,24 @@ export const MENU: readonly MenuGroup[] = [
         icon: 'pi pi-inbox',
         routerLink: '/tickets',
         permission: 'tickets.view',
+      },
+      {
+        label: 'پیام‌های تماس',
+        icon: 'pi pi-envelope',
+        routerLink: '/contacts',
+        permission: 'contacts.manage',
+      },
+      {
+        label: 'سیستم',
+        icon: 'pi pi-server',
+        routerLink: '/system',
+        permission: 'admins.manage',
+      },
+      {
+        label: 'ادمین‌ها و نقش‌ها',
+        icon: 'pi pi-shield',
+        routerLink: '/access',
+        permission: 'admins.manage',
       },
       {
         label: 'تنظیمات',

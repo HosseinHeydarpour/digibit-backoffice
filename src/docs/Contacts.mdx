@@ -1,0 +1,50 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ContactStories from '../app/features/contacts/contacts-list/contacts-list.stories';
+
+<Meta title="Features/Contacts" />
+
+# پیام‌های تماس / Contact inbox
+
+صندوق پیام‌هایی که فرم تماس عمومی سایت ثبت می‌کند: جستجو، فیلتر خوانده‌نشده، خواندن، تغییر وضعیت
+خواندن و حذف.
+
+The inbox for messages the public contact form records: search, unread filter, read, toggle its read
+flag and delete.
+
+## کاربرد / Use case
+
+وقتی پشتیبانی باید ببیند چه کسی از فرم سایت پیام داده و کدام پیام هنوز خوانده نشده است. پیش از این
+صفحه، پیام‌ها فقط در دیتابیس می‌ماندند. دسترسی با `contacts.manage` کنترل می‌شود.
+
+Use it when support needs to see who wrote through the site form and which message is unread.
+Before this page the rows only existed in the database. It is gated by `contacts.manage`.
+
+## چطور / How to use
+
+باز کردن یک پیام، همان لحظه آن را روی سرور خوانده‌شده می‌کند؛ کلید «فقط خوانده‌نشده‌ها» فهرست را
+محدود می‌کند و شمارندهٔ سرصفحه از یک درخواست جدا می‌آید، پس با فیلتر فعال هم درست می‌ماند. حذف
+soft-delete است و تأیید می‌خواهد.
+
+Opening a message marks it read on the server immediately; the unread-only switch narrows the list
+and the header count comes from a separate request, so it stays correct while a filter is active.
+Delete is a soft delete and confirms first.
+
+## منطق / Logic
+
+متن پیام به‌صورت متن ساده و `whitespace-pre-wrap` نمایش داده می‌شود، هرگز به HTML تبدیل نمی‌شود؛
+ورودی فرم عمومی است. وضعیت خوانده‌شده با `setRead` هم در ردیف و هم در شمارنده به‌روز می‌شود تا
+دو بخش صفحه با هم اختلاف نداشته باشند.
+
+The body is rendered as plain text with `whitespace-pre-wrap`, never as HTML, because the input is
+public. `setRead` updates both the row and the badge so the two halves of the page cannot disagree.
+
+## پیش‌نمایش / Preview
+
+<Canvas of={ContactStories.Default} />
+
+<Canvas of={ContactStories.Loading} />
+
+<Canvas of={ContactStories.Empty} />
+
+<Canvas of={ContactStories.RequestFailed} />
