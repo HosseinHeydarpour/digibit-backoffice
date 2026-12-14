@@ -219,6 +219,7 @@
 .td-textarea {
   display: block;
   width: 100%;
+  min-width: 0;
   min-height: 64px;
   flex: 1;
   resize: vertical;
@@ -247,9 +248,10 @@
 .td-file-chips {
   display: flex;
   min-width: 0;
+  max-width: 45%;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
 }
 
 .td-file-chip {
@@ -351,7 +353,7 @@
 }
 
 .td-file-error {
-  margin-bottom: 10px;
+  margin-top: 8px;
   color: #dc2626;
   font-size: 11px;
 }
@@ -429,6 +431,12 @@
 
   .td-composer-row {
     flex-wrap: wrap;
+  }
+
+  .td-file-chips {
+    order: 2;
+    max-width: 100%;
+    flex-basis: 100%;
   }
 
   .td-textarea {

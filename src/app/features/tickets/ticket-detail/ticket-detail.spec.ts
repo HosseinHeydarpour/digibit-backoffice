@@ -202,6 +202,8 @@ describe('TicketDetailPage (BO-O02..O05)', () => {
     component.onFilesPicked({ target: { files: [image], value: '' } } as unknown as Event);
     await settle(fixture);
 
+    expect(fixture.nativeElement.querySelector('.td-composer-row .td-file-chip')).toBeTruthy();
+
     const chip = fixture.nativeElement.querySelector('.td-file-chip');
     expect(chip.textContent).toContain('کارت ملی.png');
     expect(chip.querySelector('img')).toBeTruthy();

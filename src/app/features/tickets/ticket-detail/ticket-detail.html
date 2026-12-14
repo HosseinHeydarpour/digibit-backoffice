@@ -170,49 +170,6 @@
 
   @if (canManage()) {
     <section class="td-composer" aria-label="پاسخ به مشتری">
-      @if (attachments().length > 0) {
-        <div class="td-file-chips" aria-label="پیوست‌های پاسخ">
-          @for (item of attachments(); track item.key) {
-            <div
-              class="td-file-chip"
-              [class.is-image]="item.kind === 'image'"
-              [class.is-pdf]="item.kind === 'pdf'"
-              [class.is-word]="item.kind === 'word'"
-              [class.is-file]="item.kind === 'file'"
-            >
-              <button
-                type="button"
-                class="td-file-open"
-                (click)="previewAttachment(item)"
-                [attr.aria-label]="'پیش‌نمایش ' + item.file.name"
-              >
-                @if (item.kind === 'image') {
-                  <img [src]="item.previewUrl" alt="" width="38" height="38" />
-                } @else {
-                  <span class="td-file-type" aria-hidden="true">{{ item.label }}</span>
-                }
-                <span class="td-file-info">
-                  <span class="td-file-name">{{ item.file.name }}</span>
-                  <span class="td-file-size">{{ item.sizeLabel }}</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                class="td-file-remove"
-                (click)="removeAttachment(item.key)"
-                [attr.aria-label]="'حذف ' + item.file.name"
-              >
-                ×
-              </button>
-            </div>
-          }
-        </div>
-      }
-
-      @if (fileError(); as message) {
-        <p role="alert" class="td-file-error">{{ message }}</p>
-      }
-
       <div class="td-composer-row">
         <input
           #filePicker
@@ -233,6 +190,46 @@
         >
           <i class="pi pi-paperclip" aria-hidden="true"></i>
         </button>
+
+        @if (attachments().length > 0) {
+          <div class="td-file-chips" aria-label="پیوست‌های پاسخ">
+            @for (item of attachments(); track item.key) {
+              <div
+                class="td-file-chip"
+                [class.is-image]="item.kind === 'image'"
+                [class.is-pdf]="item.kind === 'pdf'"
+                [class.is-word]="item.kind === 'word'"
+                [class.is-file]="item.kind === 'file'"
+              >
+                <button
+                  type="button"
+                  class="td-file-open"
+                  (click)="previewAttachment(item)"
+                  [attr.aria-label]="'پیش‌نمایش ' + item.file.name"
+                >
+                  @if (item.kind === 'image') {
+                    <img [src]="item.previewUrl" alt="" width="38" height="38" />
+                  } @else {
+                    <span class="td-file-type" aria-hidden="true">{{ item.label }}</span>
+                  }
+                  <span class="td-file-info">
+                    <span class="td-file-name">{{ item.file.name }}</span>
+                    <span class="td-file-size">{{ item.sizeLabel }}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="td-file-remove"
+                  (click)="removeAttachment(item.key)"
+                  [attr.aria-label]="'حذف ' + item.file.name"
+                >
+                  ×
+                </button>
+              </div>
+            }
+          </div>
+        }
+
         <label for="ticket-reply" class="sr-only">پاسخ به مشتری</label>
         <textarea
           id="ticket-reply"
@@ -257,6 +254,9 @@
           ارسال
         </button>
       </div>
+      @if (fileError(); as message) {
+        <p role="alert" class="td-file-error">{{ message }}</p>
+      }
       <p class="td-note">این تیکت تا ۲۴ ساعت آینده در صورت عدم پیگیری بسته خواهد شد.</p>
     </section>
   }

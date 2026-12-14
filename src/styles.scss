@@ -20,3 +20,12 @@ body {
   font-size: 15px;
   line-height: 1.6;
 }
+
+/* The panel shell fills the viewport and scrolls only <main>. Overlays that
+   PrimeNG appends to <body> (select panels, menus) can otherwise stretch the
+   document and add a window scrollbar with an empty band below the shell. */
+@media screen {
+  body:has(app-main-layout) {
+    overflow: hidden;
+  }
+}

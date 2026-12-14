@@ -91,9 +91,9 @@ const meta: Meta<TicketDetailPage> = {
       description: {
         component: [
           'One ticket and its thread (BO-O02..O05): customer messages right, agent replies left,',
-          'attachment links in both bubbles, a composer with type-aware attachment chips (preview',
-          'and remove) where Enter sends and Shift+Enter adds a line, and the assignee/status',
-          'controls on the header.',
+          'attachment links in both bubbles, a composer with type-aware attachment chips in the',
+          'same row as the reply box (preview and remove) where Enter sends and Shift+Enter adds a',
+          'line, and the assignee/status controls on the header.',
         ].join('\n'),
       },
     },

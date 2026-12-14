@@ -64,10 +64,13 @@ reply and status change arrive with the later O tasks. The route is guarded by `
 - **Agents attach files the same way customers do.** The paperclip opens the native picker for
   PNG/JPEG/WebP, PDF and Word documents up to 5 MB each. Every selected file becomes a chip with
   an image thumbnail or PDF/DOC badge, name and size; clicking it previews the file in a new tab
-  and the × removes it before sending. The reply is posted first, then each file is uploaded
-  with the new message id so it renders under that bubble instead of the first message.
+  and the × removes it before sending. The chips sit in the same row as the reply box, between
+  the paperclip and the textarea, so adding a file does not push the input down. The reply is
+  posted first, then each file is uploaded with the new message id so it renders under that
+  bubble instead of the first message.
 - **فارسی:** کارشناس هم مثل مشتری پیوست می‌فرستد: چیپ نوع‌دار با پیش‌نمایش و حذف، حداکثر ۵
   مگابایت برای هر فایل، و اتصال هر فایل به همان پیام پاسخ تا زیر حباب درست نمایش داده شود.
+  چیپ‌ها در همان ردیف کادر پیام، کنار دکمهٔ پیوست، می‌نشینند.
 - **Closing asks, and warns when nobody answered.** Reopening a closed ticket needs the same
   `tickets.manage` grant as every other status action; it used to ask for `settings.write`, which a
   support role does not carry.

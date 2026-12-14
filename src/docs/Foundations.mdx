@@ -335,6 +335,8 @@ thumb با حاشیهٔ شفاف و `background-clip: content-box` کشیده م
 
 بدون `::ng-deep` و بدون استایل تک‌مصرف در کامپوننت: نوار اسکرول یک عنصر سیستم‌عامل است، نه یک کامپوننت، و اگر هر صفحه رنگ خودش را بدهد دوباره به همان آشفتگی اول می‌رسیم.
 
+در پوستهٔ پنل فقط `<main>` اسکرول می‌خورد. منوهای PrimeNG که به `<body>` اضافه می‌شوند می‌توانند سند را بلندتر از پنجره کنند و یک اسکرول‌بار اضافه با فضای خالی زیر پوسته بسازند؛ برای همین `styles.scss` روی صفحه‌هایی که `app-main-layout` دارند `overflow: hidden` می‌گذارد و در چاپ هم اعمال نمی‌شود.
+
 ### Use case
 
 Every area whose content is taller than its box takes its colour from this one rule: the page itself, the orders table, and the low-stock list, which caps at 24rem on `xl`. So you never add a scrollbar class in a template — `overflow-y-auto` is enough.
@@ -352,6 +354,8 @@ The OS default bar is a thick grey slab in light mode and a light slab in dark m
 The thumb paints inside a transparent border with `background-clip: content-box`, so it reads as a thin pill and never picks up the surface behind it; the track is transparent. Hover exists only in the WebKit path, because the standard `scrollbar-color` has no hover state and keeps the base colour — that difference is deliberate, not a bug.
 
 No `::ng-deep` and no per-component style: a scrollbar is an operating-system element, not a component, and one colour per page is how the old inconsistency comes back.
+
+Inside the panel shell only `<main>` scrolls. PrimeNG overlays appended to `<body>` can stretch the document past the viewport and add a second scrollbar with an empty band below the shell, so `styles.scss` locks document overflow for pages carrying `app-main-layout` (screen only, never print).
 
 ---
 
