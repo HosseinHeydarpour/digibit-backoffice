@@ -828,6 +828,28 @@ re-runs the same request.
 - قیمت اصلی محصول و قیمت/تخفیف واریانت با InputNumber و `locale="fa-IR"` گروه‌بندی می‌شوند:
   روی صفحه «۲٬۱۰۰٬۰۰۰» و در مدل فرم یک عدد ساده.
 
+## One price source: the variants (pricing model)
+
+- **The product has no stored price of its own.** `Product.price` on the API is the lowest
+  effective variant price, and the admin's «قیمت پایه» only seeds a new variant row or a
+  product with no variants. It is not a second, independent sale price.
+- **The storefront starts at the cheapest in-stock variant**, not the first one in the array.
+  While every variant does not cost the same, the price is prefixed with «از». Choosing a
+  variant replaces that with the chosen variant's exact price.
+- **Why not one fixed product price:** a 64GB variant and a 1TB variant can legitimately cost
+  different amounts; collapsing them to one price would make the cart charge something the
+  product page did not show.
+
+**فارسی**
+
+- **محصول قیمت ذخیره‌شدهٔ مستقل ندارد.** `price` در API کمترین قیمت مؤثر واریانت‌هاست و
+  «قیمت پایه» در پنل فقط برای ساخت واریانت جدید یا محصول بدون واریانت است؛ قیمت دوم نیست.
+- **استورفرانت از ارزان‌ترین واریانت موجود شروع می‌کند**، نه اولین واریانت آرایه. تا وقتی
+  قیمت‌ها یکسان نیستند، جلوی قیمت «از» می‌آید؛ با انتخاب واریانت، قیمت دقیق همان واریانت
+  جایگزین می‌شود.
+- **چرا یک قیمت ثابت برای محصول نه:** واریانت ۶۴ گیگ و ۱ ترابایت می‌توانند قیمت متفاوت داشته
+  باشند؛ یکی‌کردنشان باعث می‌شود سبد مبلغی را بگیرد که صفحه نشان نداده است.
+
 ## Variant discount and price history (UI-002, UI-022)
 
 - **The discount price is a real field of the variant row.** Save always sends it, `null` included;
