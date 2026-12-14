@@ -25,7 +25,9 @@ body {
    PrimeNG appends to <body> (select panels, menus) can otherwise stretch the
    document and add a window scrollbar with an empty band below the shell. */
 @media screen {
+  html:has(app-main-layout),
   body:has(app-main-layout) {
+    height: 100%;
     overflow: hidden;
   }
 }
