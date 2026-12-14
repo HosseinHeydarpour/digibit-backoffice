@@ -368,6 +368,29 @@ describe('OrderDetail (BO-H01)', () => {
     expect(component().actionError()).toContain('رهگیری پستی');
   });
 
+  it('reveals the tracking field when the target becomes shipped (UI-001)', () => {
+    fixture.componentRef.setInput('detail', { order: { ...ORDER, status: 'processing' } });
+    fixture.detectChanges();
+
+    // A plain FormControl.value inside a computed caches this first false and
+    // never updates; the dialog then hides the required field.
+    expect(component().statusNeedsTracking()).toBe(false);
+
+    component().openStatusDialog();
+    fixture.detectChanges();
+
+    expect(component().statusNeedsTracking()).toBe(true);
+    expect(fixture.nativeElement.querySelector('#order-tracking-code')).toBeTruthy();
+  });
+
+  it('reacts to the cancel reason «سایر» (BO-H07)', () => {
+    expect(component().needsCancelText()).toBe(false);
+
+    component().cancelReason.setValue('سایر');
+
+    expect(component().needsCancelText()).toBe(true);
+  });
+
   it('refuses a cancel without a reason and sends the chosen one (BO-H07)', () => {
     fixture.componentRef.setInput('detail', { order: { ...ORDER, status: 'processing' } });
     fixture.detectChanges();

@@ -7,7 +7,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
@@ -179,6 +179,16 @@ export class OrderDetail {
 
   readonly statusTarget = new FormControl<OrderStatus | null>(null);
 
+  /**
+   * A `FormControl.value` is not a signal. A `computed` that reads it directly
+   * has no dependency to invalidate, so it caches the value from its first read
+   * forever — which is why the tracking field did not appear after choosing
+   * «ارسال شده». Mirror the control into a signal and compute from that.
+   */
+  private readonly statusTargetValue = toSignal(this.statusTarget.valueChanges, {
+    initialValue: this.statusTarget.value,
+  });
+
   readonly statusTrackingCode = new FormControl('', { nonNullable: true });
 
   readonly statusNote = new FormControl('', { nonNullable: true });
@@ -189,13 +199,17 @@ export class OrderDetail {
 
   readonly cancelReason = new FormControl('', { nonNullable: true });
 
+  private readonly cancelReasonValue = toSignal(this.cancelReason.valueChanges, {
+    initialValue: this.cancelReason.value,
+  });
+
   readonly cancelOther = new FormControl('', { nonNullable: true });
 
   get cancelReasons(): string[] {
     return [...CANCEL_REASONS];
   }
 
-  readonly needsCancelText = computed(() => this.cancelReason.value === 'سایر');
+  readonly needsCancelText = computed(() => this.cancelReasonValue() === 'سایر');
 
   /** Ticks the payment countdown; a minute past the deadline is enough. */
   constructor() {
@@ -203,10 +217,10 @@ export class OrderDetail {
     this.destroyRef.onDestroy(() => clearInterval(timer));
   }
 
-  readonly statusNeedsNote = computed(() => this.statusTarget.value === 'returned');
+  readonly statusNeedsNote = computed(() => this.statusTargetValue() === 'returned');
 
   /** The server refuses a shipped transition without the postal number. */
-  readonly statusNeedsTracking = computed(() => this.statusTarget.value === 'shipped');
+  readonly statusNeedsTracking = computed(() => this.statusTargetValue() === 'shipped');
 
   /** The payment deadline in words; recomputed on every tick of `now`. */
   readonly paymentDeadline = computed<string | null>(() => {
