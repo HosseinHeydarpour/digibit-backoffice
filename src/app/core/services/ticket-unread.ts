@@ -13,7 +13,7 @@ const POLL_MS = 10_000;
  * talks to `/tickets/unread-count` through `ApiService` instead. The tickets
  * module refreshes it after opening, replying or closing a ticket.
  *
- * Polling, not websockets: one small request a minute is enough for a support
+ * Polling, not websockets: one small request every ten seconds is enough for a support
  * queue, and it keeps the mock honest. The poll skips a hidden tab (tc 9) and a
  * `visibilitychange` listener refreshes the moment the tab comes back, so a
  * returning user never reads a stale number.
