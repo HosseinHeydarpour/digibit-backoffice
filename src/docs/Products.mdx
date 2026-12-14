@@ -812,6 +812,22 @@ re-runs the same request.
 
 <Canvas of={ProductListStories.RequestFailed} />
 
+## Variant image upload and grouped prices (UI-002 follow-up)
+
+- Variant rows now have a real file picker next to the URL field. The chosen file is compressed,
+  uploaded through `/media`, and the returned URL is written into the same `imageUrl` control, so
+  the preview and the product payload stay one value.
+- Product and variant price fields use PrimeNG InputNumber with `locale="fa-IR"` and grouping:
+  `۲٬۱۰۰٬۰۰۰` on screen, a plain number in the form model. This replaces the native
+  `<input type="number">` that showed ungrouped Latin digits.
+
+**فارسی**
+
+- هر ردیف واریانت کنار فیلد آدرس، دکمهٔ «انتخاب فایل» دارد؛ فایل فشرده و از `/media` آپلود
+  می‌شود و URL برگشتی در همان کنترل `imageUrl` می‌نشیند.
+- قیمت اصلی محصول و قیمت/تخفیف واریانت با InputNumber و `locale="fa-IR"` گروه‌بندی می‌شوند:
+  روی صفحه «۲٬۱۰۰٬۰۰۰» و در مدل فرم یک عدد ساده.
+
 ## Variant discount and price history (UI-002, UI-022)
 
 - **The discount price is a real field of the variant row.** Save always sends it, `null` included;
