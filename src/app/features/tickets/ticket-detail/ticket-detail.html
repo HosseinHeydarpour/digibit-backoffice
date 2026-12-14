@@ -132,15 +132,27 @@
 
             @for (file of message.attachments; track file.url) {
               <div class="td-attachments">
-                <a [href]="file.url" target="_blank" rel="noopener" download class="td-attachment">
+                <a
+                  [href]="file.url"
+                  target="_blank"
+                  rel="noopener"
+                  download
+                  class="td-attachment"
+                  [class.is-image]="isImage(file)"
+                  [class.is-pdf]="fileKind(file) === 'is-pdf'"
+                  [class.is-word]="fileKind(file) === 'is-word'"
+                >
                   @if (isImage(file)) {
                     <img [src]="file.url" [alt]="file.name" width="48" height="48" loading="lazy" />
                   } @else {
                     <span class="td-attachment-icon" aria-hidden="true">
-                      <i class="pi pi-file-pdf"></i>
+                      <i [class]="fileIcon(file)"></i>
                     </span>
                   }
-                  <span class="td-attachment-name">{{ file.name }}</span>
+                  <span class="td-attachment-info">
+                    <span class="td-attachment-name">{{ file.name }}</span>
+                    <span class="td-attachment-size">{{ formatSize(file.size) }}</span>
+                  </span>
                 </a>
               </div>
             }

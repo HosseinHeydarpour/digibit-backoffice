@@ -176,6 +176,27 @@ export class TicketDetailPage {
     return file.contentType?.startsWith('image/') === true;
   }
 
+  fileKind(file: { name: string; contentType?: string | null }): string {
+    if (this.isImage(file)) return 'is-image';
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    if (file.contentType === 'application/pdf' || extension === 'pdf') return 'is-pdf';
+    if (extension === 'doc' || extension === 'docx') return 'is-word';
+    return 'is-file';
+  }
+
+  fileIcon(file: { name: string; contentType?: string | null }): string {
+    const kind = this.fileKind(file);
+    if (kind === 'is-pdf') return 'pi pi-file-pdf';
+    if (kind === 'is-word') return 'pi pi-file-word';
+    if (kind === 'is-image') return 'pi pi-image';
+    return 'pi pi-file';
+  }
+
+  formatSize(size: number): string {
+    const kb = Math.max(1, Math.round(size / 1024));
+    return `${new Intl.NumberFormat('fa-IR').format(kb)} کیلوبایت`;
+  }
+
   /** Closing without a single agent answer confirms with a warning (tc 10). */
   async changeStatus(status: string): Promise<void> {
     const ticket = this.ticket();

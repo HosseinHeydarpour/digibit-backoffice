@@ -163,6 +163,32 @@
   white-space: nowrap;
 }
 
+.td-attachment-info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.td-attachment-size {
+  color: #9ca3af;
+  font-size: 9px;
+}
+
+.is-customer .td-attachment-size {
+  color: rgb(255 255 255 / 0.7);
+}
+
+.td-attachment.is-pdf .td-attachment-icon {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.td-attachment.is-word .td-attachment-icon {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
 .td-meta-line {
   display: flex;
   align-items: center;
