@@ -43,17 +43,34 @@
       controlName="metaTitle"
       label="عنوان متا"
       inputId="page-meta-title"
-      [hint]="metaTitleCount() + ' از ۷۰ کاراکتر'"
+      [hint]="
+        'عنوانی کوتاه و یکتا برای همین صفحه؛ مثال: درباره ما | دیجی‌بیت مارکت · ' +
+        metaTitleCount() +
+        ' از ۷۰ کاراکتر'
+      "
       [error]="fieldError('metaTitle')"
     >
-      <input pInputText id="page-meta-title" formControlName="metaTitle" class="w-full" />
+      <input
+        pInputText
+        id="page-meta-title"
+        formControlName="metaTitle"
+        placeholder="مثال: درباره ما | دیجی‌بیت مارکت"
+        [attr.aria-describedby]="
+          'page-meta-title-hint' + (fieldError('metaTitle') ? ' page-meta-title-error' : '')
+        "
+        class="w-full"
+      />
     </app-form-field>
 
     <app-form-field
       controlName="metaDescription"
       label="توضیحات متا"
       inputId="page-meta-description"
-      [hint]="metaDescriptionCount() + ' از ۱۶۰ کاراکتر'"
+      [hint]="
+        'یک جمله دربارهٔ محتوای همین صفحه؛ مثال: آشنایی با دیجی‌بیت مارکت و پشتیبانی مشتریان · ' +
+        metaDescriptionCount() +
+        ' از ۱۶۰ کاراکتر'
+      "
       [error]="fieldError('metaDescription')"
     >
       <textarea
@@ -61,6 +78,11 @@
         rows="3"
         pTextarea
         formControlName="metaDescription"
+        placeholder="مثال: آشنایی با دیجی‌بیت مارکت، نحوهٔ ارسال سفارش و پشتیبانی مشتریان."
+        [attr.aria-describedby]="
+          'page-meta-description-hint' +
+          (fieldError('metaDescription') ? ' page-meta-description-error' : '')
+        "
         class="w-full"
       ></textarea>
     </app-form-field>
