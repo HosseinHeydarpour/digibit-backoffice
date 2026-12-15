@@ -22,7 +22,7 @@ reports no initial-bundle budget warning.
   `loadComponent` chunks. The initial bundle only contains the shell, router, shared models and
   PrimeNG pieces the shell itself renders.
 - Largest lazy chunks (raw / estimated transfer):
-  - `dashboard-routes` 237.05 kB / 68.81 kB — the only chunk containing Chart.js.
+  - `dashboard-routes` 237.05 kB / 68.81 kB: the only chunk containing Chart.js.
   - `blog-routes` 213.34 kB / 36.10 kB.
   - `quill` 204.99 kB / 51.82 kB.
   - `products-routes` 158.06 kB / 29.09 kB.

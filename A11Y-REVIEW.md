@@ -30,7 +30,7 @@ gate is `e2e/a11y.spec.ts`: axe-core runs in Playwright with the `wcag2a`, `wcag
   are reachable by Tab.
 - **Focus:** focused inputs switch their border to the brand primary `#a24d15` on white
   (5.82:1); buttons and links show the PrimeNG/browser focus outline.
-- **Tables:** every table has a `<thead>` with `<th scope="col">`; status is never colour-only —
+- **Tables:** every table has a `<thead>` with `<th scope="col">`; status is never colour-only;
   the text pill is always present.
 - **Errors:** form errors render under the field with `role="alert"`; empty states use
   `role="status"`. Fields with hints follow the `-hint` / `-error` id convention and wire
