@@ -338,13 +338,13 @@
                 (errorFor('seoTitle') ? ' category-seo-title-error' : '')
               "
               [attr.aria-invalid]="errorFor('seoTitle') ? 'true' : null"
-              placeholder="مثلاً لوازم تحریر | دیجی‌بیت"
+              placeholder="مثال: خرید کابل شارژ و مبدل | دیجی‌بیت"
               class="w-full"
             />
             <p id="category-seo-title-hint" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
               اگر خالی بماند، عنوان خودکار فروشگاه می‌ماند؛ وقتی بنویسی این عنوان جای آن را می‌گیرد،
-              نه اینکه به آن اضافه شود. عدد کنار فیلد تقریبی است (سقف ذخیره
-              {{ seoTitleMax | persianDigits }} کاراکتر).
+              نه اینکه به آن اضافه شود. مثال: خرید کابل شارژ و مبدل | دیجی‌بیت. عدد کنار فیلد تقریبی
+              است (سقف ذخیره {{ seoTitleMax | persianDigits }} کاراکتر).
             </p>
             @if (errorFor('seoTitle')) {
               <p id="category-seo-title-error" class="mt-1 text-xs text-red-600 dark:text-red-400">
@@ -393,15 +393,16 @@
                 (errorFor('seoDescription') ? ' category-seo-description-error' : '')
               "
               [attr.aria-invalid]="errorFor('seoDescription') ? 'true' : null"
-              placeholder="یک یا دو جمله که دلیل کلیک را می‌گوید"
+              placeholder="مثال: انواع کابل شارژ، کابل AUX و مبدل OTG با ارسال سریع از دیجی‌بیت."
               class="w-full"
             ></textarea>
             <p
               id="category-seo-description-hint"
               class="mt-1 text-xs text-gray-500 dark:text-gray-400"
             >
-              اگر خالی بماند، توضیح خودکار فروشگاه می‌ماند. عدد کنار فیلد تقریبی است؛ سقف ذخیره
-              {{ seoDescriptionMax | persianDigits }} کاراکتر.
+              اگر خالی بماند، توضیح خودکار فروشگاه می‌ماند. یک یا دو جمله بنویس که دلیل کلیک را
+              می‌گوید؛ مثال: انواع کابل شارژ و مبدل OTG با ارسال سریع. عدد کنار فیلد تقریبی است؛ سقف
+              ذخیره {{ seoDescriptionMax | persianDigits }} کاراکتر.
             </p>
             @if (errorFor('seoDescription')) {
               <p

@@ -493,7 +493,7 @@
                             (errorFor('seoTitle') ? ' product-seo-title-error' : '')
                           "
                           [attr.aria-invalid]="errorFor('seoTitle') ? 'true' : null"
-                          placeholder="مثلاً هدفون سونی WH-1000XM5 | دیجی‌بیت"
+                          placeholder="مثال: هدفون بی‌سیم سونی WH-1000XM5 | دیجی‌بیت"
                           class="w-full"
                         />
                         <p
@@ -501,7 +501,8 @@
                           class="mt-1 text-xs text-gray-500 dark:text-gray-400"
                         >
                           اگر خالی بماند، عنوان خودکار فروشگاه می‌ماند؛ وقتی بنویسی این عنوان جای آن
-                          را می‌گیرد، نه اینکه به آن اضافه شود. عدد کنار فیلد تقریبی است (سقف ذخیره
+                          را می‌گیرد، نه اینکه به آن اضافه شود. مثال: هدفون بی‌سیم سونی WH-1000XM5 |
+                          دیجی‌بیت. عدد کنار فیلد تقریبی است (سقف ذخیره
                           {{ seoTitleMax | persianDigits }} کاراکتر).
                         </p>
                         @if (errorFor('seoTitle')) {
@@ -554,15 +555,17 @@
                             (errorFor('seoDescription') ? ' product-seo-description-error' : '')
                           "
                           [attr.aria-invalid]="errorFor('seoDescription') ? 'true' : null"
-                          placeholder="یک یا دو جمله که دلیل کلیک را می‌گوید"
+                          placeholder="مثال: هدفون بی‌سیم با حذف نویز، ۳۰ ساعت شارژ و ارسال سریع از دیجی‌بیت."
                           class="w-full"
                         ></textarea>
                         <p
                           id="product-seo-description-hint"
                           class="mt-1 text-xs text-gray-500 dark:text-gray-400"
                         >
-                          اگر خالی بماند، توضیح خودکار فروشگاه می‌ماند. عدد کنار فیلد تقریبی است؛
-                          سقف ذخیره {{ seoDescriptionMax | persianDigits }} کاراکتر.
+                          اگر خالی بماند، توضیح خودکار فروشگاه می‌ماند. یک یا دو جمله بنویس که دلیل
+                          کلیک را می‌گوید؛ مثال: هدفون بی‌سیم با حذف نویز و ۳۰ ساعت شارژ. عدد کنار
+                          فیلد تقریبی است؛ سقف ذخیره
+                          {{ seoDescriptionMax | persianDigits }} کاراکتر.
                         </p>
                         @if (errorFor('seoDescription')) {
                           <p
