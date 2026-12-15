@@ -395,6 +395,24 @@ describe('SettingsPage (BO-M01..M07)', () => {
     expect(component.logoError()).toContain('PNG');
   });
 
+  it('clears the logo input after a valid pick so the same file can be chosen again', async () => {
+    stubObjectUrls();
+    await setup();
+
+    const file = new File(['x'], 'logo.png', { type: 'image/png' });
+    const input = inputWithFile(file);
+    Object.defineProperty(input, 'value', {
+      value: 'logo.png',
+      writable: true,
+      configurable: true,
+    });
+
+    component.onLogoSelected({ target: input } as unknown as Event);
+
+    expect(input.value).toBe('');
+    expect(component.logoPreview()).toBe('blob:og-preview');
+  });
+
   it('replaces the OG text field with a picker that shows the default state', async () => {
     await setup({ tab: 'seo' });
 
@@ -502,6 +520,30 @@ describe('SettingsPage (BO-M01..M07)', () => {
     expect(component.saveError()).toContain('بارگذاری');
     expect(component.ogImagePreview()).toBe('blob:og-preview');
     expect(component.canSave()).toBe(true);
+  });
+
+  it('does not re-upload the OG image when saving settings fails and is retried', async () => {
+    stubObjectUrls();
+    await setup({ tab: 'seo' });
+    service.failSave = new Error('offline');
+
+    const file = new File(['x'], 'og.png', { type: 'image/png' });
+    component.onOgImageSelected({ target: inputWithFile(file) } as unknown as Event);
+    component.save();
+    await settle(fixture);
+
+    expect(service.uploaded).toHaveLength(1);
+    expect((service.saved as SettingsUpdate).seo.ogImage).toBe('/media/og.png');
+    expect(component.ogImagePreview()).toBe('/media/og.png');
+    expect(component.canSave()).toBe(true);
+
+    service.failSave = null;
+    component.save();
+    service.save$.next(structuredClone(SEED) as Settings);
+    await settle(fixture);
+
+    expect(service.uploaded).toHaveLength(1);
+    expect((service.saved as SettingsUpdate).seo.ogImage).toBe('/media/og.png');
   });
 
   it('sends the exact eNamad snippet unchanged', async () => {

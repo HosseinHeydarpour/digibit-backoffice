@@ -488,9 +488,23 @@ export class SettingsPage {
 
     forkJoin([this.uploadSelected(this.logoFile()), this.uploadSelected(this.ogImageFile())])
       .pipe(
-        switchMap(([logo, og]) =>
-          this.settings.save(this.toUpdate(logo ?? this.logoUrl(), og ?? this.ogImageUrl())),
-        ),
+        switchMap(([logo, og]) => {
+          // Keep uploaded URLs as the saved state so a failed PUT retry does not
+          // POST the same file to /media a second time.
+          if (logo !== null) {
+            this.logoUrl.set(logo);
+            this.revokeLogo();
+            this.logoFile.set(null);
+          }
+
+          if (og !== null) {
+            this.ogImageUrl.set(og);
+            this.revokeOgImage();
+            this.ogImageFile.set(null);
+          }
+
+          return this.settings.save(this.toUpdate(this.logoUrl(), this.ogImageUrl()));
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
@@ -605,6 +619,8 @@ export class SettingsPage {
     this.logoError.set(null);
     this.logoObjectUrl.set(URL.createObjectURL(file));
     this.storeForm.markAsDirty();
+    // Cleared so picking the same file again after «حذف» still fires `change`.
+    input.value = '';
   }
 
   removeLogo(): void {

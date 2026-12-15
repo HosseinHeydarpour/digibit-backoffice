@@ -51,6 +51,10 @@ Use it when the super admin must change shop, gateway and SMS details without co
   `blob:` است و «انصراف» چیزی نمی‌نویسد. «حذف تصویر» رشتهٔ خالی می‌فرستد، نه `null`، چون
   خالی‌بودن نشانهٔ صریح «پاک کن» است و شکل payload به رفتار سرور با `null` وابسته نمی‌ماند.
   با خالی‌بودن، تصویر پیش‌فرض فروشگاه و در نبود آن لوگو استفاده می‌شود.
+- **آپلود موفق دوباره تکرار نمی‌شود.** URL برگشتی از `POST /media` جای فایل انتخاب‌شده
+  را می‌گیرد؛ اگر `PUT /settings` شکست بخورد، «ذخیرهٔ همه» بار بعد فقط درخواست ذخیره
+  می‌فرستد و فایل دوباره آپلود نمی‌شود. ورودی هر دو انتخابگر فایل هم بعد از انتخاب پاک
+  می‌شود تا انتخاب دوبارهٔ همان فایل پس از «حذف» کار کند.
 - **کد اینماد در همین تب ست می‌شود.** همان `<a><img></a>` پنل اینماد را بدون تغییر
   بچسبان؛ همان رشته ذخیره و عیناً در فوتر استورفرانت رندر می‌شود. خالی‌گذاشتن آن تصویر
   پیش‌فرض را برمی‌گرداند.
@@ -84,6 +88,9 @@ Use it when the super admin must change shop, gateway and SMS details without co
   nothing. «حذف تصویر» sends an empty string, not `null`: empty is the explicit «clear» signal,
   so the payload never depends on the server's null handling. Empty falls back to the store OG
   image and then the logo.
+- **A failed PUT retry does not re-upload.** After `POST /media` succeeds its URL replaces the
+  selected file, so the next «ذخیرهٔ همه» sends only the settings PUT. Both file inputs are
+  cleared after a pick, so choosing the same file again after «حذف» still fires `change`.
 - **The eNamad code is set on this tab.** Paste the `<a><img></a>` snippet from the eNamad
   panel unchanged; the exact string is stored and rendered verbatim in the storefront footer.
   Leaving it empty restores the default image.
