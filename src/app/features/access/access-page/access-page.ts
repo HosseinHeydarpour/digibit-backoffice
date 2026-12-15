@@ -241,6 +241,15 @@ export class AccessPage {
     return PERMISSION_LABELS[code] ?? code;
   }
 
+  /** A wildcard account is the SuperAdmin; its grants and role are immutable. */
+  isSuperAdmin(user: AdminUser): boolean {
+    return user.permissions.includes('*');
+  }
+
+  roleName(user: AdminUser): string {
+    return this.roles()?.find((role) => role.id === user.adminRoleId)?.name ?? 'SuperAdmin';
+  }
+
   hasPermission(code: string): boolean {
     return this.selectedPermissions().includes(code);
   }
@@ -327,7 +336,7 @@ export class AccessPage {
   }
 
   openPermissions(user: AdminUser): void {
-    if (!this.canManage()) {
+    if (!this.canManage() || this.isSuperAdmin(user)) {
       return;
     }
 
@@ -345,7 +354,7 @@ export class AccessPage {
   savePermissions(): void {
     const user = this.permissionsUser();
 
-    if (!user || this.saving() || !this.canManage()) {
+    if (!user || this.saving() || !this.canManage() || this.isSuperAdmin(user)) {
       return;
     }
 
@@ -389,7 +398,7 @@ export class AccessPage {
   }
 
   assignRole(user: AdminUser, roleId: string): void {
-    if (!this.canManage() || roleId === '') {
+    if (!this.canManage() || roleId === '' || this.isSuperAdmin(user)) {
       return;
     }
 

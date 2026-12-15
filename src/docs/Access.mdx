@@ -42,15 +42,20 @@ error is mapped from `fields` onto the same field.
 رمز با همان قاعدهٔ سرور (`PasswordPolicy`) در مرورگر هم بررسی می‌شود تا کاربر قبل از ارسال
 بداند کدام شرط کم است؛ فهرست رمزهای رایج فقط روی سرور است و خطایش زیر فیلد رمز برمی‌گردد.
 مجوزها از `/admin/permissions` خوانده می‌شوند، پس یک رشتهٔ ساختگی در مرورگر به وجود نمی‌آید. نقش
-سیستمی (مدیر کل) نمایش داده می‌شود ولی دکمه ندارد؛ سرور هم ویرایش و حذفش را رد می‌کند. تغییر نقش
-یا مجوز، توکن‌های آن حساب را باطل می‌کند تا دسترسی قدیمی زنده نماند.
+سیستمی (مدیر کل) نمایش داده می‌شود ولی دکمه ندارد؛ سرور هم ویرایش و حذفش را رد می‌کند. حساب
+سوپرادمین (دارندهٔ مجوز `*`) هم در جدول ادمین‌ها قفل است: نه نقشش قابل تغییر است و نه دیالوگ
+دسترسی‌هایش باز می‌شود؛ سرور هم تغییر مجوز یا نقش سوپرادمین را رد می‌کند تا امکان قفل‌شدن مدیر کل
+خارج از پنل از بین برود. تغییر نقش یا مجوز بقیهٔ حساب‌ها، توکن‌های آن حساب را باطل می‌کند تا
+دسترسی قدیمی زنده نماند.
 
 The browser checks the same policy as the server (`PasswordPolicy`) so the user knows which rule
 is missing before submitting; the common-password list stays server-side and its error comes back
 under the password field. Grants come from `/admin/permissions`, so the browser cannot invent a
 permission string. The system role is shown without buttons; the server also refuses to edit or
-delete it. Changing a role or grant set revokes that account's refresh tokens so an old grant
-cannot survive.
+delete it. A SuperAdmin account (one holding `*`) is locked in the admin table as well: its role
+has no select and its permission dialog never opens, while the server rejects permission or role
+changes for SuperAdmin so the key account cannot lock itself out. Changing a role or grant set for
+other accounts revokes that account's refresh tokens so an old grant cannot survive.
 
 ## پیش‌نمایش / Preview
 

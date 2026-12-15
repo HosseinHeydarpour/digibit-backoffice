@@ -73,8 +73,8 @@ const meta: Meta<AccessPage> = {
       description: {
         component: [
           'Admins and roles (UI-007): who can sign in, which role each account has, and the',
-          'grant set a role or an admin carries. The system SuperAdmin role is displayed but',
-          'cannot be edited or deleted; the API refuses that as well.',
+          'grant set a role or an admin carries. The system SuperAdmin role and SuperAdmin',
+          'accounts are displayed but cannot be edited or reassigned; the API refuses that as well.',
         ].join('\n'),
       },
     },

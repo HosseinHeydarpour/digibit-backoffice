@@ -121,7 +121,13 @@
                     {{ user.email }}
                   </td>
                   <td class="px-4 py-3">
-                    @if (canManage()) {
+                    @if (isSuperAdmin(user)) {
+                      <span
+                        class="text-xs font-medium text-gray-600 dark:text-gray-300"
+                        [attr.data-superadmin-role]="user.id"
+                        >{{ roleName(user) }}</span
+                      >
+                    } @else if (canManage()) {
                       <p-select
                         [inputId]="'admin-role-' + user.id"
                         [ngModel]="user.adminRoleId ?? ''"
@@ -166,7 +172,16 @@
                     }
                   </td>
                   <td class="px-4 py-3">
-                    @if (canManage()) {
+                    @if (isSuperAdmin(user)) {
+                      <span
+                        class="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"
+                        title="دسترسی سوپرادمین قابل تغییر نیست"
+                        data-superadmin-locked
+                      >
+                        <i class="pi pi-lock text-[10px]" aria-hidden="true"></i>
+                        غیرقابل تغییر
+                      </span>
+                    } @else if (canManage()) {
                       <button
                         type="button"
                         pButton
