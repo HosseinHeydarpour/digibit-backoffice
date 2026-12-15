@@ -65,7 +65,8 @@ src/app/
 
 ## تست
 
-- تست واحد: `npm test` (Vitest + TestBed).
+- تست واحد: `npm test` (Vitest + TestBed). پوشش کد با آستانهٔ ۷۰٪ برای statement،
+  branch، function و line بررسی می‌شود و گزارش در `coverage/backoffice` ساخته می‌شود.
 - e2e: `npm run e2e`؛ `playwright.config.ts` فقط سرور توسعه را خودش اجرا می‌کند، پس
   بک‌اند باید از قبل روی `http://localhost:5072` بالا باشد و داده‌های تست را
   خود specها می‌سازند.
