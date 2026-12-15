@@ -166,17 +166,38 @@
               controlName="seoTitle"
               label="عنوان متا"
               inputId="blog-seo-title"
-              [hint]="seoTitleCount() + ' از ' + seoTitleMax + ' کاراکتر'"
+              [hint]="
+                'موضوع اصلی را اول بنویس؛ مثال: راهنمای خرید لپ‌تاپ | وبلاگ دیجی‌بیت · ' +
+                seoTitleCount() +
+                ' از ' +
+                seoTitleMax +
+                ' کاراکتر'
+              "
               [error]="fieldError('seoTitle')"
             >
-              <input pInputText id="blog-seo-title" formControlName="seoTitle" class="w-full" />
+              <input
+                pInputText
+                id="blog-seo-title"
+                formControlName="seoTitle"
+                placeholder="مثال: راهنمای خرید لپ‌تاپ | وبلاگ دیجی‌بیت"
+                [attr.aria-describedby]="
+                  'blog-seo-title-hint' + (fieldError('seoTitle') ? ' blog-seo-title-error' : '')
+                "
+                class="w-full"
+              />
             </app-form-field>
 
             <app-form-field
               controlName="seoDescription"
               label="توضیحات متا"
               inputId="blog-seo-description"
-              [hint]="seoDescriptionCount() + ' از ' + seoDescriptionMax + ' کاراکتر'"
+              [hint]="
+                'یک جملهٔ روشن دربارهٔ محتوای مقاله و فایده‌اش برای خواننده؛ مثال: نکات مهم خرید لپ‌تاپ و اشتباه‌های رایج · ' +
+                seoDescriptionCount() +
+                ' از ' +
+                seoDescriptionMax +
+                ' کاراکتر'
+              "
               [error]="fieldError('seoDescription')"
             >
               <textarea
@@ -184,6 +205,11 @@
                 rows="3"
                 pTextarea
                 formControlName="seoDescription"
+                placeholder="مثال: نکات مهم خرید لپ‌تاپ، مقایسهٔ مشخصات و اشتباه‌های رایج را در این راهنما بخوانید."
+                [attr.aria-describedby]="
+                  'blog-seo-description-hint' +
+                  (fieldError('seoDescription') ? ' blog-seo-description-error' : '')
+                "
                 class="w-full"
               ></textarea>
             </app-form-field>
