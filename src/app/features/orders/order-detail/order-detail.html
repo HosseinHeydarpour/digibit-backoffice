@@ -436,6 +436,9 @@
                     <img
                       [src]="item.productImage | assetUrl"
                       [alt]="item.productName"
+                      width="40"
+                      height="40"
+                      loading="lazy"
                       class="h-10 w-10 shrink-0 rounded-lg border border-gray-200 object-cover dark:border-gray-700"
                     />
                   } @else {

@@ -150,6 +150,9 @@
         <img
           [src]="account.avatarUrl | assetUrl"
           [alt]="account.fullName"
+          width="32"
+          height="32"
+          loading="lazy"
           class="h-8 w-8 shrink-0 rounded-full border-2 border-white shadow dark:border-gray-800"
         />
       } @else {

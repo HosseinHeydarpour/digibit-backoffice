@@ -22,7 +22,13 @@ jobs:
       - run: npm run format:check
       - run: npx tsc -p tsconfig.app.json --noEmit
       - run: npm test
-      - run: npm run build
+      - run: npm run build -- --stats-json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-report
+          path: dist/backoffice/stats.json
+          retention-days: 7
 
   e2e:
     name: Playwright

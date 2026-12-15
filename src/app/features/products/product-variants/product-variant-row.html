@@ -198,6 +198,7 @@
             <img
               [src]="preview | assetUrl"
               [alt]="'تصویر واریانت ' + (index() + 1)"
+              loading="lazy"
               class="h-full w-full object-cover"
             />
           } @else {

@@ -186,6 +186,9 @@
                 <img
                   [src]="url | assetUrl"
                   alt="لوگوی فروشگاه"
+                  width="56"
+                  height="56"
+                  loading="lazy"
                   class="h-14 w-14 rounded-lg border border-gray-200 object-contain dark:border-gray-700"
                 />
               } @else {
@@ -588,6 +591,7 @@
                     <img
                       [src]="url | assetUrl"
                       alt="پیش‌نمایش تصویر اشتراک‌گذاری"
+                      loading="lazy"
                       class="h-full w-full object-cover"
                     />
                   } @else {

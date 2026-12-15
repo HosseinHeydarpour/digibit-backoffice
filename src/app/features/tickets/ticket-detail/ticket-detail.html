@@ -212,7 +212,7 @@
                   [attr.aria-label]="'پیش‌نمایش ' + item.file.name"
                 >
                   @if (item.kind === 'image') {
-                    <img [src]="item.previewUrl" alt="" width="38" height="38" />
+                    <img [src]="item.previewUrl" alt="" width="38" height="38" loading="lazy" />
                   } @else {
                     <span class="td-file-type" aria-hidden="true">{{ item.label }}</span>
                   }

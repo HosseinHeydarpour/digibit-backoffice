@@ -282,6 +282,7 @@
               [src]="coverImageUrl() | assetUrl"
               [alt]="coverPreviewAlt()"
               data-blog-cover
+              loading="lazy"
               class="mb-3 w-full rounded-lg border border-gray-200 object-cover dark:border-gray-700"
               style="aspect-ratio: 16 / 9"
             />
@@ -493,6 +494,7 @@
       <img
         [src]="coverImageUrl() | assetUrl"
         alt=""
+        loading="lazy"
         class="w-full rounded-lg object-cover"
         style="aspect-ratio: 16 / 9"
       />
