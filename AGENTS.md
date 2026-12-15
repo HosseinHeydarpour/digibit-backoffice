@@ -243,6 +243,7 @@ Visibility is decided by `filterMenu(groups, permissions)` in `menu-filter.ts`, 
 
 `CURRENT_USER` (`core/auth/current-user.token.ts`) is a `WritableSignal<SessionUser | null>`. `SessionService` (`@core/services/session`) wraps it as `user`, `initials` and `logout()`, and the topbar is its only consumer.
 
+- `AuthService` is the read-only store facade over the two tokens: `user`, `permissions`, `isAuthenticated` and `pending` (BO-D04). Only `AuthService` writes `CURRENT_USER` or `PERMISSIONS`; components read the signals or use `SessionService` / `PermissionsService`.
 - The default is **`null`, not a stub user**. An anonymous shell renders no profile menu; `@if (session.user(); as account)` enforces that.
 - `AuthService.restore()` fills it before the first navigation. `logout()` clears it and navigates to `/login` with `replaceUrl: true`, so Back cannot reopen the panel.
 - `toInitials` is pure: the first letter of the first two words. An empty name yields `''` and the avatar falls back to a blank circle.

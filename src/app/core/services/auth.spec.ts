@@ -47,6 +47,57 @@ describe('AuthService', () => {
     clearTokens();
   });
 
+  it('exposes anonymous session signals before login', () => {
+    expect(service.user()).toBeNull();
+    expect(service.permissions()).toEqual([]);
+    expect(service.isAuthenticated()).toBe(false);
+    expect(service.pending()).toBe(false);
+  });
+
+  it('tracks pending across login and authenticates only after /auth/me answers', async () => {
+    const promise = firstValueFrom(service.login('admin@digibit.local', 'Admin@12345'));
+
+    expect(service.pending()).toBe(true);
+    expect(service.isAuthenticated()).toBe(false);
+
+    http
+      .expectOne(`${environment.API_BASE_URL}/auth/admin/login`)
+      .flush({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+
+    expect(service.pending()).toBe(true);
+    expect(service.isAuthenticated()).toBe(false);
+
+    http.expectOne(`${environment.API_BASE_URL}/auth/me`).flush({
+      id: '1',
+      fullName: 'مدیر سیستم',
+      role: 'Admin',
+      permissions: ['products.view'],
+    });
+
+    await promise;
+    expect(service.pending()).toBe(false);
+    expect(service.isAuthenticated()).toBe(true);
+    expect(service.user()).toMatchObject({ id: '1', fullName: 'مدیر سیستم' });
+    expect(service.permissions()).toContain('products.view');
+  });
+
+  it('stays anonymous and clears pending when login fails', async () => {
+    const promise = firstValueFrom(service.login('admin@digibit.local', 'wrong')).catch(
+      (error: unknown) => error,
+    );
+
+    expect(service.pending()).toBe(true);
+    http
+      .expectOne(`${environment.API_BASE_URL}/auth/admin/login`)
+      .flush({ message: 'bad credentials' }, { status: 401, statusText: 'Unauthorized' });
+
+    await promise;
+    expect(service.pending()).toBe(false);
+    expect(service.isAuthenticated()).toBe(false);
+    expect(service.user()).toBeNull();
+    expect(service.permissions()).toEqual([]);
+  });
+
   it('logs in, stores the tokens and loads the identity', async () => {
     const promise = firstValueFrom(service.login('admin@digibit.local', 'Admin@12345'));
 
@@ -82,6 +133,7 @@ describe('AuthService', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     localStorage.setItem(environment.TOKEN_STORAGE_KEY, 'access-1');
     user.set({ id: '1', fullName: 'مدیر', email: null, avatarUrl: null });
+    expect(service.isAuthenticated()).toBe(true);
 
     service.logout();
 
@@ -91,6 +143,7 @@ describe('AuthService', () => {
 
     expect(user()).toBeNull();
     expect(permissions()).toEqual([]);
+    expect(service.isAuthenticated()).toBe(false);
     expect(localStorage.getItem(environment.TOKEN_STORAGE_KEY)).toBeNull();
     expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true });
   });
@@ -111,6 +164,25 @@ describe('AuthService', () => {
       queryParams: { returnUrl: '/' },
       replaceUrl: true,
     });
+  });
+
+  it('restore loads the identity and tracks pending when a token survived', async () => {
+    localStorage.setItem(environment.TOKEN_STORAGE_KEY, 'access-1');
+    const promise = service.restore();
+
+    expect(service.pending()).toBe(true);
+
+    http.expectOne(`${environment.API_BASE_URL}/auth/me`).flush({
+      id: '1',
+      fullName: 'مدیر سیستم',
+      role: 'Admin',
+      permissions: ['products.view'],
+    });
+
+    await promise;
+    expect(service.pending()).toBe(false);
+    expect(service.isAuthenticated()).toBe(true);
+    expect(service.user()).toMatchObject({ id: '1', fullName: 'مدیر سیستم' });
   });
 
   it('changes the password with the current and the new value', async () => {

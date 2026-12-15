@@ -1,0 +1,115 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/AuthService" />
+
+# AuthService
+
+`src/app/core/services/auth.ts` · state stored in `CURRENT_USER` and `PERMISSIONS`
+
+مالک نشست کاربر است: ورود، خروج، بازیابی هویت در بوت و خواندن وضعیت نشست. سیگنال‌های
+عمومی این سرویس، قرارداد استور احراز هویت (BO-D04) را کامل می‌کنند.
+
+Owns the session: login, logout, boot restore and reading auth state. Its public signals
+complete the auth-store contract (BO-D04).
+
+---
+
+## کاربرد / Use case
+
+**کِی سراغش برو:** وقتی می‌خواهی بدانی کاربر وارد شده یا نه و آیا هنوز نشست در حال
+بررسی است؛ یا وقتی می‌خواهی ورود، خروج، بازیابی نشست در بوت، تغییر رمز و جریان بازیابی
+رمز را صدا بزنی.
+
+**کِی سراغش نرو:** برای چک‌کردن یک مجوز مشخص در قالب یا کامپوننت از
+[PermissionsService](/docs/core-permissions--docs) یا دایرکتیو `*appHasPermission` استفاده
+کن. برای خواندن نام و آواتار کاربر در پوسته، `SessionService` لایهٔ نازک‌تری است. هیچ
+کامپوننتی نباید مستقیم در `CURRENT_USER` یا `PERMISSIONS` بنویسد.
+
+**Reach for it when** you need to know whether a user is signed in or whether the
+session is still being checked, or you need to call login, logout, boot restore,
+password change or the password-reset flow.
+
+**Do not reach for it when** you only need to check one permission in a template or
+component; use [PermissionsService](/docs/core-permissions--docs) or `*appHasPermission`.
+`SessionService` is the thinner seam for the shell's user name and avatar. No component
+should write to `CURRENT_USER` or `PERMISSIONS` directly.
+
+---
+
+## نحوهٔ استفاده / How to use
+
+```ts
+import { inject } from '@angular/core';
+import { AuthService } from '@core/services/auth';
+
+private readonly auth = inject(AuthService);
+
+this.auth.isAuthenticated(); // true only after /auth/me answered
+this.auth.pending(); // true while login, loadMe or restore is in flight
+this.auth.user(); // SessionUser | null
+this.auth.permissions(); // expanded grants; empty fails closed
+```
+
+| عضو               | نوع                           | معنی                                                               |
+| ----------------- | ----------------------------- | ------------------------------------------------------------------ |
+| `user`            | `Signal<SessionUser \| null>` | هویت واردشده، یا `null` پیش از ورود و پس از خروج.                  |
+| `permissions`     | `Signal<readonly string[]>`   | مجوزهای گسترش‌یافته از `/auth/me`؛ پیش‌فرض خالی و fail-closed است. |
+| `isAuthenticated` | `Signal<boolean>`             | فقط وقتی `user` مقدار دارد `true` است.                             |
+| `pending`         | `Signal<boolean>`             | در طول `login`، `loadMe()` و `restore()` درخواست در جریان است.     |
+
+| Member            | Type                          | Meaning                                                      |
+| ----------------- | ----------------------------- | ------------------------------------------------------------ |
+| `user`            | `Signal<SessionUser \| null>` | The signed-in identity, or `null` before login/after logout. |
+| `permissions`     | `Signal<readonly string[]>`   | Expanded grants from `/auth/me`; empty fails closed.         |
+| `isAuthenticated` | `Signal<boolean>`             | `true` only when `user` has a value.                         |
+| `pending`         | `Signal<boolean>`             | A `login`, `loadMe()` or `restore()` request is in flight.   |
+
+خلاصهٔ اکشن‌ها / Actions:
+
+| متد                                                       | کار                                                       |
+| --------------------------------------------------------- | --------------------------------------------------------- |
+| `login(email, password)`                                  | ورود و سپس `loadMe()`.                                    |
+| `loadMe()`                                                | خواندن `/auth/me` و پرکردن `user` و `permissions`.        |
+| `logout()`                                                | `POST /auth/logout` سپس پاک‌سازی نشست و رفتن به `/login`. |
+| `restore()`                                               | بازیابی نشست در بوت اگر نشانهٔ نشست وجود داشته باشد.      |
+| `refresh()`                                               | تازه‌سازی نشست با یک درخواست مشترک برای 401های هم‌زمان.   |
+| `expireSession()`                                         | پیام یک‌بارهٔ انقضا، پاک‌سازی نشست و هدایت به `/login`.   |
+| `changePassword`, `requestPasswordReset`, `resetPassword` | جریان‌های تغییر و بازیابی رمز.                            |
+
+---
+
+## منطق پشت طراحی / Logic
+
+### چرا استور جداگانه ساخته نشده
+
+وضعیت واقعی همان دو توکن تزریقی `CURRENT_USER` و `PERMISSIONS` است. گاردها، دایرکتیو
+مجوز، سایدبار و ۶۰+ فایل تست و Storybook از قبل از این توکن‌ها استفاده می‌کنند و
+`AuthService` تنها جایی است که در آن‌ها می‌نویسد. اضافه‌کردن `auth.store.ts` با state
+موازی یعنی دو منبع حقیقت؛ پس `AuthService` نقش ظاهر استور را با سیگنال‌های readonly
+بازی می‌کند و توکن‌ها به‌عنوان لایهٔ ذخیره‌سازی و seam تست باقی می‌مانند.
+
+The real state stays in the two injection tokens. Guards, the permission directive, the
+sidebar and 60+ spec and story files already use them, and `AuthService` is the only
+writer. A separate store with parallel state would create a second source of truth, so
+`AuthService` is the read-only store facade over those existing seams.
+
+### چرا `isAuthenticated` از `CURRENT_USER` می‌آید
+
+نشانهٔ نشست در مرورگر فقط می‌گوید ممکن است نشستی وجود داشته باشد؛ خودش احراز هویت نیست.
+کاربر فقط وقتی واردشده حساب می‌شود که `/auth/me` هویت را برگردانده باشد. پس
+`isAuthenticated` از `user()` مشتق می‌شود، نه از نشانهٔ نشست یا دادهٔ ذخیره‌شده در مرورگر.
+
+### چرا `pending` یک شمارنده است
+
+ورود هم‌زمان دو درخواست دارد: `POST /auth/admin/login` و سپس `GET /auth/me`. یک بولین
+ساده با پایان درخواست اول زودتر از موعد خاموش می‌شد. شمارنده با `defer` هنگام subscribe
+زیاد و با `finalize` در موفقیت، خطا یا لغو اشتراک کم می‌شود؛ پس `pending` تا پایان آخرین
+درخواست نشست روشن می‌ماند و در خطا هم گیر نمی‌کند.
+
+### چه چیزهایی عمداً داخل این سرویس نیست
+
+- گاردهای مسیر هنوز مستقیم `CURRENT_USER` و `PermissionsService` را می‌خوانند تا به
+  `HttpClient` و `ToastService` وابسته نشوند.
+- `pending` فقط درخواست‌های نشست (`login`، `loadMe`، `restore`) را پوشش می‌دهد، نه
+  `refresh` یا تغییر رمز را.
+- همگام‌سازی نشست بین چند تب و مدیریت `storage` event هنوز پیاده نشده است.

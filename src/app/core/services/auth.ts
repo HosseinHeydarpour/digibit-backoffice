@@ -1,5 +1,5 @@
-import type { WritableSignal } from '@angular/core';
-import { Injectable, inject } from '@angular/core';
+import type { Signal, WritableSignal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CURRENT_USER } from '@core/auth/current-user.token';
 import { PermissionsService } from '@core/auth/permissions.service';
@@ -15,6 +15,7 @@ import type { SessionUser } from '@shared/models/session.model';
 import {
   Observable,
   catchError,
+  defer,
   finalize,
   map,
   of,
@@ -45,16 +46,32 @@ export interface PasswordResetRequest {
  * The single owner of the session: login, the signed-in identity, the grant
  * list and logout.
  *
- * `CURRENT_USER` and `PERMISSIONS` stay the injection seams they always were;
- * `PermissionsService` is the reader both the guard and the directive use.
+ * `CURRENT_USER` and `PERMISSIONS` stay the storage seams they always were;
+ * this service exposes them as read-only signals (the store facade) and is the
+ * only place that writes them. `PermissionsService` is the reader both the
+ * guard and the directive use.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly currentUser: WritableSignal<SessionUser | null> = inject(CURRENT_USER);
-  private readonly permissions = inject(PermissionsService);
+  private readonly permissionsService = inject(PermissionsService);
   private readonly toast = inject(ToastService);
+
+  /** The signed-in identity, or `null` before login and after logout. */
+  readonly user: Signal<SessionUser | null> = this.currentUser.asReadonly();
+
+  /** The expanded grant list from `/auth/me`; empty fails closed. */
+  readonly permissions: Signal<readonly string[]> = this.permissionsService.permissions;
+
+  /** True only once `/auth/me` has supplied an identity. */
+  readonly isAuthenticated = computed(() => this.currentUser() !== null);
+
+  private readonly pendingCount = signal(0);
+
+  /** True while login, `loadMe()` or a boot restore is waiting on the API. */
+  readonly pending = computed(() => this.pendingCount() > 0);
 
   private refreshing: Observable<TokenPair> | null = null;
 
@@ -63,32 +80,36 @@ export class AuthService {
 
   /** `POST /auth/admin/login` → tokens stored → `/auth/me` loaded. */
   login(email: string, password: string): Observable<SessionUser> {
-    return this.api.post<TokenPair>('/auth/admin/login', { email, password }).pipe(
-      tap((pair) => {
-        writeTokens(pair.accessToken, pair.refreshToken);
-        this.expiryNotified = false;
-      }),
-      switchMap(() => this.loadMe()),
+    return this.trackPending(
+      this.api.post<TokenPair>('/auth/admin/login', { email, password }).pipe(
+        tap((pair) => {
+          writeTokens(pair.accessToken, pair.refreshToken);
+          this.expiryNotified = false;
+        }),
+        switchMap(() => this.loadMe()),
+      ),
     );
   }
 
   /** `GET /auth/me` → the identity and the grants the UI filters on. */
   loadMe(): Observable<SessionUser> {
-    return this.api.get<MeResponse>('/auth/me').pipe(
-      map((me) => {
-        const user: SessionUser = {
-          id: me.id,
-          fullName: me.fullName,
-          email: null,
-          avatarUrl: null,
-        };
+    return this.trackPending(
+      this.api.get<MeResponse>('/auth/me').pipe(
+        map((me) => {
+          const user: SessionUser = {
+            id: me.id,
+            fullName: me.fullName,
+            email: null,
+            avatarUrl: null,
+          };
 
-        this.permissions.set(me.permissions ?? []);
-        this.currentUser.set(user);
-        this.expiryNotified = false;
+          this.permissionsService.set(me.permissions ?? []);
+          this.currentUser.set(user);
+          this.expiryNotified = false;
 
-        return user;
-      }),
+          return user;
+        }),
+      ),
     );
   }
 
@@ -203,6 +224,21 @@ export class AuthService {
   private clearSession(): void {
     clearTokens();
     this.currentUser.set(null);
-    this.permissions.clear();
+    this.permissionsService.clear();
+  }
+
+  /**
+   * Count in-flight session requests at subscription time, not call time, and
+   * release the count on success, error or unsubscribe alike. A counter (not a
+   * boolean) keeps `login` + its nested `loadMe` correct while both overlap.
+   */
+  private trackPending<T>(source: Observable<T>): Observable<T> {
+    return defer(() => {
+      this.pendingCount.update((count) => count + 1);
+
+      return source.pipe(
+        finalize(() => this.pendingCount.update((count) => Math.max(0, count - 1))),
+      );
+    });
   }
 }
