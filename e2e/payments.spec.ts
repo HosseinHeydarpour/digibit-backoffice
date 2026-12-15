@@ -126,7 +126,7 @@ test('sends a direct URL without payments.view to /forbidden', async ({ browser,
   const email = `payments-denied-${Date.now()}@digibit.local`;
   const password = 'Denied@123456';
   await adminLogin(request);
-  await createAdminUser(request, email, password, ['orders.view']);
+  await createAdminUser(request, email, password, ['orders.manage']);
 
   const context = await browser.newContext({
     storageState: { cookies: [], origins: [] },
