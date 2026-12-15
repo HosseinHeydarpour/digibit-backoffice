@@ -29,6 +29,7 @@ test('moves an order from processing to shipped', async ({ page }) => {
   await page.getByRole('button', { name: 'تغییر وضعیت' }).click();
   await page.locator('#order-next-status').click();
   await page.getByRole('option', { name: /ارسال/ }).click();
+  await page.fill('#order-tracking-code', '123456789012345678901234');
   await page.getByRole('button', { name: 'ثبت وضعیت' }).click();
 
   await expect(page.getByText('وضعیت سفارش به‌روز شد.')).toBeVisible();

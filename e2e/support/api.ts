@@ -143,6 +143,24 @@ export async function createCategory(
   return created.id;
 }
 
+/** A brand for the product form; the first existing one is reused. */
+async function ensureBrand(request: APIRequestContext): Promise<string> {
+  const list = await json<Array<{ id: string }>>(await request.get(`${API}/brands`));
+
+  if (list.length > 0) {
+    return list[0]!.id;
+  }
+
+  const created = await json<{ id: string }>(
+    await request.post(`${API}/brands`, {
+      headers: XHR,
+      data: { name: 'برند تست', slug: `e2e-brand-${Date.now()}`, isActive: true },
+    }),
+  );
+
+  return created.id;
+}
+
 /**
  * One published product with stock, created fresh so an earlier run's sold-out
  * variant cannot make checkout fail.
@@ -151,6 +169,7 @@ async function seedProduct(
   request: APIRequestContext,
 ): Promise<{ productId: string; variantId: string }> {
   const categoryId = await ensureCategory(request);
+  const brandId = await ensureBrand(request);
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const product = await json<{
     id: string;
@@ -163,7 +182,9 @@ async function seedProduct(
         slug: `e2e-product-${suffix}`,
         sku: `E2E-${suffix}`,
         categoryId,
-        description: 'محصول ساخته‌شده برای تست e2e',
+        brandId,
+        description:
+          'محصول ساخته‌شده برای تست خودکار سرتاسری پنل مدیریت؛ توضیح کامل محصول برای عبور از بررسی انتشار و تست‌های e2e.',
         price: 1_000_000,
         stock: 10,
         lowStockThreshold: 2,
