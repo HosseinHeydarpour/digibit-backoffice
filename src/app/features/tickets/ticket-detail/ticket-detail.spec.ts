@@ -90,7 +90,7 @@ class TicketsServiceStub {
     return of(undefined);
   }
 
-  assign(_id: string, input: { userId: string | null }) {
+  assign(_id: string, input: { userId: string }) {
     this.assignee = input.userId;
 
     return of({ ...structuredClone(TICKET), assigneeId: input.userId, assigneeName: 'نگار شریفی' });
@@ -290,13 +290,10 @@ describe('TicketDetailPage (BO-O02..O05)', () => {
     expect(service.status).toBe('closed');
   });
 
-  it('offers only the signed-in admin and unassigned as assignees', async () => {
+  it('offers only the signed-in admin as the assignee', async () => {
     await mount();
 
-    expect(component.assigneeOptions()).toEqual([
-      { label: 'بدون کارشناس', value: '' },
-      { label: 'نگار (من)', value: 'u1' },
-    ]);
+    expect(component.assigneeOptions()).toEqual([{ label: 'نگار (من)', value: 'u1' }]);
 
     component.changeAssignee('u1');
     await settle(fixture);

@@ -74,10 +74,10 @@ reply and status change arrive with the later O tasks. The route is guarded by `
 - **Closing asks, and warns when nobody answered.** Reopening a closed ticket needs the same
   `tickets.manage` grant as every other status action; it used to ask for `settings.write`, which a
   support role does not carry.
-- **The assignee select only offers the current admin and «بدون کارشناس».** Other admin accounts
-  are never listed or accepted by the assign endpoint; a public answer always makes the signed-in
-  admin the assignee. **فارسی:** لیست کارشناس فقط «بدون کارشناس» و خود ادمین واردشده را نشان
-  می‌دهد؛ سرور هم تخصیص به هر ادمین دیگری را رد می‌کند.
+- **The assignee select only offers the current admin.** Other admin accounts, «بدون کارشناس» and
+  clearing the assignee are never accepted by the assign endpoint; a public answer always makes
+  the signed-in admin the assignee. **فارسی:** لیست کارشناس فقط خود ادمین واردشده را نشان می‌دهد؛
+  سرور تخصیص به هر ادمین دیگر یا خالی‌کردن کارشناس را رد می‌کند.
 - **Only a current admin with `tickets.manage` can answer as support.** The server takes the
   author from the access token and ignores any client-sent author fields, records that admin's
   name on the message, and makes that admin the ticket assignee. The thread labels every support

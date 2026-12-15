@@ -75,7 +75,7 @@ export interface TicketStatusChange {
   readonly note?: string;
 }
 
-/** `PATCH /tickets/:id/assign` (BO-O05) — `null` unassigns. */
+/** `PATCH /tickets/:id/assign` (BO-O05) — always the signed-in admin. */
 export interface TicketAssign {
-  readonly userId: string | null;
+  readonly userId: string;
 }

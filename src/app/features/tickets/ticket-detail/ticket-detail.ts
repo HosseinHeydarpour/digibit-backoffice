@@ -172,10 +172,7 @@ export class TicketDetailPage {
   readonly assigneeOptions = computed<SelectOption<string>[]>(() => {
     const me = this.currentUser();
 
-    return [
-      { label: 'بدون کارشناس', value: '' },
-      ...(me ? [{ label: `${me.fullName} (من)`, value: me.id }] : []),
-    ];
+    return me ? [{ label: `${me.fullName} (من)`, value: me.id }] : [];
   });
 
   readonly hasAgentReply = computed(() =>
@@ -343,14 +340,14 @@ export class TicketDetailPage {
   changeAssignee(userId: string): void {
     const ticket = this.ticket();
 
-    if (!ticket || !this.canManage()) {
+    if (!ticket || !this.canManage() || userId === '') {
       return;
     }
 
     this.actionError.set(null);
 
     this.tickets
-      .assign(ticket.id, { userId: userId === '' ? null : userId })
+      .assign(ticket.id, { userId })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {
