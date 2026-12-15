@@ -6,7 +6,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { CURRENT_USER } from '@core/auth/current-user.token';
 import { PERMISSIONS } from '@core/auth/permissions.token';
-import { clearTokens } from '@core/auth/token-storage';
+import { clearSessionHint, hasSessionHint, markSessionHint } from '@core/auth/session-hint';
 import { ToastService } from '@core/services/toast';
 import { environment } from '@env/environment';
 import type { SessionUser } from '@shared/models/session.model';
@@ -22,7 +22,8 @@ describe('AuthService', () => {
   let toast: { warning: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    clearTokens();
+    localStorage.clear();
+    clearSessionHint();
     user = signal<SessionUser | null>(null);
     permissions = signal<readonly string[]>([]);
     toast = { warning: vi.fn(), success: vi.fn() };
@@ -44,7 +45,8 @@ describe('AuthService', () => {
 
   afterEach(() => {
     http.verify();
-    clearTokens();
+    clearSessionHint();
+    localStorage.clear();
   });
 
   it('exposes anonymous session signals before login', () => {
@@ -62,14 +64,14 @@ describe('AuthService', () => {
 
     http
       .expectOne(`${environment.API_BASE_URL}/auth/admin/login`)
-      .flush({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+      .flush({ id: '1', fullName: 'Admin User', role: 'Admin' });
 
     expect(service.pending()).toBe(true);
     expect(service.isAuthenticated()).toBe(false);
 
     http.expectOne(`${environment.API_BASE_URL}/auth/me`).flush({
       id: '1',
-      fullName: 'مدیر سیستم',
+      fullName: 'Admin User',
       role: 'Admin',
       permissions: ['products.view'],
     });
@@ -77,7 +79,7 @@ describe('AuthService', () => {
     await promise;
     expect(service.pending()).toBe(false);
     expect(service.isAuthenticated()).toBe(true);
-    expect(service.user()).toMatchObject({ id: '1', fullName: 'مدیر سیستم' });
+    expect(service.user()).toMatchObject({ id: '1', fullName: 'Admin User' });
     expect(service.permissions()).toContain('products.view');
   });
 
@@ -98,24 +100,26 @@ describe('AuthService', () => {
     expect(service.permissions()).toEqual([]);
   });
 
-  it('logs in, stores the tokens and loads the identity', async () => {
+  it('logs in, marks the session and loads the identity', async () => {
     const promise = firstValueFrom(service.login('admin@digibit.local', 'Admin@12345'));
 
     http
       .expectOne(`${environment.API_BASE_URL}/auth/admin/login`)
-      .flush({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+      .flush({ id: '1', fullName: 'Admin User', role: 'Admin' });
 
     http.expectOne(`${environment.API_BASE_URL}/auth/me`).flush({
       id: '1',
-      fullName: 'مدیر سیستم',
+      fullName: 'Admin User',
       role: 'Admin',
       permissions: ['*'],
     });
 
-    expect((await promise).fullName).toBe('مدیر سیستم');
-    expect(user()).toMatchObject({ id: '1', fullName: 'مدیر سیستم' });
+    expect((await promise).fullName).toBe('Admin User');
+    expect(user()).toMatchObject({ id: '1', fullName: 'Admin User' });
     expect(permissions()).toContain('products.view');
-    expect(localStorage.getItem(environment.TOKEN_STORAGE_KEY)).toBe('access-1');
+    expect(hasSessionHint()).toBe(true);
+    expect(localStorage.getItem('digibit.office.token')).toBeNull();
+    expect(localStorage.getItem('digibit.office.token.refresh')).toBeNull();
   });
 
   it('expands a manage grant into its view grant', async () => {
@@ -123,16 +127,16 @@ describe('AuthService', () => {
 
     http
       .expectOne(`${environment.API_BASE_URL}/auth/me`)
-      .flush({ id: '2', fullName: 'مدیر محصول', role: 'Admin', permissions: ['products.manage'] });
+      .flush({ id: '2', fullName: 'Admin Two', role: 'Admin', permissions: ['products.manage'] });
 
     await promise;
     expect(permissions()).toEqual(expect.arrayContaining(['products.manage', 'products.view']));
   });
 
-  it('logout clears the session even when the request fails', async () => {
+  it('logout clears the session hint even when the request fails', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    localStorage.setItem(environment.TOKEN_STORAGE_KEY, 'access-1');
-    user.set({ id: '1', fullName: 'مدیر', email: null, avatarUrl: null });
+    markSessionHint();
+    user.set({ id: '1', fullName: 'Admin User', email: null, avatarUrl: null });
     expect(service.isAuthenticated()).toBe(true);
 
     service.logout();
@@ -144,14 +148,22 @@ describe('AuthService', () => {
     expect(user()).toBeNull();
     expect(permissions()).toEqual([]);
     expect(service.isAuthenticated()).toBe(false);
-    expect(localStorage.getItem(environment.TOKEN_STORAGE_KEY)).toBeNull();
+    expect(hasSessionHint()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true });
+  });
+
+  it('logout without a session hint skips the server call', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    service.logout();
+
+    http.expectNone(`${environment.API_BASE_URL}/auth/logout`);
     expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true });
   });
 
   it('expires the session once, with a message and a returnUrl', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    localStorage.setItem(environment.TOKEN_STORAGE_KEY, 'access-1');
-    user.set({ id: '1', fullName: 'مدیر', email: null, avatarUrl: null });
+    markSessionHint();
+    user.set({ id: '1', fullName: 'Admin User', email: null, avatarUrl: null });
 
     service.expireSession();
     service.expireSession();
@@ -159,22 +171,45 @@ describe('AuthService', () => {
     expect(toast.warning).toHaveBeenCalledTimes(1);
     expect(user()).toBeNull();
     expect(permissions()).toEqual([]);
-    expect(localStorage.getItem(environment.TOKEN_STORAGE_KEY)).toBeNull();
+    expect(hasSessionHint()).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/login'], {
       queryParams: { returnUrl: '/' },
       replaceUrl: true,
     });
   });
 
-  it('restore loads the identity and tracks pending when a token survived', async () => {
-    localStorage.setItem(environment.TOKEN_STORAGE_KEY, 'access-1');
+  it('refresh shares one POST between concurrent callers', async () => {
+    const first = firstValueFrom(service.refresh());
+    const second = firstValueFrom(service.refresh());
+
+    const request = http.expectOne(`${environment.API_BASE_URL}/auth/refresh`);
+    expect(request.request.body).toEqual({});
+    request.flush({ user: { id: '1', fullName: 'Admin User', role: 'Admin' } });
+
+    await Promise.all([first, second]);
+    expect(hasSessionHint()).toBe(true);
+  });
+
+  it('restore skips the API when there is no session hint and drops legacy tokens', async () => {
+    localStorage.setItem('digibit.office.token', 'old-access');
+    localStorage.setItem('digibit.office.token.refresh', 'old-refresh');
+
+    await service.restore();
+
+    http.expectNone(`${environment.API_BASE_URL}/auth/me`);
+    expect(localStorage.getItem('digibit.office.token')).toBeNull();
+    expect(localStorage.getItem('digibit.office.token.refresh')).toBeNull();
+  });
+
+  it('restore loads the identity when a session hint survived the reload', async () => {
+    markSessionHint();
     const promise = service.restore();
 
     expect(service.pending()).toBe(true);
 
     http.expectOne(`${environment.API_BASE_URL}/auth/me`).flush({
       id: '1',
-      fullName: 'مدیر سیستم',
+      fullName: 'Admin User',
       role: 'Admin',
       permissions: ['products.view'],
     });
@@ -182,7 +217,19 @@ describe('AuthService', () => {
     await promise;
     expect(service.pending()).toBe(false);
     expect(service.isAuthenticated()).toBe(true);
-    expect(service.user()).toMatchObject({ id: '1', fullName: 'مدیر سیستم' });
+    expect(user()).toMatchObject({ id: '1', fullName: 'Admin User' });
+  });
+
+  it('restore clears the session hint when the identity cannot be loaded', async () => {
+    markSessionHint();
+    const promise = service.restore();
+
+    http
+      .expectOne(`${environment.API_BASE_URL}/auth/me`)
+      .flush({ message: 'expired' }, { status: 401, statusText: 'Unauthorized' });
+
+    await promise;
+    expect(hasSessionHint()).toBe(false);
   });
 
   it('changes the password with the current and the new value', async () => {

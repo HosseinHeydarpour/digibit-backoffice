@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { adminToken, seedProcessingOrder } from './support/api';
+import { adminLogin, seedProcessingOrder } from './support/api';
 
 // The two tests share the Processing queue; running them in parallel lets one
 // test ship the order the other is about to cancel.
@@ -15,8 +15,8 @@ test.describe.configure({ mode: 'serial' });
  * transitions, so the test starts exactly where the UI flow begins.
  */
 test.beforeEach(async ({ request }) => {
-  const token = await adminToken(request);
-  await seedProcessingOrder(request, token);
+  await adminLogin(request);
+  await seedProcessingOrder(request);
 });
 
 test('moves an order from processing to shipped', async ({ page }) => {

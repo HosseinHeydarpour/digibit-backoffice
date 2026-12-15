@@ -1,0 +1,53 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/AuthInterceptor" />
+
+# AuthInterceptor
+
+`src/app/core/interceptors/auth-interceptor.ts`
+
+## کاربرد / Use case
+
+**کِی به آن نیاز داری:** هیچ‌وقت مستقیم صدایش نمی‌زنی. در `app.config.ts` روی
+`HttpClient` ثبت شده و همهٔ درخواست‌های `ApiService` از آن می‌گذرند.
+
+**کِی از آن استفاده نکن:** برای ساختن درخواست یا مدیریت خطا در فیچر. فیچر فقط
+`ApiService` را صدا می‌زند.
+
+**Reach for it when:** never directly. It is registered on `HttpClient` in
+`app.config.ts` and every `ApiService` request passes through it.
+
+**Do not use it:** to build requests or handle errors in a feature. Features call
+`ApiService` only.
+
+## نحوهٔ استفاده / How to use
+
+```ts
+// app.config.ts
+provideHttpClient(
+  withFetch(),
+  withInterceptors([errorInterceptor, authInterceptor, loadingInterceptor]),
+),
+```
+
+هر درخواست با `withCredentials: true` و هدر `X-Requested-With: XMLHttpRequest`
+فرستاده می‌شود. اگر پاسخ ۴۰۱ باشد (به‌جز ورود و خود refresh)، یک بار
+`AuthService.refresh()` صدا زده می‌شود و همان درخواست دوباره فرستاده می‌شود.
+
+Every request goes out with `withCredentials: true` and an
+`X-Requested-With: XMLHttpRequest` header. On a 401 (except login and refresh
+itself) it calls `AuthService.refresh()` once and retries the same request.
+
+## منطق / Logic
+
+کوکی HttpOnly مرورگر را وادار می‌کند توکن را همراه درخواست بفرستد، پس هدر
+`Authorization` حذف شده است. هدر `X-Requested-With` جلوی ارسال کوکی از فرم
+بین‌سایتی را می‌گیرد، چون فرم HTML نمی‌تواند هدر سفارشی بسازد و CORS هم بقیهٔ
+مبدأها را رد می‌کند. خطای refresh فقط یک بار `expireSession()` را صدا می‌زند تا ده
+درخواست موازی ده پیام و ده هدایت نسازند.
+
+HttpOnly cookies make the browser send the token with the request, so no
+`Authorization` header is attached. `X-Requested-With` blocks cross-site form
+submissions because an HTML form cannot set a custom header and CORS rejects
+other origins. A failed refresh calls `expireSession()` once so ten parallel
+requests do not produce ten toasts and redirects.

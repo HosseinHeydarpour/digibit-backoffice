@@ -26,9 +26,6 @@ export interface Environment {
    */
   readonly SITE_URL: string;
 
-  /** localStorage key holding the access token. */
-  readonly TOKEN_STORAGE_KEY: string;
-
   /** Default rows per page for every p-table in the app. */
   readonly DEFAULT_PAGE_SIZE: number;
 }

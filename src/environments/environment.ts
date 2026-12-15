@@ -11,6 +11,5 @@ export const environment = {
   API_BASE_URL: 'http://localhost:5072/api/v1',
   APP_NAME: 'دیجی‌بیت مارکت — پنل مدیریت',
   SITE_URL: 'http://localhost:5072',
-  TOKEN_STORAGE_KEY: 'digibit.office.token',
   DEFAULT_PAGE_SIZE: 20,
 } satisfies Environment;

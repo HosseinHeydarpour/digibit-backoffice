@@ -11,7 +11,6 @@ export const environment = {
   production: true,
   API_BASE_URL: '/api/v1',
   APP_NAME: 'دیجی‌بیت مارکت — پنل مدیریت',
-  TOKEN_STORAGE_KEY: 'digibit.office.token',
   // «بازگشت به سایت» in the topbar's profile menu (BO-B06) opens this in a new
   // tab. The storefront domain from the project README — the panel is a
   // separate deployment, so this must be absolute, never a route of this app.

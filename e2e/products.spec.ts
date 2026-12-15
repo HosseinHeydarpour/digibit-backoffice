@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { adminToken, ensureCategory } from './support/api';
+import { adminLogin, ensureCategory } from './support/api';
 
 /**
  * Create-product flow (BO-P08), against the real API.
@@ -10,8 +10,8 @@ import { adminToken, ensureCategory } from './support/api';
  * created with a timestamped name/slug, so consecutive runs never collide.
  */
 test.beforeAll(async ({ request }) => {
-  const token = await adminToken(request);
-  await ensureCategory(request, token);
+  await adminLogin(request);
+  await ensureCategory(request);
 });
 
 test('creates a product and opens its edit page', async ({ page }) => {

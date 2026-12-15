@@ -4,11 +4,11 @@ import { Router } from '@angular/router';
 import { CURRENT_USER } from '@core/auth/current-user.token';
 import { PermissionsService } from '@core/auth/permissions.service';
 import {
-  clearTokens,
-  readAccessToken,
-  readRefreshToken,
-  writeTokens,
-} from '@core/auth/token-storage';
+  clearLegacyTokens,
+  clearSessionHint,
+  hasSessionHint,
+  markSessionHint,
+} from '@core/auth/session-hint';
 import { ApiService } from '@core/services/api';
 import { ToastService } from '@core/services/toast';
 import type { SessionUser } from '@shared/models/session.model';
@@ -22,13 +22,7 @@ import {
   shareReplay,
   switchMap,
   tap,
-  throwError,
 } from 'rxjs';
-
-interface TokenPair {
-  readonly accessToken: string;
-  readonly refreshToken: string;
-}
 
 interface MeResponse {
   readonly id: string;
@@ -73,17 +67,17 @@ export class AuthService {
   /** True while login, `loadMe()` or a boot restore is waiting on the API. */
   readonly pending = computed(() => this.pendingCount() > 0);
 
-  private refreshing: Observable<TokenPair> | null = null;
+  private refreshing: Observable<void> | null = null;
 
   /** One expiry notice per session, not one per queued request. */
   private expiryNotified = false;
 
-  /** `POST /auth/admin/login` → tokens stored → `/auth/me` loaded. */
+  /** `POST /auth/admin/login` → HttpOnly cookies set → `/auth/me` loaded. */
   login(email: string, password: string): Observable<SessionUser> {
     return this.trackPending(
-      this.api.post<TokenPair>('/auth/admin/login', { email, password }).pipe(
-        tap((pair) => {
-          writeTokens(pair.accessToken, pair.refreshToken);
+      this.api.post<unknown>('/auth/admin/login', { email, password }).pipe(
+        tap(() => {
+          markSessionHint();
           this.expiryNotified = false;
         }),
         switchMap(() => this.loadMe()),
@@ -113,20 +107,15 @@ export class AuthService {
     );
   }
 
-  /** `POST /auth/refresh`; concurrent callers share one request. */
-  refresh(): Observable<TokenPair> {
+  /** `POST /auth/refresh`; the HttpOnly cookie carries the token. */
+  refresh(): Observable<void> {
     if (this.refreshing) {
       return this.refreshing;
     }
 
-    const refreshToken = readRefreshToken();
-
-    if (!refreshToken) {
-      return throwError(() => new Error('NO_REFRESH_TOKEN'));
-    }
-
-    this.refreshing = this.api.post<TokenPair>('/auth/refresh', { refreshToken }).pipe(
-      tap((pair) => writeTokens(pair.accessToken, pair.refreshToken)),
+    this.refreshing = this.api.post<unknown>('/auth/refresh', {}).pipe(
+      map(() => undefined),
+      tap(() => markSessionHint()),
       finalize(() => {
         this.refreshing = null;
       }),
@@ -171,7 +160,7 @@ export class AuthService {
       void this.router.navigateByUrl('/login', { replaceUrl: true });
     };
 
-    if (!readAccessToken() && !readRefreshToken()) {
+    if (!hasSessionHint()) {
       done();
       return;
     }
@@ -202,9 +191,11 @@ export class AuthService {
     });
   }
 
-  /** Boot: restore the identity when a token survived the reload. */
+  /** Boot: restore the identity when a session preceded the reload. */
   restore(): Promise<void> {
-    if (!readAccessToken() && !readRefreshToken()) {
+    clearLegacyTokens();
+
+    if (!hasSessionHint()) {
       return Promise.resolve();
     }
 
@@ -222,7 +213,7 @@ export class AuthService {
   }
 
   private clearSession(): void {
-    clearTokens();
+    clearSessionHint();
     this.currentUser.set(null);
     this.permissionsService.clear();
   }

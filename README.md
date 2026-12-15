@@ -35,9 +35,10 @@ npm run e2e        # Playwright (Chromium)
 - در توسعه بک‌اند روی `http://localhost:5072` اجرا می‌شود
   (`dotnet run --project src/Digibit.Api`). لایهٔ ماک حذف شده است و هر درخواست
   واقعاً به بک‌اند می‌رود.
-- ورود از `POST /auth/admin/login` است؛ توکن‌ها در `localStorage` می‌مانند،
-  `authInterceptor` هدر `Authorization: Bearer` را می‌گذارد و یک ۴۰۱ را با
-  refresh حل می‌کند.
+- ورود از `POST /auth/admin/login` است؛ توکن‌ها در کوکی‌های HttpOnly
+  (`digibit.office.access` و `digibit.refresh`) می‌مانند و صفحه به آن‌ها دسترسی
+  ندارد. `authInterceptor` کوکی‌ها را با `withCredentials` می‌فرستد، هدر
+  `X-Requested-With` را می‌گذارد و یک ۴۰۱ را با refresh حل می‌کند.
 - `SITE_URL` آدرس سایت کاربر است (لینک محصول در نظرات).
 
 ## ساختار

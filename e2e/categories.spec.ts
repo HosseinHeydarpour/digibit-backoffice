@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { adminToken, createCategory } from './support/api';
+import { adminLogin, createCategory } from './support/api';
 
 /**
  * Three-level categories (BO-G01..G04): the tree reads the real tree endpoint,
@@ -8,15 +8,15 @@ import { adminToken, createCategory } from './support/api';
  * rows proves the contract and the renderer together.
  */
 test('renders a three-level category tree', async ({ page, request }) => {
-  const token = await adminToken(request);
+  await adminLogin(request);
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const rootName = `ریشه ${suffix}`;
   const childName = `فرزند ${suffix}`;
   const grandchildName = `نوه ${suffix}`;
 
-  const root = await createCategory(request, token, rootName, `root-${suffix}`);
-  const child = await createCategory(request, token, childName, `child-${suffix}`, root);
-  await createCategory(request, token, grandchildName, `grand-${suffix}`, child);
+  const root = await createCategory(request, rootName, `root-${suffix}`);
+  const child = await createCategory(request, childName, `child-${suffix}`, root);
+  await createCategory(request, grandchildName, `grand-${suffix}`, child);
 
   await page.goto('/categories');
   await expect(page.locator('[data-category-tree]')).toBeVisible();

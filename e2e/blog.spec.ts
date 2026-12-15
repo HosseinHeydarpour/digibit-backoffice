@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { adminToken } from './support/api';
+import { adminLogin } from './support/api';
 import { deleteBlogPost, ensureBlogCategory } from './support/blog-api';
 
 /**
@@ -17,8 +17,8 @@ const BACKEND_ROOT = process.env['BACKEND_ROOT'] ?? '../backend';
  * Quill contenteditable surface, which is the same path a human uses.
  */
 test.beforeAll(async ({ request }) => {
-  const token = await adminToken(request);
-  await ensureBlogCategory(request, token);
+  await adminLogin(request);
+  await ensureBlogCategory(request);
 });
 
 test('creates a draft article and opens its edit page', async ({ page }) => {
@@ -45,7 +45,7 @@ test('creates a draft article and opens its edit page', async ({ page }) => {
 
 test('publishes an article with a cover', async ({ page, request }) => {
   const title = `مقالهٔ منتشرشده ${Date.now()}`;
-  const token = await adminToken(request);
+  await adminLogin(request);
 
   await page.goto('/blog/new');
   await page.fill('#blog-title', title);
@@ -70,7 +70,7 @@ test('publishes an article with a cover', async ({ page, request }) => {
   const id = page.url().match(/\/blog\/([^/]+)\/edit/)?.[1];
 
   if (id) {
-    await deleteBlogPost(request, token, id);
+    await deleteBlogPost(request, id);
   }
 });
 

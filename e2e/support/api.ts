@@ -8,6 +8,8 @@ export const ADMIN = {
   password: 'Admin@12345',
 } as const;
 
+const XHR = { 'X-Requested-With': 'XMLHttpRequest' };
+
 function bearer(token: string): Record<string, string> {
   return { Authorization: `Bearer ${token}` };
 }
@@ -20,23 +22,14 @@ async function json<T>(response: APIResponse): Promise<T> {
   return (await response.json()) as T;
 }
 
-/** The seeded administrator's access token. */
-export async function adminToken(request: APIRequestContext): Promise<string> {
-  const response = await request.post(`${API}/auth/admin/login`, { data: ADMIN });
-  const body = await json<{ accessToken: string }>(response);
-
-  return body.accessToken;
+/** Signs this request context in as the seeded admin; the cookie jar holds it. */
+export async function adminLogin(request: APIRequestContext): Promise<void> {
+  await json<{ id: string }>(await request.post(`${API}/auth/admin/login`, { data: ADMIN }));
 }
 
 /** One order's code, for an e2e spec that seeded it by id. */
-export async function orderCode(
-  request: APIRequestContext,
-  token: string,
-  id: string,
-): Promise<string> {
-  const order = await json<{ code: string }>(
-    await request.get(`${API}/orders/${id}`, { headers: bearer(token) }),
-  );
+export async function orderCode(request: APIRequestContext, id: string): Promise<string> {
+  const order = await json<{ code: string }>(await request.get(`${API}/orders/${id}`));
 
   return order.code;
 }
@@ -50,15 +43,14 @@ export async function orderCode(
  */
 export async function findPaidOrder(
   request: APIRequestContext,
-  token: string,
 ): Promise<{ id: string; code: string } | null> {
   const page = await json<{ items: Array<{ id: string; code: string }> }>(
-    await request.get(`${API}/orders?pageSize=30`, { headers: bearer(token) }),
+    await request.get(`${API}/orders?pageSize=30`),
   );
 
   for (const item of page.items) {
     const detail = await json<{ payment?: { status?: string | null } }>(
-      await request.get(`${API}/orders/${item.id}`, { headers: bearer(token) }),
+      await request.get(`${API}/orders/${item.id}`),
     );
 
     if (detail.payment?.status) {
@@ -72,13 +64,12 @@ export async function findPaidOrder(
 /** An admin account with an exact permission list, reused by the 403 spec. */
 export async function createAdminUser(
   request: APIRequestContext,
-  token: string,
   email: string,
   password: string,
   permissions: readonly string[],
 ): Promise<void> {
   const response = await request.post(`${API}/admin/users`, {
-    headers: bearer(token),
+    headers: XHR,
     data: { email, fullName: 'کاربر تست دسترسی', password, permissions },
   });
 
@@ -89,10 +80,8 @@ export async function createAdminUser(
 }
 
 /** A category for the product form; the first existing one is reused. */
-export async function ensureCategory(request: APIRequestContext, token: string): Promise<string> {
-  const list = await json<Array<{ id: string }>>(
-    await request.get(`${API}/categories`, { headers: bearer(token) }),
-  );
+export async function ensureCategory(request: APIRequestContext): Promise<string> {
+  const list = await json<Array<{ id: string }>>(await request.get(`${API}/categories`));
 
   if (list.length > 0) {
     return list[0]!.id;
@@ -100,7 +89,7 @@ export async function ensureCategory(request: APIRequestContext, token: string):
 
   const created = await json<{ id: string }>(
     await request.post(`${API}/categories`, {
-      headers: bearer(token),
+      headers: XHR,
       data: { name: 'دسته تست', slug: `e2e-category-${Date.now()}`, isActive: true },
     }),
   );
@@ -109,11 +98,9 @@ export async function ensureCategory(request: APIRequestContext, token: string):
 }
 
 /** An active shipping method, created on the first run. */
-export async function ensureShipping(request: APIRequestContext, token: string): Promise<string> {
+export async function ensureShipping(request: APIRequestContext): Promise<string> {
   const list = await json<Array<{ id: string }>>(
-    await request.get(`${API}/shipping-methods?includeInactive=true`, {
-      headers: bearer(token),
-    }),
+    await request.get(`${API}/shipping-methods?includeInactive=true`),
   );
 
   if (list.length > 0) {
@@ -122,7 +109,7 @@ export async function ensureShipping(request: APIRequestContext, token: string):
 
   const created = await json<{ id: string }>(
     await request.post(`${API}/shipping-methods`, {
-      headers: bearer(token),
+      headers: XHR,
       data: {
         name: 'ارسال تست',
         cost: 50000,
@@ -141,7 +128,6 @@ export async function ensureShipping(request: APIRequestContext, token: string):
 /** A category for the three-level e2e tree; the caller supplies a unique suffix. */
 export async function createCategory(
   request: APIRequestContext,
-  token: string,
   name: string,
   slug: string,
   parentId: string | null = null,
@@ -149,7 +135,7 @@ export async function createCategory(
 ): Promise<string> {
   const created = await json<{ id: string }>(
     await request.post(`${API}/categories`, {
-      headers: bearer(token),
+      headers: XHR,
       data: { name, slug, parentId, order, isActive: true },
     }),
   );
@@ -163,16 +149,15 @@ export async function createCategory(
  */
 async function seedProduct(
   request: APIRequestContext,
-  token: string,
 ): Promise<{ productId: string; variantId: string }> {
-  const categoryId = await ensureCategory(request, token);
+  const categoryId = await ensureCategory(request);
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const product = await json<{
     id: string;
     variants: Array<{ id: string }>;
   }>(
     await request.post(`${API}/products`, {
-      headers: bearer(token),
+      headers: XHR,
       data: {
         name: `محصول تست ${suffix}`,
         slug: `e2e-product-${suffix}`,
@@ -204,12 +189,9 @@ async function seedProduct(
  * The customer side is real: OTP login → cart → checkout → two admin status
  * transitions. The unique phone avoids the OTP cooldown between tests.
  */
-export async function seedProcessingOrder(
-  request: APIRequestContext,
-  adminAccessToken: string,
-): Promise<string> {
-  const { variantId } = await seedProduct(request, adminAccessToken);
-  const shippingId = await ensureShipping(request, adminAccessToken);
+export async function seedProcessingOrder(request: APIRequestContext): Promise<string> {
+  const { variantId } = await seedProduct(request);
+  const shippingId = await ensureShipping(request);
   const phone = `09${String(Date.now()).slice(-9)}`;
 
   const otp = await json<{ debugCode?: string }>(
@@ -254,14 +236,14 @@ export async function seedProcessingOrder(
   // The order is marked paid by the same endpoint the backoffice offers.
   await json(
     await request.post(`${API}/admin/orders/${order.id}/payments/manual`, {
-      headers: bearer(adminAccessToken),
+      headers: XHR,
       data: { reference: `E2E-${Date.now()}` },
     }),
   );
 
   await json(
     await request.patch(`${API}/orders/${order.id}/status`, {
-      headers: bearer(adminAccessToken),
+      headers: XHR,
       data: { status: 'Processing' },
     }),
   );

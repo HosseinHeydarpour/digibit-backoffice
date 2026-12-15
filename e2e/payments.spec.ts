@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Route } from '@playwright/test';
 
 import {
-  adminToken,
+  adminLogin,
   createAdminUser,
   findPaidOrder,
   orderCode,
@@ -22,11 +22,10 @@ test.describe.configure({ mode: 'serial' });
 
 let orderId = '';
 let code = '';
-let token = '';
 
 test.beforeAll(async ({ request }) => {
-  token = await adminToken(request);
-  const existing = await findPaidOrder(request, token);
+  await adminLogin(request);
+  const existing = await findPaidOrder(request);
 
   if (existing) {
     orderId = existing.id;
@@ -34,8 +33,8 @@ test.beforeAll(async ({ request }) => {
     return;
   }
 
-  orderId = await seedProcessingOrder(request, token);
-  code = await orderCode(request, token, orderId);
+  orderId = await seedProcessingOrder(request);
+  code = await orderCode(request, orderId);
 });
 
 test('lists the real payment and opens its detail', async ({ page }) => {
@@ -126,7 +125,8 @@ test('opens payments from the sidebar', async ({ page }) => {
 test('sends a direct URL without payments.view to /forbidden', async ({ browser, request }) => {
   const email = `payments-denied-${Date.now()}@digibit.local`;
   const password = 'Denied@123456';
-  await createAdminUser(request, token, email, password, ['orders.view']);
+  await adminLogin(request);
+  await createAdminUser(request, email, password, ['orders.view']);
 
   const context = await browser.newContext({
     storageState: { cookies: [], origins: [] },
