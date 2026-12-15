@@ -171,6 +171,28 @@ describe('ConfirmDialogHost', () => {
     expect(generated).toContain('90vw');
   });
 
+  it('describes the ordinary dialog with its message for screen readers (BO-013)', () => {
+    void service.confirm({ message: 'متن پیام معمولی برای صفحه‌خوان' });
+    fixture.detectChanges();
+
+    const dialog = document.querySelector('.p-dialog[role="alertdialog"]');
+    expect(dialog?.getAttribute('aria-describedby')).toBe('confirm-dialog-message-default');
+    expect(document.getElementById('confirm-dialog-message-default')?.textContent).toContain(
+      'متن پیام معمولی برای صفحه‌خوان',
+    );
+  });
+
+  it('gives the danger dialog its own described-by id (BO-013)', () => {
+    void service.confirm({ message: 'متن هشدار حذف برای صفحه‌خوان', danger: true });
+    fixture.detectChanges();
+
+    const dialog = document.querySelector('.p-dialog[role="alertdialog"]');
+    expect(dialog?.getAttribute('aria-describedby')).toBe('confirm-dialog-message-danger');
+    expect(document.getElementById('confirm-dialog-message-danger')?.textContent).toContain(
+      'متن هشدار حذف برای صفحه‌خوان',
+    );
+  });
+
   it('scrolls a long message inside the dialog instead of off-screen (tc 11)', () => {
     void service.confirm({ message: 'یک پیام بسیار طولانی که در موبایل جا نمی‌شود.' });
     fixture.detectChanges();

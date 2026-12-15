@@ -43,6 +43,7 @@ import { ConfirmService, DANGER_KEY } from '@core/services/confirm';
 import { ConfirmEventType } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import type { ConfirmDialogPassThrough } from 'primeng/confirmdialog';
+import type { DialogPassThrough } from 'primeng/types/dialog';
 
 /** One mounted dialog instance. */
 interface DialogInstance {
@@ -61,6 +62,29 @@ interface DialogInstance {
    * instead of silently reaching none.
    */
   readonly key: string | undefined;
+
+  /**
+   * Pass-through styling for the dialog's internals.
+   *
+   * `content` is the only handle for the message area: the confirm dialog does
+   * not forward the inner dialog's `contentStyle`/`contentStyleClass` inputs, so
+   * without this a long message would run off the bottom of a phone screen with
+   * no way to scroll to the buttons (tc 11).
+   *
+   * `root` and `message` carry matching described-by ids (BO-013), one pair per
+   * mounted dialog so the two instances never share an element id.
+   */
+  readonly pt: ConfirmDialogPassThrough;
+}
+
+function passThrough(messageId: string): ConfirmDialogPassThrough {
+  return {
+    // The inner p-dialog accepts DOM attributes on root; ConfirmDialog's type
+    // for `root` just does not declare them.
+    root: { 'aria-describedby': messageId } as unknown as DialogPassThrough,
+    message: { id: messageId },
+    content: { class: 'max-h-[70vh] overflow-y-auto' },
+  };
 }
 
 /**
@@ -82,8 +106,16 @@ export class ConfirmDialogHost {
 
   /** The two instances: ordinary questions, and destructive ones. */
   protected readonly dialogs: readonly DialogInstance[] = [
-    { id: 'default', key: undefined },
-    { id: 'danger', key: DANGER_KEY },
+    {
+      id: 'default',
+      key: undefined,
+      pt: passThrough('confirm-dialog-message-default'),
+    },
+    {
+      id: 'danger',
+      key: DANGER_KEY,
+      pt: passThrough('confirm-dialog-message-danger'),
+    },
   ];
 
   /**
@@ -94,18 +126,6 @@ export class ConfirmDialogHost {
    * indistinguishable from a page and gives no cue that it must be answered.
    */
   protected readonly breakpoints = { '640px': '90vw' };
-
-  /**
-   * Pass-through styling for the dialog's internals.
-   *
-   * `content` is the only handle for the message area: the confirm dialog does
-   * not forward the inner dialog's `contentStyle`/`contentStyleClass` inputs, so
-   * without this a long message would run off the bottom of a phone screen with
-   * no way to scroll to the buttons (tc 11).
-   */
-  protected readonly pt: ConfirmDialogPassThrough = {
-    content: { class: 'max-h-[70vh] overflow-y-auto' },
-  };
 
   /**
    * Every close of a confirm dialog arrives here, whatever caused it: the accept

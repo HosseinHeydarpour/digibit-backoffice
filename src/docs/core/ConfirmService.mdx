@@ -239,6 +239,19 @@ An ordinary request leaves `key` **undefined** on purpose — not `'default'` �
 request from code still talking to PrimeNG's `ConfirmationService` directly reaches a
 dialog instead of silently reaching none.
 
+### Screen readers hear the warning too (BO-013)
+
+Each dialog points `aria-describedby` at its own message span: the ordinary dialog uses
+`confirm-dialog-message-default` and the danger dialog uses
+`confirm-dialog-message-danger`. Opening the dialog therefore announces the question or
+warning text, not only the header. The ids are separate because both dialog instances
+live in the root at the same time.
+
+هر دیالوگ با `aria-describedby` به متن پیام خودش وصل است؛ دیالوگ معمولی شناسهٔ
+`confirm-dialog-message-default` و دیالوگ خطرناک شناسهٔ `confirm-dialog-message-danger`
+دارد تا صفحه‌خوان هنگام باز شدن، متن هشدار را هم بخواند. شناسه‌ها جدا هستند چون هر دو
+نمونه هم‌زمان در ریشهٔ برنامه قرار دارند.
+
 ### Why `window.confirm` is never used
 
 It blocks the whole tab, cannot be themed, cannot be translated, and cannot be driven
