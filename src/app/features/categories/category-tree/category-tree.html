@@ -311,6 +311,28 @@
       {{ node.isActive ? 'فعال' : 'غیرفعال' }}
     </span>
 
+    @if (!node.isActive) {
+      <span
+        class="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-300"
+        data-category-hidden
+        title="این دسته در سایت نمایش داده نمی‌شود"
+      >
+        <i class="pi pi-eye-slash text-[10px]" aria-hidden="true"></i>
+        مخفی
+      </span>
+    }
+
+    @if (node.noIndex === true) {
+      <span
+        class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
+        data-category-noindex
+        title="صفحهٔ این دسته در گوگل ایندکس نمی‌شود"
+      >
+        <i class="pi pi-ban text-[10px]" aria-hidden="true"></i>
+        noindex
+      </span>
+    }
+
     @if (canManage() && !node.isDefault) {
       <!--
         The label is the 44px phone hit box; the switch keeps its 40×24 track.

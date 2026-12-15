@@ -72,7 +72,7 @@ const EDITED: Product = {
 const CATEGORIES: readonly ProductCategoryOption[] = [
   { id: '3', name: 'لوازم برقی', parentId: null, isActive: true },
   { id: '4', name: 'صوتی', parentId: '3', isActive: true },
-  { id: '9', name: 'دستهٔ حذف‌شده', parentId: '3', isActive: false },
+  { id: '9', name: 'دستهٔ حذف‌شده', parentId: '3', isActive: false, noIndex: true },
 ];
 
 const BRANDS: readonly ProductBrandOption[] = [
@@ -96,6 +96,10 @@ class ProductsServiceStub {
   pending: Subject<Product> | null = null;
 
   categories(): Observable<readonly ProductCategoryOption[]> {
+    return of(CATEGORIES);
+  }
+
+  allCategories(): Observable<readonly ProductCategoryOption[]> {
     return of(CATEGORIES);
   }
 
@@ -350,15 +354,31 @@ describe('ProductCreate (BO-F07)', () => {
     expect(component.hasUnsavedChanges()).toBe(true);
   });
 
-  it('tc 1/3/10: builds full-path active categories and keeps brand logos', async () => {
+  it('tc 1/3/10: builds full-path categories including hidden rows and keeps brand logos', async () => {
     await mount();
 
-    expect(component.categoryOptions().map((option) => option.path)).toEqual([
-      'لوازم برقی',
-      'لوازم برقی / صوتی',
-    ]);
+    expect(component.categoryOptions().map((option) => option.path)).toEqual(
+      expect.arrayContaining(['لوازم برقی', 'لوازم برقی / صوتی', 'لوازم برقی / دستهٔ حذف‌شده']),
+    );
+    expect(component.categoryOptions()).toHaveLength(3);
     expect(component.brands().map((brand) => brand.name)).toEqual(['سونی', 'ریزر']);
     expect(component.brands()[0].logo).toBe('/mock/sony.png');
+  });
+
+  it('U-13: warns when the selected category is hidden or noindex', async () => {
+    await mount();
+    component.form.controls.categoryId.setValue('9');
+    fixture.detectChanges();
+
+    expect(component.categoryWarning()).toContain('این دسته در سایت مخفی است');
+    expect(component.categoryWarning()).toContain('در گوگل ایندکس نمی‌شود');
+    const warning = fixture.nativeElement.querySelector('[data-category-warning]') as HTMLElement;
+    expect(warning?.textContent).toContain('مخفی');
+    expect(warning?.textContent).toContain('ایندکس نمی‌شود');
+
+    component.form.controls.categoryId.setValue('3');
+    fixture.detectChanges();
+    expect(component.categoryWarning()).toBeNull();
   });
 
   it('tc 10: the form surfaces are dark-mode ready', async () => {

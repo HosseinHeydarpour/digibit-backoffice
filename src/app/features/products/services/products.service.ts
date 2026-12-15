@@ -168,6 +168,15 @@ export class ProductsService {
       .pipe(map((items) => items.filter((category) => category.isActive !== false)));
   }
 
+  /**
+   * Every category including hidden and noindex rows. The product form uses
+   * this list so it can show the warning next to a category that would keep
+   * the product out of the storefront menu or Google's index (U-13).
+   */
+  allCategories(): Observable<readonly ProductCategoryOption[]> {
+    return this.api.get<ProductCategoryOption[]>('/categories');
+  }
+
   /** `GET /brands` → the options for the brand filter (same rules). */
   brands(): Observable<readonly ProductBrandOption[]> {
     return this.api

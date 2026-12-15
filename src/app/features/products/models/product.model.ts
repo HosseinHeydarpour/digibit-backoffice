@@ -179,6 +179,8 @@ export interface ProductCategoryOption {
   /** Parent category, used to render the full path in the product form (BO-F09). */
   readonly parentId?: EntityId | null;
   readonly isActive?: boolean;
+  /** True when the category page carries a noindex meta (U-13). */
+  readonly noIndex?: boolean;
 }
 
 /** A brand choice for the list filter (BO-F03) and the product form (BO-F09). */

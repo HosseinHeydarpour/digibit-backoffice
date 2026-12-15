@@ -29,18 +29,18 @@ export interface CategoryOption extends ProductCategoryOption {
  * → [{ id: '1', path: 'لوازم برقی', level: 0 },
  *    { id: '2', path: 'لوازم برقی / صوتی', level: 1 }]
  *
- * Inactive rows are dropped here as well as in `ProductsService.categories()`;
- * the extra filter is cheap and keeps the rule true for any caller. If a parent
- * is missing (deleted), the child becomes its own root instead of throwing or
- * rendering `undefined / name`.
+ * All rows are kept, including hidden (`isActive: false`) and `noIndex` ones:
+ * the product form shows a warning next to those categories instead of hiding
+ * them, so an existing product's category stays visible when it is retired
+ * (U-13). If a parent is missing (deleted), the child becomes its own root
+ * instead of throwing or rendering `undefined / name`.
  */
 export function buildCategoryOptions(
   categories: readonly ProductCategoryOption[],
 ): readonly CategoryOption[] {
-  const active = categories.filter((category) => category.isActive !== false);
-  const byId = new Map(active.map((category) => [category.id, category]));
+  const byId = new Map(categories.map((category) => [category.id, category]));
 
-  return active
+  return categories
     .map((category) => {
       const names: string[] = [];
       let current: ProductCategoryOption | undefined = category;

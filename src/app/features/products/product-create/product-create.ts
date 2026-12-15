@@ -471,6 +471,36 @@ export class ProductCreate {
 
   readonly categoriesError = this.lookups.categoriesError;
 
+  private readonly selectedCategoryId = toSignal(this.form.controls.categoryId.valueChanges, {
+    initialValue: this.form.controls.categoryId.value,
+  });
+
+  /**
+   * U-13: warn before saving when the chosen category hides the product from
+   * the storefront menu or keeps the category page out of Google's index.
+   */
+  readonly categoryWarning = computed(() => {
+    const category = this.categoryOptions().find(
+      (option) => option.id === this.selectedCategoryId(),
+    );
+
+    if (!category) {
+      return null;
+    }
+
+    const reasons: string[] = [];
+
+    if (category.isActive === false) {
+      reasons.push('این دسته در سایت مخفی است.');
+    }
+
+    if (category.noIndex === true) {
+      reasons.push('این دسته در گوگل ایندکس نمی‌شود.');
+    }
+
+    return reasons.length > 0 ? reasons.join(' / ') : null;
+  });
+
   readonly brands = this.lookups.brands;
 
   /**

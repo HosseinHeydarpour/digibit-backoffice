@@ -34,6 +34,11 @@ class ProductsServiceStub {
     return this.categories$;
   }
 
+  allCategories(): Observable<readonly ProductCategoryOption[]> {
+    this.categoryCalls += 1;
+    return this.categories$;
+  }
+
   brands(): Observable<readonly ProductBrandOption[]> {
     return this.brands$;
   }
@@ -159,9 +164,12 @@ describe('ProductCreate lookups (BO-F09)', () => {
     expect(label.textContent).toContain('لوازم برقی / صوتی');
   });
 
-  it('tc 10: an inactive category never reaches the options', async () => {
+  it('U-13: an inactive category reaches the options so the form can warn', async () => {
     await mount();
 
-    expect(component.categoryOptions().map((option) => option.id)).not.toContain('9');
+    expect(component.categoryOptions().map((option) => option.id)).toContain('9');
+    component.form.controls.categoryId.setValue('9');
+    fixture.detectChanges();
+    expect(component.categoryWarning()).toContain('این دسته در سایت مخفی است');
   });
 });

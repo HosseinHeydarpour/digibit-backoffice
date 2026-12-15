@@ -66,6 +66,7 @@ const TREE: readonly CategoryNode[] = [
         image: '/assets/images/category/digitall.png',
         order: 2,
         isActive: false,
+        noIndex: true,
         description: '',
         productCount: 0,
         children: [],
@@ -196,6 +197,14 @@ describe('CategoryTree (BO-G01/G02/G03)', () => {
     // The wrapper is not a .pi element, so Tailwind's hidden wins over `.pi { display }`.
     expect(iconWrapper.classList.contains('max-sm:hidden')).toBe(true);
     expect(icon.classList.contains('max-sm:hidden')).toBe(false);
+  });
+
+  it('U-13: prints a hidden badge and a noindex badge beside the row', () => {
+    const hidden = fixture.nativeElement.querySelector('[data-category-hidden]') as HTMLElement;
+    const noindex = fixture.nativeElement.querySelector('[data-category-noindex]') as HTMLElement;
+
+    expect(hidden?.textContent).toContain('مخفی');
+    expect(noindex?.textContent).toContain('noindex');
   });
 
   it('tc 10: orders every level by `order`, whatever the API answered', async () => {

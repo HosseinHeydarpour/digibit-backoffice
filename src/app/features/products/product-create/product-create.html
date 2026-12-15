@@ -293,6 +293,16 @@
                       {{ errorFor('categoryId') }}
                     </p>
                   }
+                  @if (categoryWarning(); as warning) {
+                    <p
+                      role="status"
+                      data-category-warning
+                      class="mt-2 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+                    >
+                      <i class="pi pi-exclamation-triangle mt-0.5" aria-hidden="true"></i>
+                      <span>{{ warning }}</span>
+                    </p>
+                  }
                 </div>
 
                 <div>

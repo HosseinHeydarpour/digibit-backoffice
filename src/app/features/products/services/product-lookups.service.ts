@@ -63,7 +63,7 @@ export class ProductLookupsService {
       switchMap(() =>
         concat(
           of<LookupState<ProductCategoryOption>>({ status: 'loading', items: [] }),
-          this.products.categories().pipe(
+          this.products.allCategories().pipe(
             map((items): LookupState<ProductCategoryOption> => ({ status: 'loaded', items })),
             catchError(() =>
               of<LookupState<ProductCategoryOption>>({ status: 'error', items: [] }),

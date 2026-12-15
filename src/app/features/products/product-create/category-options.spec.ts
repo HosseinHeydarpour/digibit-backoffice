@@ -27,8 +27,8 @@ describe('buildCategoryOptions (BO-F09)', () => {
     });
   });
 
-  it('tc 10: drops an inactive category', () => {
-    expect(buildCategoryOptions(CATEGORIES).map((option) => option.id)).not.toContain('4');
+  it('keeps an inactive category so the product form can warn about it (U-13)', () => {
+    expect(buildCategoryOptions(CATEGORIES).map((option) => option.id)).toContain('4');
   });
 
   it('treats a missing parent as a root instead of rendering undefined', () => {
