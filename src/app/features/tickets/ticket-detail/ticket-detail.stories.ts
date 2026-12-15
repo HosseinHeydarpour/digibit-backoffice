@@ -51,10 +51,6 @@ class TicketsServiceStub {
     return of(TICKET);
   }
 
-  agents() {
-    return of([{ id: 'u1', name: 'نگار شریفی' }]);
-  }
-
   reply() {
     return of(TICKET);
   }

@@ -4,7 +4,6 @@ import type { Page } from '@shared/models';
 import { Observable, map } from 'rxjs';
 
 import type {
-  TicketAgent,
   TicketAssign,
   TicketDetail,
   TicketListItem,
@@ -137,17 +136,5 @@ export class TicketsService {
     return this.api
       .get<{ count: number }>(`${TICKETS_PATH}/unread-count`)
       .pipe(map((answer) => answer.count));
-  }
-
-  agents(): Observable<TicketAgent[]> {
-    return this.api
-      .get<{ id: string; fullName: string; isActive?: boolean }[]>('/admin/users')
-      .pipe(
-        map((rows) =>
-          rows
-            .filter((user) => user.isActive !== false)
-            .map((user) => ({ id: user.id, name: user.fullName })),
-        ),
-      );
   }
 }

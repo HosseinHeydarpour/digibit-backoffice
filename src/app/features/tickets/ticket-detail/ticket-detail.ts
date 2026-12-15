@@ -29,7 +29,7 @@ import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
 import { firstValueFrom } from 'rxjs';
 
-import type { TicketAgent, TicketDetail } from '../models/ticket.model';
+import type { TicketDetail } from '../models/ticket.model';
 import { TicketsService } from '../services/tickets.service';
 import { ticketDepartment, ticketNumber as displayTicketNumber } from '../ticket-display';
 import { TICKET_PRIORITY_META, TICKET_TRANSITIONS, ticketStatusMeta } from '../ticket-labels';
@@ -147,8 +147,6 @@ export class TicketDetailPage {
   /** Reopening a closed ticket is the same support action as changing a status. */
   readonly canReopen = computed(() => this.permissions().includes('tickets.manage'));
 
-  readonly agents = signal<TicketAgent[]>([]);
-
   readonly sending = signal(false);
 
   readonly actionError = signal<string | null>(null);
@@ -172,14 +170,11 @@ export class TicketDetailPage {
   });
 
   readonly assigneeOptions = computed<SelectOption<string>[]>(() => {
-    const me = this.currentUser()?.id;
+    const me = this.currentUser();
 
     return [
       { label: 'بدون کارشناس', value: '' },
-      ...this.agents().map((agent) => ({
-        label: agent.id === me ? `${agent.name} (من)` : agent.name,
-        value: agent.id,
-      })),
+      ...(me ? [{ label: `${me.fullName} (من)`, value: me.id }] : []),
     ];
   });
 
@@ -192,13 +187,6 @@ export class TicketDetailPage {
     this.unread.refresh();
 
     this.destroyRef.onDestroy(() => this.releaseAttachmentUrls());
-
-    if (this.canManage()) {
-      this.tickets
-        .agents()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({ next: (agents) => this.agents.set(agents), error: () => undefined });
-    }
   }
 
   statusMeta(status: TicketStatus) {

@@ -62,10 +62,6 @@ class TicketsServiceStub {
     return of(structuredClone(this.current));
   }
 
-  agents() {
-    return of([{ id: 'u1', name: 'نگار شریفی' }]);
-  }
-
   reply(_id: string, input: { body: string }) {
     this.sent = input.body;
     this.current = {
@@ -294,8 +290,13 @@ describe('TicketDetailPage (BO-O02..O05)', () => {
     expect(service.status).toBe('closed');
   });
 
-  it('assigns the ticket to an agent', async () => {
+  it('offers only the signed-in admin and unassigned as assignees', async () => {
     await mount();
+
+    expect(component.assigneeOptions()).toEqual([
+      { label: 'بدون کارشناس', value: '' },
+      { label: 'نگار (من)', value: 'u1' },
+    ]);
 
     component.changeAssignee('u1');
     await settle(fixture);

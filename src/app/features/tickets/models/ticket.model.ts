@@ -79,9 +79,3 @@ export interface TicketStatusChange {
 export interface TicketAssign {
   readonly userId: string | null;
 }
-
-/** A support agent for the assignee select. */
-export interface TicketAgent {
-  readonly id: string;
-  readonly name: string;
-}
