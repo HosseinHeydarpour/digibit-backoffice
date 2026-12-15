@@ -35,6 +35,11 @@ describe('PersianDatePipe', () => {
     expect(pipe.transform(new Date(2025, 8, 23))).toBe('۱۴۰۴/۰۷/۰۱');
   });
 
+  it('accepts epoch milliseconds and rejects NaN (BO-P02 tc 1)', () => {
+    expect(pipe.transform(new Date(2025, 8, 23).getTime())).toBe('۱۴۰۴/۰۷/۰۱');
+    expect(pipe.transform(Number.NaN)).toBe('—');
+  });
+
   // tc 2
   it('formats the long style with the month name', () => {
     expect(pipe.transform('2025-09-23', 'long')).toBe('۱ مهر ۱۴۰۴');

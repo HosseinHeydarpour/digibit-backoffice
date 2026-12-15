@@ -53,6 +53,7 @@ describe('TomanPipe', () => {
 
   it('returns a dash for a value that is not a number', () => {
     expect(pipe.transform('abc')).toBe('—');
+    expect(pipe.transform(Number.POSITIVE_INFINITY)).toBe('—');
   });
 
   it('accepts the numeric string an API actually sends', () => {

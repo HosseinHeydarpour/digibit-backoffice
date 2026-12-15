@@ -37,6 +37,11 @@ describe('PersianDigitsPipe', () => {
     expect(pipe.transform('سفارش 42 از 100')).toBe('سفارش ۴۲ از ۱۰۰');
   });
 
+  it('keeps the minus sign on a negative number (BO-P02 tc 4)', () => {
+    expect(pipe.transform(-42)).toBe('-۴۲');
+    expect(formatDigits(-1050)).toBe('-۱۰۵۰');
+  });
+
   it('does not touch text that is already Persian', () => {
     expect(pipe.transform('۱۴۰۴')).toBe('۱۴۰۴');
   });
