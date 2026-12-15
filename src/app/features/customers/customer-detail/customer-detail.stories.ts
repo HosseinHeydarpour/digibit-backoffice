@@ -90,7 +90,15 @@ export const Default: Story = {
 /** Blocked account: the red pill, same layout. */
 export const Blocked: Story = {
   args: {
-    detail: { customer: { ...CUSTOMER, status: 'blocked' }, orders: ORDERS },
+    detail: {
+      customer: {
+        ...CUSTOMER,
+        status: 'blocked',
+        blockedReason: 'تخلف در پرداخت و سوءاستفاده از کد تخفیف',
+        blockedAt: 1_728_900_000_000,
+      },
+      orders: ORDERS,
+    },
   },
 };
 

@@ -126,11 +126,14 @@ export class CustomersService {
   /** `GET /customers/:id` → the profile with every address. */
   get(id: EntityId): Observable<Customer> {
     return this.api
-      .get<Customer & { createdAt: string | number }>(`${CUSTOMERS_PATH}/${encodeURIComponent(id)}`)
+      .get<Customer & { createdAt: string | number; blockedAt?: string | number | null }>(
+        `${CUSTOMERS_PATH}/${encodeURIComponent(id)}`,
+      )
       .pipe(
         map((customer) => ({
           ...customer,
           createdAt: millis(customer.createdAt),
+          blockedAt: customer.blockedAt == null ? null : millis(customer.blockedAt),
         })),
       );
   }
@@ -171,9 +174,14 @@ export class CustomersService {
    * it": two admin tabs toggling the same customer must not race into a state
    * neither of them asked for.
    */
-  setStatus(id: EntityId, blocked: boolean): Observable<Customer> {
-    return this.api.patch<Customer>(`${CUSTOMERS_PATH}/${encodeURIComponent(id)}/status`, {
-      blocked,
-    });
+  setStatus(id: EntityId, blocked: boolean, reason?: string): Observable<Customer> {
+    const body: { blocked: boolean; reason?: string } = { blocked };
+    const trimmed = reason?.trim();
+
+    if (trimmed) {
+      body.reason = trimmed;
+    }
+
+    return this.api.patch<Customer>(`${CUSTOMERS_PATH}/${encodeURIComponent(id)}/status`, body);
   }
 }

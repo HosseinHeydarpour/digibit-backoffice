@@ -54,6 +54,10 @@ export interface CustomerAddress {
 /** The profile record: the list row plus every address. */
 export interface Customer extends CustomerListItem {
   readonly addresses: readonly CustomerAddress[];
+  /** Reason recorded with the latest block; shown while the account is blocked. */
+  readonly blockedReason?: string | null;
+  /** UTC milliseconds of the latest block; shown beside the reason. */
+  readonly blockedAt?: number | null;
 }
 
 /**

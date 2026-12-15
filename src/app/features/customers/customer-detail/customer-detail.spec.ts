@@ -16,6 +16,8 @@ const CUSTOMER: Customer = {
   orderCount: 2,
   totalSpent: 3_200_000,
   createdAt: 1_728_000_000_000,
+  blockedReason: 'تخلف در پرداخت',
+  blockedAt: 1_728_900_000_000,
   addresses: [
     {
       id: '3-1',
@@ -72,6 +74,24 @@ describe('CustomerDetail (BO-I02)', () => {
     expect(text).toContain('مسدود');
     expect(text).toContain('۲'); // order count
     expect(text).toContain('تومان'); // total spent
+  });
+
+  it('shows the block reason and date for a blocked customer', async () => {
+    await mount(RESULT);
+
+    const box = fixture.nativeElement.querySelector('[data-blocked-reason]') as HTMLElement;
+    expect(box).toBeTruthy();
+    expect(box.textContent).toContain('دلیل مسدودکردن حساب');
+    expect(box.textContent).toContain('تخلف در پرداخت');
+  });
+
+  it('hides the block reason for an active customer', async () => {
+    await mount({
+      customer: { ...CUSTOMER, status: 'active', blockedReason: null, blockedAt: null },
+      orders: ORDERS,
+    });
+
+    expect(fixture.nativeElement.querySelector('[data-blocked-reason]')).toBeNull();
   });
 
   it('links the profile to all orders of the customer', async () => {

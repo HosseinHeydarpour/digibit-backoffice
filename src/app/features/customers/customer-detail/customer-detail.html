@@ -78,6 +78,21 @@
         </div>
       </dl>
 
+      @if (account.status === 'blocked') {
+        <div
+          class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm leading-7 text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+          data-blocked-reason
+        >
+          <p class="text-xs font-semibold">دلیل مسدودکردن حساب</p>
+          <p class="mt-1 whitespace-pre-line">
+            {{ account.blockedReason || 'دلیلی ثبت نشده است.' }}
+          </p>
+          @if (account.blockedAt) {
+            <p class="mt-1 text-xs opacity-80">ثبت‌شده در {{ account.blockedAt | persianDate }}</p>
+          }
+        </div>
+      }
+
       <!-- The two numbers the task asks for (BO-I02 tc 3), from the same record
            the list prints, so the profile cannot disagree with the row. -->
       <div

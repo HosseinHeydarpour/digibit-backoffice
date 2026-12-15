@@ -41,7 +41,7 @@ class CustomersServiceStub {
 
   hang = false;
 
-  setStatusCalls: { id: string; blocked: boolean }[] = [];
+  setStatusCalls: { id: string; blocked: boolean; reason?: string }[] = [];
 
   statusResult: 'ok' | 'fail' = 'ok';
 
@@ -57,8 +57,8 @@ class CustomersServiceStub {
       : throwError(() => new Error(this.failWith ?? 'request failed'));
   }
 
-  setStatus(id: string, blocked: boolean): Observable<Customer> {
-    this.setStatusCalls.push({ id, blocked });
+  setStatus(id: string, blocked: boolean, reason?: string): Observable<Customer> {
+    this.setStatusCalls.push({ id, blocked, reason });
 
     if (this.statusResult === 'fail') {
       return throwError(() => new Error('toggle failed'));
@@ -421,43 +421,91 @@ describe('CustomerList status toggle (BO-I03)', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('asks first, then blocks optimistically and toasts', async () => {
+  it('requires a reason before blocking and sends it after confirmation', async () => {
     const row = component.items()![0];
+    const control = fakeToggle();
 
-    await component.toggleStatus(row, fakeToggle());
+    await component.toggleStatus(row, control);
 
-    expect(confirm.confirm).toHaveBeenCalledWith(expect.objectContaining({ danger: true }));
-    expect(service.setStatusCalls).toEqual([{ id: row.id, blocked: true }]);
+    expect(confirm.confirm).not.toHaveBeenCalled();
+    expect(control.writeValue).toHaveBeenCalledWith(true);
+    expect(component.blockTarget()?.id).toBe(row.id);
+    expect(service.setStatusCalls).toEqual([]);
+
+    component.confirmBlock();
+    expect(component.blockError()).toBe('دلیل مسدودکردن حساب را بنویس.');
+    expect(service.setStatusCalls).toEqual([]);
+
+    component.blockReason.set('  تخلف در پرداخت  ');
+    component.confirmBlock();
+    await settle(fixture);
+
+    expect(service.setStatusCalls).toEqual([
+      { id: row.id, blocked: true, reason: 'تخلف در پرداخت' },
+    ]);
     expect(component.items()![0].status).toBe('blocked');
+    expect(component.blockTarget()).toBeNull();
     expect(toast.success).toHaveBeenCalledWith('حساب مشتری مسدود شد.');
   });
 
-  it('cancel writes the old value back and sends nothing', async () => {
-    confirm.confirm.mockResolvedValue(false);
+  it('closing the block dialog writes the old value back and sends nothing', async () => {
     const row = component.items()![0];
+    const control = fakeToggle();
+
+    await component.toggleStatus(row, control);
+    component.closeBlockDialog();
+
+    expect(component.blockTarget()).toBeNull();
+    expect(service.setStatusCalls).toEqual([]);
+    expect(control.writeValue).toHaveBeenCalledWith(true);
+  });
+
+  it('confirms unblock, updates optimistically and sends no reason', async () => {
+    const row = component.items()![1];
+    const control = fakeToggle();
+
+    await component.toggleStatus(row, control);
+    await settle(fixture);
+
+    expect(confirm.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ header: 'فعال کردن حساب' }),
+    );
+    expect(service.setStatusCalls).toEqual([{ id: row.id, blocked: false, reason: undefined }]);
+    expect(component.items()![1].status).toBe('active');
+    expect(toast.success).toHaveBeenCalledWith('حساب مشتری فعال شد.');
+  });
+
+  it('cancel on unblock writes the old value back and sends nothing', async () => {
+    confirm.confirm.mockResolvedValue(false);
+    const row = component.items()![1];
     const control = fakeToggle();
 
     await component.toggleStatus(row, control);
 
     expect(service.setStatusCalls).toEqual([]);
-    expect(control.writeValue).toHaveBeenCalledWith(true);
+    expect(control.writeValue).toHaveBeenCalledWith(false);
   });
 
-  it('rolls the row back when the request fails', async () => {
+  it('rolls the row back when the block request fails', async () => {
     service.statusResult = 'fail';
     const row = component.items()![0];
-    const control = fakeToggle();
 
-    await component.toggleStatus(row, control);
+    component.openBlockDialog(row);
+    component.blockReason.set('تخلف');
+    component.confirmBlock();
+    await settle(fixture);
 
     expect(component.items()![0].status).toBe('active');
-    expect(control.writeValue).toHaveBeenCalledWith(true);
+    expect(component.blockError()).toContain('ناموفق');
     expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('drops the override once the server returns the new status', async () => {
     const row = component.items()![0];
-    await component.toggleStatus(row, fakeToggle());
+    component.openBlockDialog(row);
+    component.blockReason.set('تخلف');
+    component.confirmBlock();
+    await settle(fixture);
 
     service.rows = service.rows.map((item, index) =>
       index === 0 ? { ...item, status: 'blocked' } : item,

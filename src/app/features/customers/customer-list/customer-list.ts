@@ -20,10 +20,13 @@ import { toInitials } from '@shared/models/session.model';
 import { PersianDatePipe } from '@shared/pipes/persian-date.pipe';
 import { formatDigits, PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { isOnline, OFFLINE_MESSAGE } from '@shared/utils/connectivity';
+import { ButtonDirective } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
+import { Textarea } from 'primeng/textarea';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import {
   BehaviorSubject,
@@ -119,10 +122,13 @@ const COLUMNS: readonly CustomerColumn[] = [
     PageHeader,
     FormsModule,
     RouterLink,
+    ButtonDirective,
+    Dialog,
     IconField,
     InputIcon,
     InputText,
     Select,
+    Textarea,
     ToggleSwitch,
     PersianDatePipe,
     PersianDigitsPipe,
@@ -172,6 +178,15 @@ export class CustomerList {
    * row to keep in step.
    */
   private readonly statusOverrides = signal<ReadonlyMap<EntityId, CustomerStatus>>(new Map());
+
+  /** The customer waiting in the block dialog, with its mandatory reason. */
+  readonly blockTarget = signal<CustomerListItem | null>(null);
+
+  readonly blockReason = signal('');
+
+  readonly blockError = signal<string | null>(null);
+
+  readonly blocking = signal(false);
 
   /** Whether the signed-in admin may block or unblock an account. */
   readonly canBlock = computed(() => this.permissions().includes('customers.block'));
@@ -459,32 +474,98 @@ export class CustomerList {
       return;
     }
 
-    const blocked = isActive;
-    const confirmed = await this.confirm.confirm({
-      message: blocked
-        ? `آیا حساب «${item.fullName}» مسدود شود؟ ورود این مشتری به فروشگاه متوقف می‌شود.`
-        : `آیا حساب «${item.fullName}» دوباره فعال شود؟`,
-      header: blocked ? 'مسدود کردن حساب' : 'فعال کردن حساب',
-      acceptLabel: blocked ? 'مسدود کن' : 'فعال کن',
-      danger: blocked,
-    });
-
-    if (!confirmed) {
-      toggle.writeValue(isActive);
+    if (isActive) {
+      toggle.writeValue(true);
+      this.openBlockDialog(item);
       return;
     }
 
-    this.setOverride(item.id, blocked ? 'blocked' : 'active');
+    const confirmed = await this.confirm.confirm({
+      message: `آیا حساب «${item.fullName}» دوباره فعال شود؟`,
+      header: 'فعال کردن حساب',
+      acceptLabel: 'فعال کن',
+      danger: false,
+    });
 
-    this.customers.setStatus(item.id, blocked).subscribe({
+    if (!confirmed) {
+      toggle.writeValue(false);
+      return;
+    }
+
+    this.setOverride(item.id, 'active');
+
+    this.customers.setStatus(item.id, false).subscribe({
       next: () => {
-        this.toast.success(blocked ? 'حساب مشتری مسدود شد.' : 'حساب مشتری فعال شد.');
+        this.toast.success('حساب مشتری فعال شد.');
       },
       error: () => {
-        // The pill follows the override; the switch was flipped by hand and
-        // needs the old value written back explicitly.
         this.clearOverride(item.id);
-        toggle.writeValue(isActive);
+        toggle.writeValue(false);
+      },
+    });
+  }
+
+  /** Opens the mandatory-reason dialog instead of a bare confirm. */
+  openBlockDialog(item: CustomerListItem): void {
+    if (!this.canBlock() || item.status !== 'active') {
+      return;
+    }
+
+    this.blockTarget.set(item);
+    this.blockReason.set('');
+    this.blockError.set(null);
+    this.blocking.set(false);
+  }
+
+  onBlockVisibility(open: boolean): void {
+    if (!open) {
+      this.closeBlockDialog();
+    }
+  }
+
+  closeBlockDialog(): void {
+    if (this.blocking()) {
+      return;
+    }
+
+    this.blockTarget.set(null);
+    this.blockReason.set('');
+    this.blockError.set(null);
+  }
+
+  /** Validates the reason, updates optimistically, then blocks the account. */
+  confirmBlock(): void {
+    const item = this.blockTarget();
+    const reason = this.blockReason().trim();
+
+    if (!item || this.blocking()) {
+      return;
+    }
+
+    if (reason === '') {
+      this.blockError.set('دلیل مسدودکردن حساب را بنویس.');
+      return;
+    }
+
+    if (reason.length > 500) {
+      this.blockError.set('دلیل مسدودکردن حساب حداکثر ۵۰۰ کاراکتر است.');
+      return;
+    }
+
+    this.blocking.set(true);
+    this.blockError.set(null);
+    this.setOverride(item.id, 'blocked');
+
+    this.customers.setStatus(item.id, true, reason).subscribe({
+      next: () => {
+        this.blocking.set(false);
+        this.closeBlockDialog();
+        this.toast.success('حساب مشتری مسدود شد.');
+      },
+      error: () => {
+        this.blocking.set(false);
+        this.clearOverride(item.id);
+        this.blockError.set('مسدود کردن حساب ناموفق بود؛ دوباره تلاش کن.');
       },
     });
   }

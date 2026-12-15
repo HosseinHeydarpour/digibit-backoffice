@@ -125,12 +125,12 @@ describe('CustomersService (BO-I04)', () => {
     expect((await promise).total).toBe(0);
   });
 
-  it('sends the target status, not a flip instruction', async () => {
-    const promise = firstValueFrom(service.setStatus('3', true));
+  it('sends the target status and the block reason, not a flip instruction', async () => {
+    const promise = firstValueFrom(service.setStatus('3', true, '  تخلف در پرداخت  '));
 
     const request = http.expectOne(`${environment.API_BASE_URL}/customers/3/status`);
     expect(request.request.method).toBe('PATCH');
-    expect(request.request.body).toEqual({ blocked: true });
+    expect(request.request.body).toEqual({ blocked: true, reason: 'تخلف در پرداخت' });
 
     request.flush({ data: { ...CUSTOMER, status: 'blocked' }, message: '' });
 
@@ -152,18 +152,11 @@ describe('CustomersService (BO-I04)', () => {
     expect(error).toMatchObject({ status: 404 });
   });
 
-  it('turns a network failure into a NETWORK ApiError', async () => {
-    vi.useFakeTimers();
-    try {
-      const promise = firstValueFrom(service.get('3'));
+  it('turns a network failure into a NETWORK ApiError without retrying (BO-C10)', async () => {
+    const promise = firstValueFrom(service.get('3'));
 
-      http.expectOne(`${environment.API_BASE_URL}/customers/3`).error(new ProgressEvent('error'));
-      vi.advanceTimersByTime(800);
-      http.expectOne(`${environment.API_BASE_URL}/customers/3`).error(new ProgressEvent('error'));
+    http.expectOne(`${environment.API_BASE_URL}/customers/3`).error(new ProgressEvent('error'));
 
-      await expect(promise).rejects.toMatchObject({ code: 'NETWORK', status: 0 });
-    } finally {
-      vi.useRealTimers();
-    }
+    await expect(promise).rejects.toMatchObject({ code: 'NETWORK', status: 0 });
   });
 });
