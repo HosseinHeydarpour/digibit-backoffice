@@ -20,6 +20,8 @@ const POST: BlogPostListItem = {
   coverImageUrl: '/media/cover.jpg',
   authorName: 'مدیر',
   status: 'published',
+  seoTitle: 'عنوان سئوی مقاله',
+  seoDescription: 'توضیح سئوی مقاله',
   effectiveStatus: 'published',
   publishedAtUtc: Date.now() - 86_400_000,
   createdAt: Date.now() - 172_800_000,
@@ -125,6 +127,29 @@ describe('BlogList (BO-L09)', () => {
     expect(text).toContain('منتشرشده');
     expect(text).toContain('۲');
     expect(component.total()).toBe(1);
+  });
+
+  it('flags an article with an empty SEO title or description (U-09)', async () => {
+    await mount(['blog.view']);
+    service.page = {
+      items: [{ ...POST, seoTitle: '', seoDescription: 'توضیح سئو' }],
+      total: 1,
+      page: 1,
+      pageSize: 10,
+    };
+    component.retry();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const chips = fixture.nativeElement.querySelectorAll('[data-blog-seo-health]');
+    expect(chips.length).toBeGreaterThan(0);
+    expect(chips[0].textContent).toContain('سئو ناقص');
+  });
+
+  it('shows no SEO chip when both SEO fields are filled', async () => {
+    await mount(['blog.view']);
+
+    expect(fixture.nativeElement.querySelector('[data-blog-seo-health]')).toBeNull();
   });
 
   it('hides the write actions without blog.manage', async () => {

@@ -28,6 +28,7 @@ import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
+import { blogSeoIncomplete } from '../blog-health';
 import {
   BLOG_PAGE_SIZES,
   DEFAULT_BLOG_STATE,
@@ -171,6 +172,10 @@ export class BlogList {
 
   statusMeta(status: BlogPostStatus) {
     return blogStatusMeta(status);
+  }
+
+  seoIncomplete(post: BlogPostListItem): boolean {
+    return blogSeoIncomplete(post);
   }
 
   onStatusChange(status: BlogPostFilterStatus): void {

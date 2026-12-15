@@ -74,6 +74,8 @@ function mapListRow(raw: PostRaw): BlogPostListItem {
     coverImageUrl: post.coverImageUrl,
     authorName: post.authorName,
     status: post.status,
+    seoTitle: post.seoTitle,
+    seoDescription: post.seoDescription,
     effectiveStatus: post.effectiveStatus,
     publishedAtUtc: post.publishedAtUtc,
     createdAt: post.createdAt,

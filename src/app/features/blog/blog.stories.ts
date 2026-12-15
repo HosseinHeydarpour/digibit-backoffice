@@ -48,6 +48,8 @@ const ROW: BlogPostListItem = {
   coverImageUrl: COVER,
   authorName: 'مدیر دیجی‌بیت',
   status: 'published',
+  seoTitle: 'راهنمای خرید لپ‌تاپ | دیجی‌بیت',
+  seoDescription: 'نکته‌های خرید لپ‌تاپ برای کاربران ایرانی.',
   effectiveStatus: 'published',
   publishedAtUtc: 1_765_000_000_000,
   createdAt: 1_764_900_000_000,
@@ -64,6 +66,8 @@ const DRAFT: BlogPostListItem = {
   status: 'draft',
   effectiveStatus: 'draft',
   publishedAtUtc: null,
+  seoTitle: '',
+  seoDescription: '',
   commentsPending: 0,
 };
 

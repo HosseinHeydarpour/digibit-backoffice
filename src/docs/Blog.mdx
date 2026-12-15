@@ -51,6 +51,12 @@ work actually happens.
 - **An empty blog category is flagged.** A category with zero published articles gets a
   «بدون مقاله» badge and a dialog note: it is excluded from the sitemap until the first
   article is published. Changing its slug asks first; the old URL answers 301.
+- **An incomplete SEO meta is flagged.** The list row carries `seoTitle` and
+  `seoDescription` from the API; when either is empty the row shows a «سئو ناقص» chip with
+  the search icon, on desktop and phone. Both filled means no chip.
+- **نشانگر «سئو ناقص» در فهرست.** اگر عنوان یا توضیح سئوی مقاله خالی باشد، همان ردیف در
+  دسکتاپ و موبایل چیپ «سئو ناقص» با آیکون جستجو می‌گیرد؛ با پر بودن هر دو، چیپی نمایش
+  داده نمی‌شود.
 - **کاور از کتابخانهٔ رسانه می‌آید.** انتخاب تصویر یا بارگذاری تازه، هر دو
   `coverMediaAssetId` را پر می‌کنند؛ فایل تازه همان لحظه در کتابخانه ذخیره می‌شود.
 - **The cover comes from the media library.** Picking an existing asset or uploading

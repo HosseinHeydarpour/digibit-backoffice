@@ -49,10 +49,16 @@ describe('BlogService (BO-L09..L13)', () => {
 
   it('sends every list filter together and maps ISO dates to UTC millis', () => {
     let total = 0;
+    let seoTitle = '';
+    let seoDescription = '';
 
     service
       .list({ q: ' لپ‌تاپ ', status: 'draft', categoryId: 'c1', page: 2, pageSize: 10 })
-      .subscribe((page) => (total = page.total));
+      .subscribe((page) => {
+        total = page.total;
+        seoTitle = page.items[0]?.seoTitle ?? '';
+        seoDescription = page.items[0]?.seoDescription ?? '';
+      });
 
     const request = httpMock.expectOne(
       (req) => req.url === `${environment.API_BASE_URL}/admin/blog/posts`,
@@ -68,6 +74,8 @@ describe('BlogService (BO-L09..L13)', () => {
     request.flush({ items: [RAW_POST], total: 1, page: 2, pageSize: 10 });
 
     expect(total).toBe(1);
+    expect(seoTitle).toBe(RAW_POST.seoTitle);
+    expect(seoDescription).toBe(RAW_POST.seoDescription);
   });
 
   it('fills the category fields the POST answer does not echo', () => {

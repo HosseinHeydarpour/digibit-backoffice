@@ -35,6 +35,8 @@ export interface BlogPostListItem {
   readonly coverImageUrl: string | null;
   readonly authorName: string;
   readonly status: BlogPostStatus;
+  readonly seoTitle: string;
+  readonly seoDescription: string;
   /** `scheduled` whose date has passed reads as `published`. */
   readonly effectiveStatus: BlogPostStatus;
   readonly publishedAtUtc: number | null;
@@ -48,8 +50,6 @@ export interface BlogPost extends BlogPostListItem {
   readonly contentHtml: string;
   readonly coverMediaAssetId: EntityId | null;
   readonly categoryId: EntityId;
-  readonly seoTitle: string;
-  readonly seoDescription: string;
   /** Alt of the cover image (U-11); null means the storefront uses the title. */
   readonly coverImageAlt: string | null;
   readonly readingMinutes: number;
