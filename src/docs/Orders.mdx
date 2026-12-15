@@ -145,7 +145,9 @@ Loading, an empty shop, a failed request and a stale bookmark.
   the history entry, which is what the timeline prints.
 - **The invoice prints alone.** `invoice-print` plus the print rules hide the shell, so Ctrl+P
   produces the A4 sheet; a cancelled order carries the red stamp.
-- **CSV exports every filtered row**, not the visible page, with a UTF-8 BOM and Persian headers.
+- **CSV exports every filtered row**, not the visible page, with a UTF-8 BOM, Persian headers,
+  formatted numbers and a dated filename. It walks every matching 100-row page, so large result
+  sets are not truncated.
 
 <Canvas of={OrderTimelineStories.Processing} />
 
@@ -155,15 +157,16 @@ Loading, an empty shop, a failed request and a stale bookmark.
 
 <Canvas of={OrderInvoiceStories.Cancelled} />
 
-## Tracking, deadline and the streamed export (UI-001, UI-015, UI-016, UI-017)
+## Tracking, deadline and the filtered export (UI-001, UI-015, UI-016, BO-H08)
 
 - **«ارسال شد» needs the postal code.** The status dialog shows one required field when the target is
   `shipped` and sends it as `trackingCode`; the server refuses the transition without it. The panel
   keeps that number apart from the payment's `trackingCode` in the card and the invoice.
 - **The payment deadline is visible while an order is unpaid.** `paymentExpiresAt` is printed from
   one 30-second tick, so the admin knows why an auto-expiry may soon fire.
-- **CSV comes from the server.** The export downloads `/reports/orders.csv` with the auth header, so
-  a large shop is not truncated at 1000 rows and the server records its audit entry.
+- **CSV is built for the current filtered view.** The export walks every matching page (100 rows at
+  a time, the server cap) with the active filters and sort, then builds the CSV in the browser.
+  Large result sets are not truncated and the file never includes orders outside the filters.
 - **The list search also matches the postal tracking code**, next to the order code and customer name.
 
 **فارسی**
@@ -172,5 +175,7 @@ Loading, an empty shop, a failed request and a stale bookmark.
   می‌دهد و آن را به‌عنوان `trackingCode` می‌فرستد؛ سرور بدون آن گذار را رد می‌کند. این عدد در کارت
   پرداخت و فاکتور از `trackingCode` پرداخت جدا نگه داشته می‌شود.
 - **مهلت پرداخت سفارش پرداخت‌نشده دیده می‌شود** و هر ۳۰ ثانیه تازه می‌شود.
-- **CSV از سرور می‌آید** (`/reports/orders.csv`) تا گزارش بزرگ در ۱۰۰۰ ردیف بریده نشود و Audit ثبت شود.
+- **CSV برای همان نمای فیلترشده ساخته می‌شود.** خروجی همهٔ صفحه‌های منطبق را با فیلترها و مرتب‌سازی
+  فعلی می‌گیرد (هر صفحه ۱۰۰ ردیف، سقف سرور) و سپس فایل را در مرورگر می‌سازد؛ گزارش بزرگ بریده
+  نمی‌شود و سفارش بیرون از فیلتر وارد فایل نمی‌شود.
 - **جستجوی لیست، کد رهگیری پستی را هم پیدا می‌کند.**

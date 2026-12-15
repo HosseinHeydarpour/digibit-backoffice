@@ -1,4 +1,6 @@
 import { formatPersianDate } from '@shared/pipes/persian-date.pipe';
+import { formatDigits } from '@shared/pipes/persian-digits.pipe';
+import { formatToman } from '@shared/pipes/toman.pipe';
 
 import type { OrderListItem } from './models/order.model';
 import { orderStatusLabel } from './order-status';
@@ -8,8 +10,9 @@ const BOM = '\uFEFF';
 
 function cell(value: string | number): string {
   const text = String(value);
+  const guarded = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
 
-  return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  return /[",\n\r]/.test(guarded) ? `"${guarded.replaceAll('"', '""')}"` : guarded;
 }
 
 /**
@@ -26,8 +29,8 @@ export function buildOrdersCsv(rows: readonly OrderListItem[]): string {
     [
       cell(row.code),
       cell(row.customerName),
-      cell(row.itemCount),
-      cell(row.total),
+      cell(formatDigits(row.itemCount)),
+      cell(formatToman(row.total, { unit: false })),
       cell(orderStatusLabel(row.status)),
       cell(formatPersianDate(row.createdAt)),
     ].join(','),

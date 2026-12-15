@@ -32,13 +32,14 @@ import {
   combineLatest,
   debounceTime,
   distinctUntilChanged,
+  Observable,
   of,
   switchMap,
   tap,
 } from 'rxjs';
 
-import type { OrderColumn, OrderListItem } from '../models/order.model';
-import { downloadBlob } from '../order-csv';
+import type { OrderColumn, OrderListItem, OrderQuery } from '../models/order.model';
+import { buildOrdersCsv, downloadCsv } from '../order-csv';
 import { orderStatusBadgeClass, orderStatusLabel } from '../order-status';
 import { OrdersService } from '../services/orders.service';
 
@@ -71,6 +72,9 @@ import type { PageSize, OrderPaging } from './order-paging';
  * is simpler to enforce when each module declares its own).
  */
 type OrderListState = 'loading' | 'error' | 'empty' | 'data';
+
+/** The backend caps one list page at 100 rows; the export walks that cap. */
+const EXPORT_PAGE_SIZE = 100;
 
 /**
  * The table's columns, in render order.
@@ -369,12 +373,12 @@ export class OrderList {
   }
 
   /**
-   * Downloads the server's full CSV report (BO-H08, UI-017).
+   * Export every filtered row, not just the visible page (BO-H08).
    *
-   * The old path fetched one 1000-row page and wrote the file in the browser:
-   * a larger shop silently lost rows and the server's audit/limit never ran.
-   * The stream endpoint owns both now; the request still goes through the auth
-   * interceptor, which a bare `window.open` would not.
+   * The list endpoint caps one page at 100 rows, so the export walks all
+   * matching pages with the active filters and sort. It stops when the
+   * collected rows reach the server total or a page comes back empty, so a
+   * shrinking result set cannot loop.
    */
   exportCsv(): void {
     if (this.exporting()) {
@@ -384,19 +388,44 @@ export class OrderList {
     this.exporting.set(true);
     this.exportError.set(null);
 
-    this.ordersService
-      .exportCsv()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (blob) => {
-          this.exporting.set(false);
-          downloadBlob(blob, `orders-${new Date().toISOString().slice(0, 10)}.csv`);
-        },
-        error: () => {
-          this.exporting.set(false);
-          this.exportError.set('خروجی CSV ناموفق بود؛ دوباره تلاش کن.');
-        },
-      });
+    this.fetchAll(this.exportQuery(), 1, []).subscribe({
+      next: (rows) => {
+        this.exporting.set(false);
+        downloadCsv(buildOrdersCsv(rows), `orders-${new Date().toISOString().slice(0, 10)}.csv`);
+      },
+      error: () => {
+        this.exporting.set(false);
+        this.exportError.set('خروجی CSV ناموفق بود؛ دوباره تلاش کن.');
+      },
+    });
+  }
+
+  private exportQuery(): OrderQuery {
+    const paging = this.paging();
+
+    return {
+      ...filtersToQuery(this.filters()),
+      sort: paging.sort ?? undefined,
+      dir: paging.sort ? paging.dir : undefined,
+    };
+  }
+
+  private fetchAll(
+    query: OrderQuery,
+    page: number,
+    collected: readonly OrderListItem[],
+  ): Observable<readonly OrderListItem[]> {
+    return this.ordersService.list({ ...query, page, pageSize: EXPORT_PAGE_SIZE }).pipe(
+      switchMap((answer) => {
+        const rows = [...collected, ...answer.items];
+        const complete =
+          answer.items.length === 0 ||
+          rows.length >= answer.total ||
+          page * EXPORT_PAGE_SIZE >= answer.total;
+
+        return complete ? of(rows) : this.fetchAll(query, page + 1, rows);
+      }),
+    );
   }
 
   /** Re-runs the fetch with the page/sort currently on screen (BO-E07 tc 3). */

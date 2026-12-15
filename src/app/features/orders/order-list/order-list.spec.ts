@@ -6,9 +6,10 @@ import type { Page } from '@shared/models';
 import { Tooltip } from 'primeng/tooltip';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 
-import type { OrderListItem } from '../models/order.model';
+import type { OrderListItem, OrderQuery } from '../models/order.model';
 import { OrdersService } from '../services/orders.service';
 
+import { EMPTY_FILTERS } from './order-filters';
 import { OrderList } from './order-list';
 
 const ORDERS: readonly OrderListItem[] = [
@@ -62,21 +63,43 @@ const ORDERS: readonly OrderListItem[] = [
 class OrdersServiceStub {
   listCalls = 0;
 
+  queries: OrderQuery[] = [];
+
   rows: readonly OrderListItem[] = ORDERS;
+
+  /** When set, pages are served from here instead of repeating `rows`. */
+  pages: Record<number, readonly OrderListItem[]> | null = null;
+
+  total: number | null = null;
 
   failWith: string | null = null;
 
   /** `true` → the request never answers, i.e. the in-flight state. */
   hang = false;
 
-  list(): Observable<Page<OrderListItem>> {
+  list(query: OrderQuery = {}): Observable<Page<OrderListItem>> {
     this.listCalls += 1;
+    this.queries.push(query);
     if (this.hang) {
       return NEVER;
     }
-    return this.failWith === null
-      ? of({ items: [...this.rows], total: this.rows.length, page: 1, pageSize: 20 })
-      : throwError(() => new Error(this.failWith ?? 'request failed'));
+    if (this.failWith !== null) {
+      return throwError(() => new Error(this.failWith ?? 'request failed'));
+    }
+
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    if (this.pages !== null) {
+      const items = this.pages[page] ?? [];
+      return of({
+        items: [...items],
+        total: this.total ?? items.length,
+        page,
+        pageSize,
+      });
+    }
+
+    return of({ items: [...this.rows], total: this.rows.length, page, pageSize });
   }
 }
 
@@ -356,6 +379,85 @@ describe('OrderList (BO-H01)', () => {
     expect(service.listCalls).toBe(2);
     expect(component.state()).toBe('data');
     expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(ORDERS.length);
+  });
+
+  // ─── BO-H08 · CSV export ──────────────────────────────────────────────────
+
+  it('exports every filtered page with the active sort and a dated filename', async () => {
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({
+      ...ORDERS[0],
+      id: `a-${index}`,
+      code: `ORD-A${index}`,
+    }));
+    const secondPage = Array.from({ length: 50 }, (_, index) => ({
+      ...ORDERS[1],
+      id: `b-${index}`,
+      code: `ORD-B${index}`,
+    }));
+    service.pages = { 1: firstPage, 2: secondPage };
+    service.total = 150;
+
+    const blobs: Blob[] = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((value: Blob | MediaSource) => {
+      blobs.push(value as Blob);
+      return 'blob:orders';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    let filename = '';
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      filename = this.download;
+    });
+
+    await mount();
+    component.filters.set({ ...EMPTY_FILTERS, query: 'زهرا', status: 'delivered' });
+    component.paging.set({ page: 3, pageSize: 10, sort: 'total', dir: 'desc' });
+    service.queries = [];
+
+    component.exportCsv();
+    await settle(fixture);
+
+    const exported = service.queries.filter((query) => query.pageSize === 100);
+    expect(exported).toHaveLength(2);
+    expect(exported[0]).toMatchObject({
+      page: 1,
+      pageSize: 100,
+      query: 'زهرا',
+      status: 'delivered',
+      sort: 'total',
+      dir: 'desc',
+    });
+    expect(exported[1]).toMatchObject({
+      page: 2,
+      pageSize: 100,
+      query: 'زهرا',
+      status: 'delivered',
+      sort: 'total',
+      dir: 'desc',
+    });
+    expect(component.exporting()).toBe(false);
+    expect(component.exportError()).toBeNull();
+    expect(filename).toMatch(/^orders-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(blobs).toHaveLength(1);
+    expect(blobs[0]?.type).toContain('text/csv');
+
+    const csv = await blobs[0]!.text();
+    expect(csv).toContain('ORD-A0');
+    expect(csv).toContain('ORD-B49');
+  });
+
+  it('reports a failed CSV export and resets the export state', async () => {
+    await mount();
+    service.failWith = 'offline';
+
+    component.exportCsv();
+    await settle(fixture);
+
+    expect(component.exporting()).toBe(false);
+    expect(component.exportError()).toBe('خروجی CSV ناموفق بود؛ دوباره تلاش کن.');
+    const alert = fixture.nativeElement.querySelector('[role="alert"]') as HTMLElement;
+    expect(alert.textContent).toContain('خروجی CSV ناموفق بود');
   });
 
   // ─── the one switch that drives the template ──────────────────────────────

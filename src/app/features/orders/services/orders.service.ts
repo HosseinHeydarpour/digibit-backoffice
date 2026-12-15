@@ -283,15 +283,4 @@ export class OrdersService {
   requestRefund(id: EntityId): Observable<RefundResult> {
     return this.api.post<RefundResult>(`/admin/orders/${encodeURIComponent(id)}/refund`, {});
   }
-
-  /**
-   * `GET /reports/orders.csv` — the server streams every order.
-   *
-   * The list endpoint caps a page at 100 rows, so a client-side export silently
-   * truncated a large shop. This endpoint has no such cap and records an audit
-   * entry on the server.
-   */
-  exportCsv(): Observable<Blob> {
-    return this.api.getBlob('/reports/orders.csv');
-  }
 }
