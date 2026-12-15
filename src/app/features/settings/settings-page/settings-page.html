@@ -519,16 +519,33 @@
                 controlName="metaTitle"
                 label="عنوان پیش‌فرض متا"
                 inputId="seo-title"
-                [hint]="seoForm.controls.metaTitle.value.length + ' از ۷۰ کاراکتر'"
+                [hint]="
+                  'در نتایج گوگل دیده می‌شود؛ نام فروشگاه و موضوع اصلی را بیاور. مثال: دیجی‌بیت مارکت | خرید آنلاین لوازم دیجیتال · ' +
+                  seoForm.controls.metaTitle.value.length +
+                  ' از ۷۰ کاراکتر'
+                "
                 [error]="fieldError(seoForm, 'metaTitle')"
               >
-                <input pInputText id="seo-title" formControlName="metaTitle" class="w-full" />
+                <input
+                  pInputText
+                  id="seo-title"
+                  formControlName="metaTitle"
+                  placeholder="مثال: دیجی‌بیت مارکت | خرید آنلاین لوازم دیجیتال"
+                  [attr.aria-describedby]="
+                    'seo-title-hint' + (fieldError(seoForm, 'metaTitle') ? ' seo-title-error' : '')
+                  "
+                  class="w-full"
+                />
               </app-form-field>
               <app-form-field
                 controlName="metaDescription"
                 label="توضیحات متا"
                 inputId="seo-description"
-                [hint]="seoForm.controls.metaDescription.value.length + ' از ۱۶۰ کاراکتر'"
+                [hint]="
+                  'یک جملهٔ کوتاه دربارهٔ فروشگاه و مزیت خرید از آن؛ مثال: خرید آنلاین لوازم دیجیتال با ضمانت اصالت و ارسال سریع. · ' +
+                  seoForm.controls.metaDescription.value.length +
+                  ' از ۱۶۰ کاراکتر'
+                "
                 [error]="fieldError(seoForm, 'metaDescription')"
               >
                 <textarea
@@ -536,6 +553,11 @@
                   rows="3"
                   pTextarea
                   formControlName="metaDescription"
+                  placeholder="مثال: خرید آنلاین لوازم دیجیتال با ضمانت اصالت کالا، ارسال سریع و پشتیبانی واقعی."
+                  [attr.aria-describedby]="
+                    'seo-description-hint' +
+                    (fieldError(seoForm, 'metaDescription') ? ' seo-description-error' : '')
+                  "
                   class="w-full"
                 ></textarea>
               </app-form-field>
@@ -543,13 +565,15 @@
                 controlName="keywords"
                 label="کلمات کلیدی"
                 inputId="seo-keywords"
-                hint="با ویرگول جدا کن"
+                hint="با ویرگول جدا کن؛ مثال: لوازم جانبی موبایل، کابل شارژ، پاوربانک"
               >
                 <textarea
                   id="seo-keywords"
                   rows="2"
                   pTextarea
                   formControlName="keywords"
+                  placeholder="مثال: لوازم جانبی موبایل، کابل شارژ، پاوربانک"
+                  [attr.aria-describedby]="'seo-keywords-hint'"
                   class="w-full"
                 ></textarea>
               </app-form-field>
