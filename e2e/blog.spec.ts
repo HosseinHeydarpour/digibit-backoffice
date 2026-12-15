@@ -60,7 +60,7 @@ test('publishes an article with a cover', async ({ page, request }) => {
     .locator('input[type="file"]')
     .last()
     .setInputFiles(`${BACKEND_ROOT}/src/Digibit.Api/wwwroot/assets/images/blog/blog-1.jpg`);
-  await expect(page.locator('img[alt="کاور مقاله"]')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-blog-cover]')).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole('button', { name: 'انتشار همین حالا' }).click();
 
