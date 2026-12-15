@@ -70,12 +70,14 @@ class TicketsServiceStub {
     this.sent = input.body;
     this.current = {
       ...structuredClone(TICKET),
+      assigneeId: 'u1',
+      assigneeName: 'نگار',
       messages: [
         ...TICKET.messages,
         {
           id: 'm3',
           author: 'agent' as const,
-          authorName: 'کارشناس',
+          authorName: 'نگار',
           body: input.body,
           createdAt: 1_728_000_000_000,
           attachments: [],
@@ -163,8 +165,10 @@ describe('TicketDetailPage (BO-O02..O05)', () => {
     expect(bubbles).toHaveLength(2);
     expect(bubbles[0].textContent).toContain('سفارش من کجاست؟');
     expect(bubbles[1].textContent).toContain('در حال بررسی است.');
+    expect(bubbles[1].textContent).toContain('پاسخ‌دهنده: نگار شریفی');
     expect(text()).toContain('زهرا محمدی');
     expect(text()).toContain('TK-');
+    expect(text()).toContain('پاسخ شما با نام «نگار» به عنوان ادمین ثبت می‌شود.');
   });
 
   it('shows the attachment as a download link', async () => {
@@ -193,6 +197,7 @@ describe('TicketDetailPage (BO-O02..O05)', () => {
     expect(service.sent).toBe('سلام، بررسی شد.');
     expect(component.bodyControl.value).toBe('');
     expect(text()).toContain('سلام، بررسی شد.');
+    expect(text()).toContain('پاسخ‌دهنده: نگار');
     expect(unread.refresh).toHaveBeenCalled();
   });
 

@@ -13,6 +13,7 @@ describe('TicketUnread (BO-O06)', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    vi.useFakeTimers();
     sound.mockClear();
     TestBed.configureTestingModule({
       providers: [
@@ -26,7 +27,11 @@ describe('TicketUnread (BO-O06)', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
 
   it('reads the count on construction and after a refresh', () => {
     http
@@ -54,6 +59,29 @@ describe('TicketUnread (BO-O06)', () => {
       .flush({ error: { code: 'BOOM' } }, { status: 500, statusText: 'Server Error' });
 
     expect(service.count()).toBe(2);
+  });
+
+  it('polls while visible and pauses in a hidden tab', () => {
+    http
+      .expectOne(`${environment.API_BASE_URL}/tickets/unread-count`)
+      .flush({ data: { count: 1 } });
+
+    vi.advanceTimersByTime(10_000);
+    http
+      .expectOne(`${environment.API_BASE_URL}/tickets/unread-count`)
+      .flush({ data: { count: 2 } });
+
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    vi.advanceTimersByTime(30_000);
+    http.expectNone(`${environment.API_BASE_URL}/tickets/unread-count`);
+
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    http
+      .expectOne(`${environment.API_BASE_URL}/tickets/unread-count`)
+      .flush({ data: { count: 3 } });
+
+    expect(service.count()).toBe(3);
   });
 
   it('rings only when the unread count grows', () => {

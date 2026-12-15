@@ -14,10 +14,11 @@ const POLL_MS = 10_000;
  * talks to `/tickets/unread-count` through `ApiService` instead. The tickets
  * module refreshes it after opening, replying or closing a ticket.
  *
- * Polling, not websockets: one small request every ten seconds is enough for a support
- * queue, and it keeps the mock honest. The poll keeps running in a hidden tab so the
- * notification chime still reaches an admin working elsewhere, and a
- * `visibilitychange` listener refreshes the moment the tab comes back.
+ * Polling, not websockets: one small request every ten seconds while the tab is
+ * visible is enough for a support queue, and it keeps the mock honest. The poll
+ * pauses in a hidden tab so a background panel does not spend battery or
+ * bandwidth; a `visibilitychange` listener refreshes the moment the tab comes
+ * back.
  */
 @Injectable({ providedIn: 'root' })
 export class TicketUnread {
@@ -36,7 +37,11 @@ export class TicketUnread {
 
     interval(POLL_MS)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.refresh());
+      .subscribe(() => {
+        if (!document.hidden) {
+          this.refresh();
+        }
+      });
 
     const onVisible = (): void => {
       if (!document.hidden) {

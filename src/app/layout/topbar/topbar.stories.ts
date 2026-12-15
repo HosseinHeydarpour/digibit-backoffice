@@ -1,9 +1,11 @@
 import { Component, signal } from '@angular/core';
 import { CURRENT_USER } from '@core/auth/current-user.token';
+import { PERMISSIONS } from '@core/auth/permissions.token';
 import { PageTitleService } from '@core/services/page-title';
 import { SessionService } from '@core/services/session';
+import { TicketUnread } from '@core/services/ticket-unread';
 import { SessionUser } from '@shared/models';
-import { Meta, StoryObj } from '@storybook/angular';
+import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
 
 import { Topbar } from './topbar';
 
@@ -57,17 +59,46 @@ const STORY_USER: SessionUser = {
 })
 class TopbarProfileStory {}
 
+/** A support admin with unread tickets waiting; the bell carries the count. */
+@Component({
+  selector: 'app-topbar-unread-story',
+  imports: [Topbar],
+  template: `<app-topbar />`,
+  providers: [
+    { provide: PageTitleService, useFactory: () => ({ title: signal('محصولات') }) },
+    { provide: CURRENT_USER, useValue: signal<SessionUser | null>(STORY_USER) },
+    SessionService,
+    {
+      provide: TicketUnread,
+      useValue: { count: signal(4), refresh: () => undefined },
+    },
+    { provide: PERMISSIONS, useValue: signal<readonly string[]>(['tickets.view']) },
+  ],
+})
+class TopbarUnreadStory {}
+
 const meta: Meta<Topbar> = {
   title: 'Layout/Topbar',
   component: Topbar,
   tags: ['autodocs'],
+  decorators: [
+    applicationConfig({
+      providers: [
+        {
+          provide: TicketUnread,
+          useValue: { count: signal(0), refresh: () => undefined },
+        },
+        { provide: PERMISSIONS, useValue: signal<readonly string[]>([]) },
+      ],
+    }),
+  ],
   parameters: {
     layout: 'fullscreen',
     docs: {
       description: {
         component: [
           'The header of the shell: the mobile hamburger, the current page heading, the',
-          'light/dark switch, and the account dropdown.',
+          'unread-ticket bell for support roles, the light/dark switch, and the account dropdown.',
           '',
           '**Use case** — it is rendered once by `MainLayout`; no page mounts it. It is the only',
           'place the theme switch and the account menu exist, so a page must never add a second',
@@ -142,6 +173,23 @@ export const WithProfileMenu: Story = {
         story:
           'Click the account block to open the dropdown. «خروج» clears the CURRENT_USER signal, ' +
           'so the trigger vanishes immediately — the header returns to the anonymous layout.',
+      },
+    },
+  },
+};
+
+/** A support role with unread tickets; clicking the bell opens `/tickets`. */
+export const WithUnreadTickets: Story = {
+  render: () => ({
+    template: `<app-topbar-unread-story />`,
+    moduleMetadata: { imports: [TopbarUnreadStory] },
+  }),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The bell only renders for a role with tickets.view, the red count sits beside it, ' +
+          'and a zero count removes the badge without removing the link.',
       },
     },
   },

@@ -4,8 +4,10 @@ import type { Signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CURRENT_USER } from '@core/auth/current-user.token';
+import { PERMISSIONS } from '@core/auth/permissions.token';
 import { PageTitleService } from '@core/services/page-title';
 import { ThemeService } from '@core/services/theme';
+import { TicketUnread } from '@core/services/ticket-unread';
 import type { SessionUser } from '@shared/models/session.model';
 import { MessageService } from 'primeng/api';
 
@@ -33,6 +35,8 @@ describe('Topbar', () => {
    * to `null` without reconfiguring the TestBed.
    */
   let currentUser: Signal<SessionUser | null>;
+  let unreadCount: ReturnType<typeof signal<number>>;
+  let permissions: ReturnType<typeof signal<readonly string[]>>;
 
   beforeEach(async () => {
     // Pin the starting theme so the toggle test cannot be affected by the host
@@ -40,6 +44,8 @@ describe('Topbar', () => {
     localStorage.setItem('digibit.theme', 'light');
 
     currentUser = signal<SessionUser | null>(null);
+    unreadCount = signal(0);
+    permissions = signal<readonly string[]>([]);
 
     await TestBed.configureTestingModule({
       imports: [Topbar],
@@ -50,6 +56,8 @@ describe('Topbar', () => {
           provide: PageTitleService,
           useValue: { title: signal('محصولات') },
         },
+        { provide: TicketUnread, useValue: { count: unreadCount } },
+        { provide: PERMISSIONS, useValue: permissions },
         MessageService,
       ],
     }).compileComponents();
@@ -167,6 +175,8 @@ describe('Topbar', () => {
 describe('Topbar profile menu (BO-B06)', () => {
   let fixture: ComponentFixture<Topbar>;
   let currentUser: ReturnType<typeof signal<SessionUser | null>>;
+  let unreadCount: ReturnType<typeof signal<number>>;
+  let permissions: ReturnType<typeof signal<readonly string[]>>;
 
   beforeEach(async () => {
     localStorage.setItem('digibit.theme', 'light');
@@ -176,6 +186,8 @@ describe('Topbar profile menu (BO-B06)', () => {
       email: 'admin@digibit.market',
       avatarUrl: null,
     });
+    unreadCount = signal(0);
+    permissions = signal<readonly string[]>([]);
 
     await TestBed.configureTestingModule({
       imports: [Topbar],
@@ -183,6 +195,8 @@ describe('Topbar profile menu (BO-B06)', () => {
         provideRouter(TEST_ROUTES),
         { provide: CURRENT_USER, useValue: currentUser },
         { provide: PageTitleService, useValue: { title: signal('محصولات') } },
+        { provide: TicketUnread, useValue: { count: unreadCount } },
+        { provide: PERMISSIONS, useValue: permissions },
         MessageService,
       ],
     }).compileComponents();
@@ -316,6 +330,32 @@ describe('Topbar profile menu (BO-B06)', () => {
     fixture.detectChanges();
 
     expect(menuLabels()).toEqual([]);
+  });
+
+  it('shows the unread-ticket bell and count for support users', () => {
+    permissions.set(['tickets.view']);
+    unreadCount.set(4);
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('a[href="/tickets"]') as HTMLAnchorElement;
+    expect(link).toBeTruthy();
+    expect(link.getAttribute('aria-label')).toContain('۴ تیکت خوانده‌نشده');
+    expect(link.querySelector('[data-ticket-badge]')?.textContent?.trim()).toBe('۴');
+  });
+
+  it('hides the ticket bell without permission and hides the badge at zero', () => {
+    permissions.set([]);
+    unreadCount.set(3);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('a[href="/tickets"]')).toBeNull();
+
+    permissions.set(['tickets.view']);
+    unreadCount.set(0);
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector('a[href="/tickets"]') as HTMLAnchorElement;
+    expect(link).toBeTruthy();
+    expect(link.getAttribute('aria-label')).toBe('پشتیبانی');
+    expect(link.querySelector('[data-ticket-badge]')).toBeNull();
   });
 
   it('clears the session when خروج is chosen (tc 4)', () => {

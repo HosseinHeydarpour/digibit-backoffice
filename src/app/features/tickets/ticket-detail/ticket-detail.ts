@@ -120,7 +120,7 @@ export class TicketDetailPage {
 
   private readonly permissions = inject(PERMISSIONS);
 
-  private readonly currentUser = inject(CURRENT_USER);
+  protected readonly currentUser = inject(CURRENT_USER);
 
   readonly detail = input<TicketDetailResult | null>(null);
 

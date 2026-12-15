@@ -49,6 +49,28 @@
     {{ title() }}
   </h1>
 
+  @if (canSeeTickets()) {
+    <a
+      routerLink="/tickets"
+      [attr.aria-label]="
+        unread.count() > 0
+          ? 'پشتیبانی، ' + (unread.count() | persianDigits) + ' تیکت خوانده‌نشده'
+          : 'پشتیبانی'
+      "
+      class="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-600 max-sm:h-11 max-sm:min-w-11 max-sm:justify-center dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-gray-200 dark:focus-visible:outline-gray-300"
+    >
+      <i class="pi pi-bell text-base" aria-hidden="true"></i>
+      @if (unread.count() > 0) {
+        <span
+          data-ticket-badge
+          class="inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white"
+          aria-hidden="true"
+          >{{ unread.count() | persianDigits }}</span
+        >
+      }
+    </a>
+  }
+
   <!--
     Theme switch (BO-B07). Button classes and both inline SVGs are copied
     verbatim from the Arino reference's `#dark-mode-toggle`.

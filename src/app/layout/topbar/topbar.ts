@@ -1,16 +1,20 @@
 // src/app/layout/topbar/topbar.ts
-import { Component, inject, output } from '@angular/core';
+import { Component, computed, inject, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { PermissionsService } from '@core/auth/permissions.service';
 import { PageTitleService } from '@core/services/page-title';
 import { SessionService } from '@core/services/session';
 import { ThemeService } from '@core/services/theme';
+import { TicketUnread } from '@core/services/ticket-unread';
 import { environment } from '@env/environment';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
+import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 
 @Component({
   selector: 'app-topbar',
-  imports: [Menu, AssetUrlPipe],
+  imports: [Menu, AssetUrlPipe, RouterLink, PersianDigitsPipe],
   templateUrl: './topbar.html',
   styleUrl: './topbar.scss',
 })
@@ -29,6 +33,14 @@ export class Topbar {
    * guessing an identity.
    */
   protected readonly session = inject(SessionService);
+
+  /** Shared unread-ticket poller; the sidebar badge and this bell read one count. */
+  protected readonly unread = inject(TicketUnread);
+
+  private readonly permissions = inject(PermissionsService);
+
+  /** The bell only appears for a role that can open the support queue. */
+  protected readonly canSeeTickets = computed(() => this.permissions.hasPermission('tickets.view'));
 
   /**
    * The profile menu's items, built once.

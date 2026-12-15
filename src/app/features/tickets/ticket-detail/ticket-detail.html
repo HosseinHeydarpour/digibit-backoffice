@@ -158,7 +158,11 @@
             }
 
             <p class="td-meta-line">
-              <span>{{ message.authorName }}</span>
+              @if (isAgent(message)) {
+                <span>پاسخ‌دهنده: {{ message.authorName }}</span>
+              } @else {
+                <span>{{ message.authorName }}</span>
+              }
               <span aria-hidden="true">·</span>
               <span>{{ message.createdAt | persianDate }}</span>
             </p>
@@ -256,6 +260,11 @@
       </div>
       @if (fileError(); as message) {
         <p role="alert" class="td-file-error">{{ message }}</p>
+      }
+      @if (currentUser(); as admin) {
+        <p class="td-note" data-reply-author>
+          پاسخ شما با نام «{{ admin.fullName }}» به عنوان ادمین ثبت می‌شود.
+        </p>
       }
       <p class="td-note">این تیکت تا ۲۴ ساعت آینده در صورت عدم پیگیری بسته خواهد شد.</p>
     </section>

@@ -1,0 +1,53 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/TicketUnread" />
+
+# TicketUnread
+
+`src/app/core/services/ticket-unread.ts`
+
+شمارندهٔ تیکت‌های خوانده‌نشدهٔ پنل پشتیبانی، برای بج سایدبار و زنگ نوار بالا.
+
+The unread ticket count shared by the sidebar badge and the topbar bell.
+
+---
+
+## کاربرد / Use case
+
+**کِی سراغش بروی:** وقتی می‌خواهی تعداد تیکت‌های خوانده‌نشده را در چند جای پنل نشان دهی یا
+پس از باز کردن، پاسخ دادن یا تغییر وضعیت تیکت آن را فوراً تازه کنی. سایدبار و نوار بالا هر دو
+همین سرویس را می‌خوانند.
+
+**کِی سراغش نروی:** برای گرفتن تعداد داخل صفحهٔ فهرست تیکت‌ها؛ آن عدد از پاسخ همان فهرست
+می‌آید. این سرویس فقط شمارندهٔ سراسری بج را نگه می‌دارد.
+
+**Reach for it when** you need the unread count for the sidebar or topbar badge, or need to
+refresh it after a ticket action.
+**Do not reach for it when** you need a page-local count from the ticket list response.
+
+---
+
+## نحوهٔ استفاده / How to use
+
+سرویس root است؛ `count()` را در قالب بخوان و بعد از هر عملی که شمارنده را عوض می‌کند
+`refresh()` صدا بزن.
+
+```ts
+protected readonly unread = inject(TicketUnread);
+
+this.unread.refresh();
+```
+
+---
+
+## منطق / Logic
+
+هر ۱۰ ثانیه یک درخواست سبک به `/tickets/unread-count` می‌رود، اما فقط وقتی تب دیده می‌شود.
+در تب مخفی poll متوقف می‌شود تا باتری و اینترنت هدر نرود و همان لحظه که تب دوباره دیده شد،
+`visibilitychange` شمارنده را تازه می‌کند. با زیاد شدن تعداد، صدای کوتاه اعلان پخش می‌شود.
+خطای poll بی‌صدا نادیده گرفته می‌شود و آخرین عدد روی صفحه می‌ماند.
+
+A small request to `/tickets/unread-count` runs every ten seconds while the tab is visible. The
+interval skips hidden tabs, and `visibilitychange` refreshes the count as soon as the tab becomes
+visible again. A growing count plays the notification chime. A failed poll is silent and keeps
+the last number on screen.

@@ -76,9 +76,17 @@ reply and status change arrive with the later O tasks. The route is guarded by `
   support role does not carry.
 - **The assignee select is the support team**, with the current user labelled «(من)» and an
   explicit «بدون کارشناس» option.
-- **The sidebar badge polls every ten seconds** (it keeps polling in a hidden tab) and refreshes
-  on visibility, after opening, replying or changing a status. A growing count plays a short
-  two-note chime, so an admin working in another tab still hears the new ticket.
+- **Only a current admin with `tickets.manage` can answer as support.** The server takes the
+  author from the access token and ignores any client-sent author fields, records that admin's
+  name on the message, and makes that admin the ticket assignee. The thread labels every support
+  bubble with «پاسخ‌دهنده: …» and the composer names the signed-in admin before sending.
+  **فارسی:** پاسخ‌دهی فقط برای ادمین واردشده با مجوز `tickets.manage` ممکن است؛ نام پاسخ‌دهنده از
+  توکن گرفته می‌شود، روی پیام و کارشناس مسئول ثبت می‌شود و در حباب پاسخ نمایش داده می‌شود.
+- **The sidebar and topbar badges poll every ten seconds while the tab is visible**, pause in a
+  hidden tab and refresh immediately on visibility, after opening, replying or changing a status.
+  The topbar bell shows the same unread count for roles with `tickets.view` and opens `/tickets`;
+  a zero count keeps the link but hides the red badge. A growing count plays a short two-note
+  chime, so an admin working in another tab still hears the new ticket when they return.
 - **All six server statuses are known.** `answered`, `in_progress` and `resolved` join the original
   three; an unknown status still renders «نامشخص» instead of a blank pill or a crash.
 - **Both unread flags and the related order are visible.** The queue distinguishes «پیام جدید

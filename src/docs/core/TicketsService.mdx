@@ -63,5 +63,9 @@ this.tickets.reply(id, { body }).subscribe((updated) => {
   `messageId`; omitting it falls back to the first message.
 - **Internal notes stay admin-only.** The reply payload accepts `internal`, but the server decides
   whether the caller is an admin.
+- **The author is never sent by the panel.** `reply` posts only `body`; the server attributes the
+  message to the signed-in admin from the access token and sets that admin as the assignee.
+  **فارسی:** نام و شناسهٔ پاسخ‌دهنده در بدنه فرستاده نمی‌شود؛ سرور آن را از ادمین واردشده می‌گیرد و
+  همان ادمین را کارشناس مسئول می‌کند.
 - **Deliberately absent:** caching, file picking and UI state. Validation and chips live in the
   page component.
