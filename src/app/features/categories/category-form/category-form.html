@@ -258,11 +258,19 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-3">
-      <p-toggleswitch inputId="category-active" formControlName="isActive" />
-      <label for="category-active" class="text-sm font-medium text-gray-700 dark:text-gray-300">
-        فعال
-      </label>
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div class="flex items-center gap-3">
+        <p-toggleswitch inputId="category-active" formControlName="isActive" />
+        <label for="category-active" class="text-sm font-medium text-gray-700 dark:text-gray-300">
+          فعال
+        </label>
+      </div>
+      <div class="flex items-center gap-3">
+        <p-toggleswitch inputId="category-noindex" formControlName="noIndex" />
+        <label for="category-noindex" class="text-sm font-medium text-gray-700 dark:text-gray-300">
+          ایندکس نشود (noindex)
+        </label>
+      </div>
     </div>
 
     <div class="sm:col-span-2">
@@ -274,12 +282,64 @@
       </label>
       <textarea
         id="category-description"
-        rows="3"
+        rows="5"
         pTextarea
         formControlName="description"
-        placeholder="توضیح کوتاه (اختیاری)"
+        placeholder="توضیح کامل دسته (۱۵۰ تا ۳۰۰ کلمه) که پایین لیست محصولات نمایش داده می‌شود"
         class="w-full"
       ></textarea>
+    </div>
+
+    <div
+      class="rounded-xl border border-gray-200 p-4 sm:col-span-2 dark:border-gray-700"
+      role="group"
+      aria-labelledby="category-faq-heading"
+    >
+      <h3 id="category-faq-heading" class="mb-1 text-sm font-bold text-gray-800 dark:text-white">
+        سوالات متداول
+      </h3>
+      <p class="mb-4 text-xs text-gray-500 dark:text-gray-400">
+        حداکثر سه سؤال؛ همان‌ها پایین صفحهٔ دسته با طراحی صفحهٔ سوالات متداول نمایش داده می‌شوند و
+        ساختار FAQ گوگل را می‌گیرند. اگر سؤال را خالی بگذاری نمایش داده نمی‌شود.
+      </p>
+      <div class="space-y-4">
+        @for (faq of [1, 2, 3]; track faq) {
+          <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <div>
+              <label
+                [for]="'category-faq-' + faq + '-question'"
+                class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+              >
+                سؤال {{ faq | persianDigits }}
+              </label>
+              <input
+                [id]="'category-faq-' + faq + '-question'"
+                type="text"
+                pInputText
+                [formControlName]="'faq' + faq + 'Question'"
+                maxlength="200"
+                class="w-full"
+              />
+            </div>
+            <div>
+              <label
+                [for]="'category-faq-' + faq + '-answer'"
+                class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+              >
+                پاسخ {{ faq | persianDigits }}
+              </label>
+              <textarea
+                [id]="'category-faq-' + faq + '-answer'"
+                rows="2"
+                pTextarea
+                [formControlName]="'faq' + faq + 'Answer'"
+                maxlength="1000"
+                class="w-full"
+              ></textarea>
+            </div>
+          </div>
+        }
+      </div>
     </div>
 
     <!--

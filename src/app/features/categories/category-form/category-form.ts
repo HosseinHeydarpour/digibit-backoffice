@@ -197,6 +197,14 @@ export class CategoryForm {
     // validators carry the hard caps only; 60/155 is a counter, not a rule.
     seoTitle: ['', seoLengthValidator(SEO_TITLE_MAX)],
     seoDescription: ['', seoLengthValidator(SEO_DESCRIPTION_MAX)],
+    // U-13: empty categories stay hidden, thin ones stay out of Google's index.
+    noIndex: [false],
+    faq1Question: [''],
+    faq1Answer: [''],
+    faq2Question: [''],
+    faq2Answer: [''],
+    faq3Question: [''],
+    faq3Answer: [''],
     // '' is the «no parent» sentinel: PrimeNG's select shows a null option as the
     // placeholder, so the roots entry needs a real value to be selectable.
     parentId: [''],
@@ -260,6 +268,13 @@ export class CategoryForm {
         description: category?.description ?? '',
         seoTitle: category?.seoTitle ?? '',
         seoDescription: category?.seoDescription ?? '',
+        noIndex: category?.noIndex ?? false,
+        faq1Question: category?.faqs?.[0]?.question ?? '',
+        faq1Answer: category?.faqs?.[0]?.answer ?? '',
+        faq2Question: category?.faqs?.[1]?.question ?? '',
+        faq2Answer: category?.faqs?.[1]?.answer ?? '',
+        faq3Question: category?.faqs?.[2]?.question ?? '',
+        faq3Answer: category?.faqs?.[2]?.answer ?? '',
         parentId:
           category?.parentId === null || category?.parentId === undefined
             ? ''
@@ -509,6 +524,20 @@ export class CategoryForm {
     const value = this.form.getRawValue();
     const editing = this.category();
 
+    for (const [questionValue, answerValue] of [
+      [value.faq1Question, value.faq1Answer],
+      [value.faq2Question, value.faq2Answer],
+      [value.faq3Question, value.faq3Answer],
+    ]) {
+      const question = questionValue.trim();
+      const answer = answerValue.trim();
+
+      if ((question === '') !== (answer === '')) {
+        this.saveError.set('برای هر سؤال متداول، هم سؤال و هم پاسخ را کامل بنویسید.');
+        return;
+      }
+    }
+
     if (
       isDuplicateName(
         findSiblings(this.tree(), value.parentId === '' ? null : value.parentId),
@@ -587,6 +616,17 @@ export class CategoryForm {
       seoTitle: value.seoTitle.trim(),
       seoDescription: value.seoDescription.trim(),
       parentId: value.parentId === '' ? null : value.parentId,
+      noIndex: value.noIndex,
+      faqs: [
+        [value.faq1Question, value.faq1Answer],
+        [value.faq2Question, value.faq2Answer],
+        [value.faq3Question, value.faq3Answer],
+      ]
+        .map(([question, answer]) => ({
+          question: question.trim(),
+          answer: answer.trim(),
+        }))
+        .filter((faq) => faq.question !== '' && faq.answer !== ''),
     };
 
     const request = editing

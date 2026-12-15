@@ -9,6 +9,12 @@
 
 import type { EntityId } from '@shared/models';
 
+/** One visible question and answer in the category page FAQ block (U-13). */
+export interface CategoryFaq {
+  readonly question: string;
+  readonly answer: string;
+}
+
 /** One node of the category tree. */
 export interface CategoryNode {
   readonly id: EntityId;
@@ -38,6 +44,10 @@ export interface CategoryNode {
    */
   readonly seoTitle?: string;
   readonly seoDescription?: string;
+  /** Up to three visible FAQs rendered on the category page (U-13). */
+  readonly faqs?: readonly CategoryFaq[];
+  /** When true the category page stays out of Google's index (U-13). */
+  readonly noIndex?: boolean;
   /** How many products sit directly in this category (not in its children). */
   readonly productCount: number;
   /**
@@ -75,6 +85,10 @@ export interface CategoryInput {
   readonly seoTitle: string;
   readonly seoDescription: string;
   readonly parentId: EntityId | null;
+  /** Up to three visible FAQs; the API validates both halves of each row (U-13). */
+  readonly faqs?: readonly CategoryFaq[];
+  /** Keeps the category page out of Google's index until it has real content (U-13). */
+  readonly noIndex?: boolean;
 }
 
 /**
