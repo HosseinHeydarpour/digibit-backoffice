@@ -89,8 +89,8 @@ describe('productEditResolver (BO-F14)', () => {
     httpMock
       .expectOne((r) => r.url.endsWith('/products/7'))
       .flush(
-        { error: { code: 'SERVER', message: 'خطای سرور' } },
-        { status: 500, statusText: 'err' },
+        { error: { code: 'BAD_REQUEST', message: 'خطای سرور' } },
+        { status: 400, statusText: 'Bad Request' },
       );
 
     await expect(result).resolves.toEqual({ error: PRODUCT_EDIT_ERROR });

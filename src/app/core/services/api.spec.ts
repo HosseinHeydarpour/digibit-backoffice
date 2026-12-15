@@ -5,7 +5,7 @@ import { environment } from '@env/environment';
 import { ApiError } from '@shared/models';
 import { firstValueFrom } from 'rxjs';
 
-import { ApiService, toHttpParams } from './api';
+import { API_TIMEOUT_MS, ApiService, toHttpParams } from './api';
 
 interface Product {
   id: string;
@@ -142,28 +142,16 @@ describe('ApiService', () => {
     expect(error?.isValidation).toBe(true);
   });
 
-  it('maps a network failure (status 0) to ApiError after one retry', async () => {
-    vi.useFakeTimers();
-    try {
-      const promise = firstValueFrom(api.get<Product>('/products/1'));
+  it('maps a network failure (status 0) to ApiError without retrying (BO-C10)', async () => {
+    const promise = firstValueFrom(api.get<Product>('/products/1'));
 
-      httpMock
-        .expectOne(`${environment.API_BASE_URL}/products/1`)
-        .error(new ProgressEvent('error'));
+    httpMock.expectOne(`${environment.API_BASE_URL}/products/1`).error(new ProgressEvent('error'));
 
-      vi.advanceTimersByTime(800);
+    const error = await promise.catch((reason: unknown) => reason);
 
-      httpMock
-        .expectOne(`${environment.API_BASE_URL}/products/1`)
-        .error(new ProgressEvent('error'));
-
-      const error = await promise.catch((reason: unknown) => reason);
-
-      expect(error).toBeInstanceOf(ApiError);
-      expect(error).toMatchObject({ code: 'NETWORK', status: 0 });
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ code: 'NETWORK', status: 0 });
+    httpMock.expectNone(`${environment.API_BASE_URL}/products/1`);
   });
 
   it('accepts a flat (non-envelope) response and a flat page', () => {
@@ -202,6 +190,73 @@ describe('ApiService', () => {
       .expectOne(`${environment.API_BASE_URL}/products/1`)
       .flush({ data: { id: '1', name: 'x' } });
   });
+  it('retries a 500 GET once and succeeds on the second attempt (BO-C10)', async () => {
+    vi.useFakeTimers();
+    try {
+      const promise = firstValueFrom(api.get<Product>('/products/1'));
+
+      httpMock
+        .expectOne(`${environment.API_BASE_URL}/products/1`)
+        .flush({ message: 'boom' }, { status: 500, statusText: 'Internal Server Error' });
+
+      vi.advanceTimersByTime(800);
+
+      httpMock.expectOne(`${environment.API_BASE_URL}/products/1`).flush({ id: '1', name: 'x' });
+
+      await expect(promise).resolves.toEqual({ id: '1', name: 'x' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops after one retry when a 5xx repeats (BO-C10)', async () => {
+    vi.useFakeTimers();
+    try {
+      const promise = firstValueFrom(api.get<Product>('/products/1')).catch(
+        (reason: unknown) => reason,
+      );
+
+      httpMock
+        .expectOne(`${environment.API_BASE_URL}/products/1`)
+        .flush({ message: 'boom' }, { status: 500, statusText: 'Internal Server Error' });
+
+      vi.advanceTimersByTime(800);
+
+      httpMock
+        .expectOne(`${environment.API_BASE_URL}/products/1`)
+        .flush({ message: 'boom' }, { status: 500, statusText: 'Internal Server Error' });
+
+      const error = await promise;
+      expect(error).toMatchObject({ code: 'HTTP_500', status: 500 });
+      vi.advanceTimersByTime(800);
+      httpMock.expectNone(`${environment.API_BASE_URL}/products/1`);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels a pending retry when the subscription ends and emits no error (BO-C10)', () => {
+    vi.useFakeTimers();
+    try {
+      const errors: unknown[] = [];
+      const subscription = api.get<Product>('/products/1').subscribe({
+        error: (error: unknown) => errors.push(error),
+      });
+
+      httpMock
+        .expectOne(`${environment.API_BASE_URL}/products/1`)
+        .flush({ message: 'boom' }, { status: 503, statusText: 'unavailable' });
+
+      subscription.unsubscribe();
+      vi.advanceTimersByTime(800);
+
+      httpMock.expectNone(`${environment.API_BASE_URL}/products/1`);
+      expect(errors).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('retries a transient GET once after a short pause (BO-C10)', async () => {
     vi.useFakeTimers();
     try {
@@ -243,6 +298,42 @@ describe('ApiService', () => {
 
     httpMock.expectNone(`${environment.API_BASE_URL}/products`);
     expect(error?.status).toBe(503);
+  });
+});
+
+describe('ApiService timeout (BO-C10)', () => {
+  let api: ApiService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_TIMEOUT_MS, useValue: 50 },
+      ],
+    });
+    api = TestBed.inject(ApiService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => httpMock.verify());
+
+  it('fails with a TIMEOUT ApiError after the configured timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      const promise = firstValueFrom(api.get<Product>('/products/1'));
+      const request = httpMock.expectOne(`${environment.API_BASE_URL}/products/1`);
+
+      vi.advanceTimersByTime(50);
+
+      const error = await promise.catch((reason: unknown) => reason);
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toMatchObject({ code: 'TIMEOUT', status: -1 });
+      expect(request.cancelled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

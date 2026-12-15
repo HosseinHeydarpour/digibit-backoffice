@@ -136,9 +136,9 @@ describe('PaymentsService.list (BO-102)', () => {
 
     httpMock
       .expectOne(`${environment.API_BASE_URL}/admin/payments`)
-      .flush({}, { status: 500, statusText: 'Server Error' });
+      .flush({}, { status: 400, statusText: 'Bad Request' });
 
-    await expect(pending).rejects.toMatchObject({ status: 500 });
+    await expect(pending).rejects.toMatchObject({ status: 400 });
   });
 
   it('get() calls GET /admin/payments/{id} and maps every detail field', async () => {

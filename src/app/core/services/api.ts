@@ -1,36 +1,41 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, InjectionToken, inject } from '@angular/core';
 import { environment } from '@env/environment';
 import { ApiError } from '@shared/models';
 import type { ApiResponse, Page } from '@shared/models';
-import { Observable, catchError, map, retry, throwError, timeout, timer } from 'rxjs';
+import { Observable, TimeoutError, catchError, map, retry, throwError, timeout, timer } from 'rxjs';
 
 /** Every request is bounded; a hung connection must not leave a spinner forever. */
 const REQUEST_TIMEOUT_MS = 15_000;
+
+/** Override the per-request timeout in tests or a deployment (BO-C10). */
+export const API_TIMEOUT_MS = new InjectionToken<number>('API_TIMEOUT_MS', {
+  providedIn: 'root',
+  factory: () => REQUEST_TIMEOUT_MS,
+});
 
 /** One retry for a transient GET failure, after a short pause. */
 const RETRY_DELAY_MS = 800;
 
 /**
- * Network down or a gateway/timeout fault; a 4xx is the caller's answer and a
- * plain 500 is a deterministic server bug, so neither is retried (BO-C10).
+ * Server-side faults (5xx) are worth one retry; a 4xx is the caller's answer
+ * and a network-down error (status 0) fails fast instead of making an offline
+ * user wait through a second attempt (BO-C10).
  */
 function isRetryable(error: unknown): boolean {
-  return (
-    error instanceof HttpErrorResponse &&
-    (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504)
-  );
+  return error instanceof HttpErrorResponse && error.status >= 500 && error.status < 600;
 }
 
-function retryTransient<T>(source: Observable<T>): Observable<T> {
-  return source.pipe(
-    timeout(REQUEST_TIMEOUT_MS),
-    retry({
-      count: 1,
-      delay: (error: unknown) =>
-        isRetryable(error) ? timer(RETRY_DELAY_MS) : throwError(() => error),
-    }),
-  );
+function retryTransient<T>(timeoutMs: number): (source: Observable<T>) => Observable<T> {
+  return (source) =>
+    source.pipe(
+      timeout(timeoutMs),
+      retry({
+        count: 1,
+        delay: (error: unknown) =>
+          isRetryable(error) ? timer(RETRY_DELAY_MS) : throwError(() => error),
+      }),
+    );
 }
 
 /** Anything HttpParams accepts as a value. */
@@ -54,6 +59,7 @@ const JSON_HEADERS = new HttpHeaders({ Accept: 'application/json' });
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.API_BASE_URL;
+  private readonly requestTimeoutMs = inject(API_TIMEOUT_MS);
 
   get<T>(path: string, params?: QueryParams): Observable<T> {
     return this.http
@@ -61,7 +67,7 @@ export class ApiService {
         params: toHttpParams(params),
         headers: JSON_HEADERS,
       })
-      .pipe(retryTransient, map(unwrap), catchError(throwApiError));
+      .pipe(retryTransient(this.requestTimeoutMs), map(unwrap), catchError(throwApiError));
   }
 
   /** GET a list endpoint and flatten envelope + meta into a `Page<T>`. */
@@ -71,25 +77,25 @@ export class ApiService {
         params: toHttpParams(params),
         headers: JSON_HEADERS,
       })
-      .pipe(retryTransient, map(toPage), catchError(throwApiError));
+      .pipe(retryTransient(this.requestTimeoutMs), map(toPage), catchError(throwApiError));
   }
 
   post<T>(path: string, body: unknown): Observable<T> {
     return this.http
       .post<ApiResponse<T>>(this.url(path), body, { headers: JSON_HEADERS })
-      .pipe(timeout(REQUEST_TIMEOUT_MS), map(unwrap), catchError(throwApiError));
+      .pipe(timeout(this.requestTimeoutMs), map(unwrap), catchError(throwApiError));
   }
 
   put<T>(path: string, body: unknown): Observable<T> {
     return this.http
       .put<ApiResponse<T>>(this.url(path), body, { headers: JSON_HEADERS })
-      .pipe(timeout(REQUEST_TIMEOUT_MS), map(unwrap), catchError(throwApiError));
+      .pipe(timeout(this.requestTimeoutMs), map(unwrap), catchError(throwApiError));
   }
 
   patch<T>(path: string, body: unknown): Observable<T> {
     return this.http
       .patch<ApiResponse<T>>(this.url(path), body, { headers: JSON_HEADERS })
-      .pipe(timeout(REQUEST_TIMEOUT_MS), map(unwrap), catchError(throwApiError));
+      .pipe(timeout(this.requestTimeoutMs), map(unwrap), catchError(throwApiError));
   }
 
   /**
@@ -106,7 +112,7 @@ export class ApiService {
         params: toHttpParams(params),
         headers: JSON_HEADERS,
       })
-      .pipe(timeout(REQUEST_TIMEOUT_MS), map(unwrap), catchError(throwApiError));
+      .pipe(timeout(this.requestTimeoutMs), map(unwrap), catchError(throwApiError));
   }
 
   /**
@@ -124,7 +130,7 @@ export class ApiService {
         headers: new HttpHeaders({ Accept: 'text/csv, application/octet-stream' }),
         responseType: 'blob',
       })
-      .pipe(timeout(REQUEST_TIMEOUT_MS), catchError(throwApiError));
+      .pipe(timeout(this.requestTimeoutMs), catchError(throwApiError));
   }
 
   private url(path: string): string {
@@ -252,6 +258,9 @@ export function toApiError(error: unknown): ApiError {
         : (body?.detail ?? body?.title ?? 'خطای نامشخص در ارتباط با سرور.'));
 
     return new ApiError(body?.error?.code ?? 'HTTP_' + error.status, message, error.status, fields);
+  }
+  if (error instanceof TimeoutError) {
+    return new ApiError('TIMEOUT', 'پاسخ سرور بیش از حد طول کشید. لطفاً دوباره تلاش کنید.', -1);
   }
   // Non-HTTP failure (e.g. a JSON parse error thrown by map()).
   return new ApiError('UNKNOWN', 'خطای غیرمنتظره رخ داد.', -1);

@@ -94,7 +94,7 @@ describe('paymentDetailResolver (BO-103)', () => {
 
     httpMock
       .expectOne((r) => r.url.endsWith(`/admin/payments/${RAW_DETAIL.id}`))
-      .flush({ message: 'boom' }, { status: 500, statusText: 'err' });
+      .flush({ message: 'boom' }, { status: 400, statusText: 'Bad Request' });
 
     await expect(result).resolves.toEqual({ error: PAYMENT_DETAIL_ERROR });
   });

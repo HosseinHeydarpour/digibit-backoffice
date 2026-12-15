@@ -135,25 +135,25 @@ something specific to do.
 
 هر شکست به‌صورت **`ApiError`** می‌رسد — یک نوع، همیشه:
 
-| ویژگی              | معنی                                                                                   |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| `code`             | `'VALIDATION'`، `'NOT_FOUND'`، `'NETWORK'`، `'HTTP_500'`، `'MALFORMED'`، `'UNKNOWN'` … |
-| `message`          | فارسی، آمادهٔ نمایش                                                                    |
-| `status`           | کد وضعیت HTTP؛ `0` برای قطع شبکه و `-1` برای شکست غیر-HTTP                             |
-| `fields`           | پیام هر فیلد، برای خطاهای اعتبارسنجی                                                   |
-| `isValidation`     | `true` وقتی محتوا رد شده باشد، نه خود درخواست                                          |
-| `fieldError(name)` | اولین پیام یک فیلد، یا `undefined`                                                     |
+| ویژگی              | معنی                                                                                                |
+| ------------------ | --------------------------------------------------------------------------------------------------- |
+| `code`             | `'VALIDATION'`، `'NOT_FOUND'`، `'NETWORK'`، `'TIMEOUT'`، `'HTTP_500'`، `'MALFORMED'`، `'UNKNOWN'` … |
+| `message`          | فارسی، آمادهٔ نمایش                                                                                 |
+| `status`           | کد وضعیت HTTP؛ `0` برای قطع شبکه و `-1` برای شکست غیر-HTTP                                          |
+| `fields`           | پیام هر فیلد، برای خطاهای اعتبارسنجی                                                                |
+| `isValidation`     | `true` وقتی محتوا رد شده باشد، نه خود درخواست                                                       |
+| `fieldError(name)` | اولین پیام یک فیلد، یا `undefined`                                                                  |
 
 Every failure arrives as an **`ApiError`** — one type, always:
 
-| Property           | Meaning                                                                                |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| `code`             | `'VALIDATION'`, `'NOT_FOUND'`, `'NETWORK'`, `'HTTP_500'`, `'MALFORMED'`, `'UNKNOWN'` … |
-| `message`          | Persian, ready to display                                                              |
-| `status`           | HTTP status, `0` for network-down, `-1` for a non-HTTP failure                         |
-| `fields`           | Per-field messages, for validation failures                                            |
-| `isValidation`     | `true` when the payload was rejected rather than the request                           |
-| `fieldError(name)` | First message for a field, or `undefined`                                              |
+| Property           | Meaning                                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------------------- |
+| `code`             | `'VALIDATION'`, `'NOT_FOUND'`, `'NETWORK'`, `'TIMEOUT'`, `'HTTP_500'`, `'MALFORMED'`, `'UNKNOWN'` … |
+| `message`          | Persian, ready to display                                                                           |
+| `status`           | HTTP status, `0` for network-down, `-1` for a non-HTTP failure                                      |
+| `fields`           | Per-field messages, for validation failures                                                         |
+| `isValidation`     | `true` when the payload was rejected rather than the request                                        |
+| `fieldError(name)` | First message for a field, or `undefined`                                                           |
 
 ---
 
@@ -205,10 +205,26 @@ Every failure arrives as an **`ApiError`** — one type, always:
 قالب جایی بی‌ربط خطا می‌دهد. `unwrap()` بدنه را همان‌جا در مرز رد می‌کند و اسم مشکل را
 می‌گوید، پس کنسول به علت واقعی اشاره می‌کند.
 
+### زمان انتظار، تلاش دوباره و لغو (BO-C10)
+
+- **زمان انتظار:** هر درخواست با `timeout` محدود می‌شود. مقدار پیش‌فرض ۱۵ ثانیه است و
+  با تزریق `API_TIMEOUT_MS` قابل تغییر است.
+- **تلاش دوباره:** فقط `GET` و `GET` صفحه‌بندی‌شده در خطای ۵xx یک بار بعد از ۸۰۰
+  میلی‌ثانیه دوباره تلاش می‌کنند. خطای ۴xx، قطعی شبکه (status 0) و درخواست‌های نوشتن
+  (`POST`، `PUT`، `PATCH`، `DELETE`) تکرار نمی‌شوند.
+- **لغو:** با unsubscribe شدن (مثلاً `takeUntilDestroyed` هنگام ترک کامپوننت) درخواست و
+  تایمر تلاش دوباره لغو می‌شوند و خطایی نمایش داده نمی‌شود.
+- **خطای زمان:** اگر پاسخ از حد مجاز دیرتر برسد، `ApiError` با کد `TIMEOUT` و پیام
+  فارسی برمی‌گردد.
+
+```ts
+providers: [{ provide: API_TIMEOUT_MS, useValue: 5_000 }];
+```
+
 ### چه چیزی عمداً اینجا نیست
 
-- **نه کش، نه retry، نه حذف تکراری‌ها.** این‌ها جایشان سرویس فیچر است، یا یک
-  اینترسپتور آینده، جایی که سیاست می‌تواند برای هر endpoint فرق کند.
+- **نه کش، نه حذف تکراری‌ها.** این‌ها جایشان سرویس فیچر است، یا یک اینترسپتور آینده،
+  جایی که سیاست می‌تواند برای هر endpoint فرق کند.
 - **نه ریدایرکت ۴۰۱.** تسک‌های احراز هویت (BO-D07/D08) صاحب آن هستند. ریدایرکت در
   اینترسپتور باعث می‌شود هر درخواست هم‌زمان برای ناوبری مسابقه بدهد.
 - **نه شناسهٔ `string`.** `EntityId` سراسر `string` است — به
@@ -260,10 +276,22 @@ most confusingly: the HTTP layer says success, the component receives `undefined
 the template fails somewhere unrelated. `unwrap()` refuses the body at the boundary and
 names the problem, so the console points at the real cause.
 
+### Timeout, retry and cancellation (BO-C10)
+
+- **Timeout:** every request is bounded by `timeout`. The default is 15 seconds and can
+  be overridden by providing `API_TIMEOUT_MS`.
+- **Retry:** only `GET` and paged `GET` retry once after 800 ms on a 5xx response. 4xx
+  responses, network-down errors (status 0) and write requests (`POST`, `PUT`, `PATCH`,
+  `DELETE`) are not retried.
+- **Cancellation:** unsubscribing (for example through `takeUntilDestroyed` when leaving
+  a component) cancels the request and any pending retry timer without emitting an error.
+- **Timeout error:** a response that misses the deadline surfaces as an `ApiError` with
+  code `TIMEOUT` and a Persian message.
+
 ### What is deliberately not here
 
-- **No caching, retry or deduplication.** Those belong in a feature service, or in a
-  future interceptor, where the policy can differ per endpoint.
+- **No caching or deduplication.** Those belong in a feature service, or in a future
+  interceptor, where the policy can differ per endpoint.
 - **No 401 redirect.** Auth tasks (BO-D07/D08) own it. A redirect in the interceptor
   would make every concurrent request race to navigate.
 - **No `string` ids.** `EntityId` is a `string` throughout — see

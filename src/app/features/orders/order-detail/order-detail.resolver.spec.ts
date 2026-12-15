@@ -123,8 +123,8 @@ describe('orderDetailResolver (BO-H01)', () => {
     httpMock
       .expectOne((r) => r.url.endsWith('/orders/7'))
       .flush(
-        { error: { code: 'SERVER', message: 'خطای سرور' } },
-        { status: 500, statusText: 'err' },
+        { error: { code: 'BAD_REQUEST', message: 'خطای سرور' } },
+        { status: 400, statusText: 'Bad Request' },
       );
 
     await expect(result).resolves.toEqual({ error: ORDER_DETAIL_ERROR });
