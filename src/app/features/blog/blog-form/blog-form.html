@@ -151,6 +151,7 @@
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 class="sr-only"
+                aria-label="بارگذاری تصویر داخل متن"
                 (change)="uploadInlineImage($event)"
               />
             </app-form-field>
@@ -253,7 +254,9 @@
             <p class="mt-1 text-xs text-red-600">{{ fieldError('categoryId') }}</p>
           }
           @if (categories().length === 0) {
-            <p class="mt-2 text-xs text-amber-600">هنوز دسته‌ای ساخته نشده؛ یک دسته بسازید.</p>
+            <p class="mt-2 text-xs text-amber-800 dark:text-amber-400">
+              هنوز دسته‌ای ساخته نشده؛ یک دسته بسازید.
+            </p>
           }
           @if (canManage()) {
             <button

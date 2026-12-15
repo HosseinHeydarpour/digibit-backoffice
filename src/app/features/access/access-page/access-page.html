@@ -160,7 +160,7 @@
                         [inputId]="'admin-status-' + user.id"
                         [ngModel]="user.isActive"
                         (onChange)="toggleStatus(user, statusToggle.checked())"
-                        [attr.aria-label]="'وضعیت حساب ' + user.fullName"
+                        [ariaLabel]="'وضعیت حساب ' + user.fullName"
                       />
                     } @else {
                       <span

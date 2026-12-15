@@ -379,6 +379,32 @@ describe('BlogForm (BO-L10/L11)', () => {
     expect(setSelection).toHaveBeenCalledWith(3, 0, 'user');
   });
 
+  it('P10: moves the header picker name from its wrapper to its button', async () => {
+    await mount();
+
+    const picker = document.createElement('span');
+    picker.className = 'ql-picker ql-header';
+    picker.setAttribute('aria-label', 'سطح عنوان');
+    const pickerLabel = document.createElement('span');
+    pickerLabel.className = 'ql-picker-label';
+    picker.appendChild(pickerLabel);
+    const container = document.createElement('div');
+    container.appendChild(picker);
+
+    component.onEditorInit({
+      editor: {
+        getModule: () => ({ addHandler: vi.fn(), container }),
+        getSelection: () => null,
+        getLength: () => 0,
+        insertEmbed: vi.fn(),
+        setSelection: vi.fn(),
+      },
+    });
+
+    expect(picker.hasAttribute('aria-label')).toBe(false);
+    expect(pickerLabel.getAttribute('aria-label')).toBe('سطح عنوان');
+  });
+
   // ─── U-11 · cover alt ─────────────────────────────────────────────────────
 
   it('U-11: hydrates the saved alt, previews it and sends it trimmed', async () => {

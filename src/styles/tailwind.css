@@ -14,18 +14,18 @@
      have neither a sidebar nor a hamburger. */
   --breakpoint-lg: 992px;
 
-  /* Brand scale, lifted from the reference template's compiled CSS so a tint or
-     a shade of the brand colour can be asked for by name. `--color-primary` IS
-     that palette's primary-500 — the template's own build emits #ff8229 for it,
-     which is what this project extracted — so `text-primary` and
+  /* Brand scale. The reference template's #ff8229 is only 2.48:1 against white
+     and white text on it is the same, so interactive uses move to the darker
+     burnt-orange step (#a24d15, 5.82:1). The bright 400 stays for dark surfaces
+     (dark:text-primary-400) where it is readable. `text-primary` and
      `text-primary-500` are the same colour by construction. Only the steps the
      UI actually paints are listed. */
-  --color-primary: #ff8229;
-  --color-primary-dark: #b76122;
+  --color-primary: #a24d15;
+  --color-primary-dark: #7a370c;
   --color-primary-100: #ffe1cc;
   --color-primary-400: #ff9a52;
-  --color-primary-500: #ff8229;
-  --color-primary-600: #ff6a00;
+  --color-primary-500: #a24d15;
+  --color-primary-600: #8c400f;
   --color-primary-900: #572400;
 
   --color-success: #10b981;
@@ -54,6 +54,18 @@
   --color-danger-text: #dc2626;
 
   --font-sans: 'Payda', system-ui, sans-serif;
+}
+
+/* BO-P10: on dark surfaces `text-primary` uses the light brand step. The
+   darker burnt orange is for light backgrounds; keeping the utility dark in
+   dark mode would put #a24d15 on #1e293b (2.52:1). */
+.app-dark .text-primary,
+.app-dark .dark\:text-primary,
+.app-dark .hover\:text-primary:hover,
+.app-dark .dark\:hover\:text-primary:hover,
+.app-dark .hover\:text-primary\/80:hover,
+.app-dark .group:hover .group-hover\:text-primary {
+  color: var(--color-primary-400);
 }
 
 /* ============================================================================

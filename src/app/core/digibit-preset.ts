@@ -8,6 +8,11 @@ import Aura from '@primeng/themes/aura';
  * reaches buttons, tables and focus rings without any per-component overrides.
  * The value matches `--color-primary` in src/styles/tailwind.css.
  *
+ * #ff8229 is bright but only 2.48:1 against white, so Aura's light-mode primary
+ * (500) and its hover/active steps are the accessible burnt-orange shades
+ * starting at #a24d15 (5.82:1). Aura's dark scheme uses primary.400 for primary
+ * text/outlines on #1e293b, so 400 keeps the bright brand orange.
+ *
  * The dark `formField.background` override exists because Aura's dark scheme
  * paints fields with `{surface.950}` (near-black #020617), which reads as a
  * black hole on the project's #1e293b dark cards. The project palette is
@@ -26,18 +31,21 @@ export const DIGIBIT_PRESET = definePreset(Aura, {
       100: '#ffe4d1',
       200: '#ffc9a3',
       300: '#ffae75',
-      400: '#ff9847',
-      500: '#ff8229',
-      600: '#d96b1f',
-      700: '#b76122',
-      800: '#8c4a1a',
-      900: '#6b3814',
-      950: '#3d1f0a',
+      400: '#ff9a52',
+      500: '#a24d15',
+      600: '#8c400f',
+      700: '#7a370c',
+      800: '#632c0a',
+      900: '#4a2007',
+      950: '#2b1204',
     },
     colorScheme: {
       dark: {
         formField: {
           background: '#334155',
+          // Aura's surface.400 placeholder (#a1a1aa) is 4.04:1 on #334155;
+          // slate-300 lifts it to 6.97:1 (BO-P10).
+          placeholderColor: '#cbd5e1',
         },
         // Aura paints every content surface (tables, the editor) and every
         // overlay.select panel (select, autocomplete) with zinc-900. The

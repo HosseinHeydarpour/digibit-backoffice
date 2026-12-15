@@ -83,7 +83,10 @@ const EDITOR_FORMATS = [
 
 /** The small slice of Quill the form uses, typed without importing the library. */
 interface QuillEditor {
-  getModule(name: 'toolbar'): { addHandler(format: string, handler: () => void): void };
+  getModule(name: 'toolbar'): {
+    addHandler(format: string, handler: () => void): void;
+    container?: HTMLElement;
+  };
   getSelection(focus?: boolean): { index: number; length: number } | null;
   getLength(): number;
   insertEmbed(index: number, type: string, value: string, source?: 'user' | 'api'): void;
@@ -582,7 +585,18 @@ export class BlogForm implements OnChanges {
     }
 
     this.quill = editor;
-    editor.getModule('toolbar').addHandler('image', () => this.inlineImage?.nativeElement.click());
+    const toolbar = editor.getModule('toolbar');
+    toolbar.addHandler('image', () => this.inlineImage?.nativeElement.click());
+
+    // Quill copies the header select's aria-label onto its wrapper span, which
+    // has no role, and leaves the role="button" label unnamed (BO-P10).
+    const picker = toolbar.container?.querySelector<HTMLElement>('.ql-picker.ql-header');
+    const pickerLabel = picker?.querySelector<HTMLElement>('.ql-picker-label');
+    const pickerName = picker?.getAttribute('aria-label');
+    if (picker && pickerLabel && pickerName) {
+      picker.removeAttribute('aria-label');
+      pickerLabel.setAttribute('aria-label', pickerName);
+    }
   }
 
   uploadInlineImage(event: Event): void {
