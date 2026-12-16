@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ConfirmService } from '@core/services/confirm';
@@ -446,6 +447,30 @@ describe('CustomerList status toggle (BO-I03)', () => {
     expect(component.items()![0].status).toBe('blocked');
     expect(component.blockTarget()).toBeNull();
     expect(toast.success).toHaveBeenCalledWith('حساب مشتری مسدود شد.');
+  });
+
+  it('turns the switch off after the block is confirmed without a refresh', async () => {
+    const row = component.items()![0];
+    const debug = fixture.debugElement.query(By.css('[data-toggle-customer="1"]'));
+    const toggle = debug.componentInstance as ToggleSwitch;
+
+    expect(toggle.checked()).toBe(true);
+    (debug.nativeElement as HTMLElement).click();
+    await settle(fixture);
+
+    expect(toggle.checked()).toBe(true);
+    expect(component.blockTarget()?.id).toBe(row.id);
+
+    component.blockReason.set('تخلف');
+    component.confirmBlock();
+    await settle(fixture);
+
+    expect(component.items()![0].status).toBe('blocked');
+    expect(toggle.checked()).toBe(false);
+    fixture.detectChanges();
+    const input = debug.query(By.css('input')).nativeElement as HTMLInputElement;
+    expect(input.checked).toBe(false);
+    expect(input.getAttribute('aria-checked')).toBe('false');
   });
 
   it('closing the block dialog writes the old value back and sends nothing', async () => {

@@ -469,13 +469,13 @@ export class CustomerList {
     const isActive = item.status === 'active';
 
     if (!isOnline()) {
-      toggle.writeValue(isActive);
+      this.resetToggle(toggle, isActive);
       this.toast.warning(OFFLINE_MESSAGE);
       return;
     }
 
     if (isActive) {
-      toggle.writeValue(true);
+      this.resetToggle(toggle, true);
       this.openBlockDialog(item);
       return;
     }
@@ -488,7 +488,7 @@ export class CustomerList {
     });
 
     if (!confirmed) {
-      toggle.writeValue(false);
+      this.resetToggle(toggle, false);
       return;
     }
 
@@ -500,9 +500,20 @@ export class CustomerList {
       },
       error: () => {
         this.clearOverride(item.id);
-        toggle.writeValue(false);
+        this.resetToggle(toggle, false);
       },
     });
+  }
+
+  /**
+   * Writes a rejected toggle back to both the switch and NgModel. PrimeNG flips
+   * its own model before emitting, while NgModel keeps the emitted value as its
+   * viewModel; without the matching change a later bound status change (such as
+   * confirming the block dialog) is skipped and the switch stays stale.
+   */
+  private resetToggle(toggle: ToggleSwitch, value: boolean): void {
+    toggle.writeValue(value);
+    toggle.onModelChange?.(value);
   }
 
   /** Opens the mandatory-reason dialog instead of a bare confirm. */
