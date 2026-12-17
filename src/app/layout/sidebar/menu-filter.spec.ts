@@ -1,4 +1,4 @@
-import { MENU, MENU_PERMISSIONS } from './menu';
+﻿import { MENU, MENU_PERMISSIONS } from './menu';
 import { filterMenu } from './menu-filter';
 import type { MenuGroup } from './menu.model';
 
@@ -25,7 +25,7 @@ describe('filterMenu', () => {
     const result = filterMenu(MENU, MENU_PERMISSIONS);
 
     expect(result).toHaveLength(MENU.length);
-    expect(labels(result)).toHaveLength(25);
+    expect(labels(result)).toHaveLength(26);
   });
 
   it('shows only the permitted parts for a Support role (tc 3)', () => {
@@ -67,7 +67,7 @@ describe('filterMenu', () => {
     filterMenu(MENU, ['products.view']);
 
     expect(JSON.stringify(MENU)).toBe(before);
-    expect(labels(MENU)).toHaveLength(25);
+    expect(labels(MENU)).toHaveLength(26);
   });
 
   it('returns new objects rather than the input references', () => {
@@ -86,7 +86,7 @@ describe('filterMenu', () => {
     const third = filterMenu(MENU, []);
 
     expect(first).toEqual(third);
-    expect(labels(second)).toHaveLength(25);
+    expect(labels(second)).toHaveLength(26);
   });
 
   it('shows the financial group per item grant (UI-005)', () => {
