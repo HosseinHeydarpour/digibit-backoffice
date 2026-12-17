@@ -24,8 +24,7 @@ const SHIPPING_PATH = '/shipping-methods';
  * Shipping methods reads and writes.
  *
  * Failures arrive as the global `ApiError`; the form maps a 422's `fields` under
- * the inputs, and a delete answers `deleted: false` when a method used by orders
- * was only switched off.
+ * the inputs, and a delete answers `deleted: true` once the row is gone.
  */
 @Injectable({ providedIn: 'root' })
 export class ShippingService {
@@ -46,7 +45,7 @@ export class ShippingService {
     return this.api.put<ShippingMethod>(`${SHIPPING_PATH}/${encodeURIComponent(id)}`, input);
   }
 
-  /** `DELETE /shipping-methods/:id` → removed, or switched off when orders use it. */
+  /** `DELETE /shipping-methods/:id` → removed from the catalogue. */
   remove(id: EntityId): Observable<ShippingDeleteResult> {
     return this.api.delete<ShippingDeleteResult>(`${SHIPPING_PATH}/${encodeURIComponent(id)}`);
   }

@@ -89,12 +89,9 @@ describe('ShippingService (BO-K05)', () => {
     const request = http.expectOne(`${environment.API_BASE_URL}/shipping-methods/1`);
     expect(request.request.method).toBe('DELETE');
 
-    request.flush({
-      data: { deleted: false, method: { ...METHOD, isActive: false } },
-      message: '',
-    });
+    request.flush({ data: { deleted: true }, message: '' });
 
-    expect((await promise).deleted).toBe(false);
+    expect((await promise).deleted).toBe(true);
   });
 
   it('patches the target status and the default flag', async () => {

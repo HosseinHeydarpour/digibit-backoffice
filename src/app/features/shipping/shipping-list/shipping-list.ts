@@ -26,7 +26,8 @@ type ShippingView = 'loading' | 'error' | 'empty' | 'data';
  *
  * A shop has a handful of methods, so there is no paging: one ordered list,
  * one create/edit dialog and the invariants the checkout depends on (a default
- * exists, at least one method is active, a used method is never erased).
+ * exists and at least one method is active). Existing orders keep their own
+ * shipping name and cost snapshot, so any non-default method can be erased.
  *
  * TRACE — disabling «تیپاکس» (the default):
  *   1. The switch flips visually, then `toggleStatus` reads `isDefault`.
@@ -197,7 +198,7 @@ export class ShippingList {
     });
   }
 
-  /** Delete: a used method is switched off, a default one is refused. */
+  /** Delete: the default one is refused; existing orders keep their own snapshot. */
   async removeMethod(method: ShippingMethod): Promise<void> {
     if (!this.canManage()) {
       return;
@@ -209,7 +210,7 @@ export class ShippingList {
     }
 
     const confirmed = await this.confirm.confirm({
-      message: `آیا از حذف روش ارسال «${method.name}» مطمئن هستی؟ اگر در سفارشی استفاده شده باشد، فقط غیرفعال می‌شود.`,
+      message: `آیا از حذف روش ارسال «${method.name}» مطمئن هستی؟ سفارش‌های قبلی نام و هزینهٔ همین روش را نگه می‌دارند.`,
       header: 'حذف روش ارسال',
       acceptLabel: 'حذف',
       danger: true,
@@ -222,21 +223,9 @@ export class ShippingList {
     this.removedIds.update((ids) => new Set(ids).add(method.id));
 
     this.shipping.remove(method.id).subscribe({
-      next: (result) => {
-        if (result.deleted) {
-          this.toast.success('روش ارسال حذف شد.');
-          this.reload$.next();
-          return;
-        }
-
-        this.removedIds.update((ids) => {
-          const next = new Set(ids);
-          next.delete(method.id);
-
-          return next;
-        });
-        this.setOverride(method.id, false);
-        this.toast.success('این روش در سفارش‌ها استفاده شده و غیرفعال شد.');
+      next: () => {
+        this.toast.success('روش ارسال حذف شد.');
+        this.reload$.next();
       },
       error: () => {
         this.removedIds.update((ids) => {

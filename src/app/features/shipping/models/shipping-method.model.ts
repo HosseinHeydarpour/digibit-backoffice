@@ -28,8 +28,7 @@ export interface ShippingMethodInput {
   readonly maxDays: number;
 }
 
-/** The delete answer: a method used by orders is switched off, not removed. */
+/** The delete answer; existing orders keep their own name and cost snapshot. */
 export interface ShippingDeleteResult {
   readonly deleted: boolean;
-  readonly method?: ShippingMethod;
 }

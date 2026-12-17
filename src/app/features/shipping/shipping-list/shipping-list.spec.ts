@@ -60,7 +60,7 @@ class ShippingServiceStub {
 
   removeCalls: string[] = [];
 
-  removeResult: 'deleted' | 'deactivated' | 'fail' = 'deleted';
+  removeResult: 'deleted' | 'fail' = 'deleted';
 
   defaultCalls: string[] = [];
 
@@ -80,13 +80,10 @@ class ShippingServiceStub {
       : of({ ...METHODS[0], id, isActive });
   }
 
-  remove(id: string): Observable<{ deleted: boolean; method?: ShippingMethod }> {
+  remove(id: string): Observable<{ deleted: boolean }> {
     this.removeCalls.push(id);
 
     if (this.removeResult === 'fail') return throwError(() => new Error('remove failed'));
-    if (this.removeResult === 'deactivated') {
-      return of({ deleted: false, method: { ...METHODS[0], id, isActive: false } });
-    }
 
     this.rows = this.rows.filter((method) => method.id !== id);
 
@@ -195,7 +192,7 @@ describe('ShippingList (BO-K01)', () => {
     expect(service.statusCalls).toEqual([]);
   });
 
-  it('deletes an unused method after confirmation', async () => {
+  it('deletes a method after confirmation', async () => {
     await mount();
     const row = component.methods()!.find((method) => !method.isDefault)!;
 
@@ -207,16 +204,16 @@ describe('ShippingList (BO-K01)', () => {
     expect(toast.success).toHaveBeenCalledWith('روش ارسال حذف شد.');
   });
 
-  it('keeps a used method but switches it off', async () => {
-    service.removeResult = 'deactivated';
+  it('restores the row and skips the toast when delete fails', async () => {
+    service.removeResult = 'fail';
     await mount();
     const row = component.methods()!.find((method) => !method.isDefault)!;
 
     await component.removeMethod(row);
     await settle(fixture);
 
-    expect(component.methods()!.find((method) => method.id === row.id)!.isActive).toBe(false);
-    expect(toast.success).toHaveBeenCalledWith('این روش در سفارش‌ها استفاده شده و غیرفعال شد.');
+    expect(component.methods()!.some((method) => method.id === row.id)).toBe(true);
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('refuses to delete the default method', async () => {
