@@ -12,7 +12,12 @@ import { Observable } from 'rxjs';
 export class ChatService {
   private readonly api = inject(ApiService);
 
-  list(query: string, unreadOnly: boolean, page: number, pageSize = 20): Observable<ChatConversationPage> {
+  list(
+    query: string,
+    unreadOnly: boolean,
+    page: number,
+    pageSize = 20,
+  ): Observable<ChatConversationPage> {
     return this.api.get<ChatConversationPage>('/chat/conversations', {
       query: query.trim() || undefined,
       unread: unreadOnly ? true : undefined,
@@ -29,7 +34,9 @@ export class ChatService {
   }
 
   send(id: string, body: string): Observable<ChatMessage> {
-    return this.api.post<ChatMessage>(`/chat/conversations/${encodeURIComponent(id)}/messages`, { body });
+    return this.api.post<ChatMessage>(`/chat/conversations/${encodeURIComponent(id)}/messages`, {
+      body,
+    });
   }
 
   upload(id: string, file: File, caption?: string): Observable<ChatMessage> {
@@ -40,7 +47,10 @@ export class ChatService {
       body.append('caption', caption.trim());
     }
 
-    return this.api.post<ChatMessage>(`/chat/conversations/${encodeURIComponent(id)}/attachments`, body);
+    return this.api.post<ChatMessage>(
+      `/chat/conversations/${encodeURIComponent(id)}/attachments`,
+      body,
+    );
   }
 
   markRead(id: string): Observable<void> {

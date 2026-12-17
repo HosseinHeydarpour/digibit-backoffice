@@ -48,7 +48,11 @@ export interface ChatConversationDetail {
     readonly createdAt: string;
     readonly lastMessageAt: string;
   };
-  readonly customer: { readonly id: string; readonly fullName: string; readonly phone: string } | null;
+  readonly customer: {
+    readonly id: string;
+    readonly fullName: string;
+    readonly phone: string;
+  } | null;
   readonly messages: readonly ChatMessage[];
   readonly nextBefore: string | null;
 }

@@ -187,9 +187,7 @@ export class ChatThread {
   }
 
   canSend(): boolean {
-    return (
-      !this.sending() && (this.draft().trim().length > 0 || this.selectedFile() !== null)
-    );
+    return !this.sending() && (this.draft().trim().length > 0 || this.selectedFile() !== null);
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -306,6 +304,8 @@ export class ChatThread {
   }
 
   senderLabel(message: ChatMessage): string {
-    return message.sender === 'admin' ? message.senderName || 'پشتیبانی' : message.senderName || 'مشتری';
+    return message.sender === 'admin'
+      ? message.senderName || 'پشتیبانی'
+      : message.senderName || 'مشتری';
   }
 }

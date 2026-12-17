@@ -165,6 +165,7 @@ describe('Sidebar', () => {
         { provide: TicketUnread, useValue: { count: signal(0) } },
         { provide: ContactUnread, useValue: { count: signal(0) } },
         { provide: BlogPending, useValue: { count: signal(0) } },
+        { provide: ChatRealtime, useValue: { unread: signal(0) } },
       ],
     });
     const fixture = TestBed.createComponent(Sidebar);

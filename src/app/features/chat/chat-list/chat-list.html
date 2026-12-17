@@ -1,7 +1,4 @@
-<app-page-header
-  title="گفتگوی آنلاین"
-  description="گفتگوهای زنده مشتریان و مهمان‌های فروشگاه"
-/>
+<app-page-header title="گفتگوی آنلاین" description="گفتگوهای زنده مشتریان و مهمان‌های فروشگاه" />
 
 <div class="mb-4 flex flex-wrap items-center gap-3">
   <button
@@ -120,8 +117,7 @@
                   >
                 }
                 @if (item.hasUnreadByAdmin) {
-                  <span
-                    class="rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white"
+                  <span class="rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white"
                     >جدید</span
                   >
                 }
@@ -155,7 +151,9 @@
         >
           قبلی
         </button>
-        <span class="text-gray-600 dark:text-gray-300">صفحه {{ page() }} از {{ totalPages() }}</span>
+        <span class="text-gray-600 dark:text-gray-300"
+          >صفحه {{ page() }} از {{ totalPages() }}</span
+        >
         <button
           type="button"
           class="min-h-10 rounded-lg border border-gray-300 px-3 disabled:opacity-50 dark:border-gray-600"
@@ -170,17 +168,18 @@
 </div>
 
 @if (settingsOpen()) {
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-    role="presentation"
-    (click)="closeSettings()"
-  >
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <button
+      type="button"
+      class="absolute inset-0 h-full w-full cursor-default bg-black/40"
+      aria-label="بستن تنظیمات"
+      (click)="closeSettings()"
+    ></button>
     <div
-      class="w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-gray-800"
+      class="relative w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-gray-800"
       role="dialog"
       aria-modal="true"
       aria-labelledby="chat-settings-title"
-      (click)="$event.stopPropagation()"
     >
       <div class="mb-3 flex items-center justify-between gap-3">
         <h2 id="chat-settings-title" class="text-base font-bold text-gray-900 dark:text-light">
@@ -205,7 +204,10 @@
           @if (iconPreview(); as preview) {
             <img [src]="preview" alt="آیکون فعلی چت" class="h-full w-full object-cover" />
           } @else {
-            <i class="pi pi-comments text-2xl text-gray-700 dark:text-gray-200" aria-hidden="true"></i>
+            <i
+              class="pi pi-comments text-2xl text-gray-700 dark:text-gray-200"
+              aria-hidden="true"
+            ></i>
           }
         </div>
         <div class="flex min-w-0 flex-1 flex-col gap-2">

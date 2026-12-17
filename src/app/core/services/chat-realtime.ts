@@ -1,8 +1,8 @@
 import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
-import { environment } from '@env/environment';
-import { AuthService } from '@core/services/auth';
 import { ApiService } from '@core/services/api';
+import { AuthService } from '@core/services/auth';
 import { NOTIFICATION_SOUND } from '@core/services/notification-sound.token';
+import { environment } from '@env/environment';
 import {
   HubConnection,
   HubConnectionBuilder,
