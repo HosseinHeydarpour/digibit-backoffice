@@ -107,7 +107,10 @@ const meta: Meta<ChatThread> = {
   tags: ['autodocs'],
   decorators: [
     applicationConfig({
-      providers: [provideRouter([]), { provide: ChatRealtime, useValue: new RealtimeStub() }],
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        { provide: ChatRealtime, useValue: new RealtimeStub() },
+      ],
     }),
   ],
   parameters: {
