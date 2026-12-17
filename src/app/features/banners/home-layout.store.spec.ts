@@ -12,6 +12,7 @@ function section(overrides: Partial<HomeSection> = {}): HomeSection {
     id: '1',
     type: 'slider',
     title: null,
+    subtitle: null,
     isVisible: true,
     order: 1,
     config: null,
@@ -23,6 +24,7 @@ const CUSTOM: HomeSection = section({
   id: 'c1',
   type: 'product-carousel',
   title: 'ویژه',
+  subtitle: null,
   order: 2,
   config: { source: 'newest', count: 8 },
 });
@@ -145,10 +147,12 @@ describe('HomeLayoutStore (BO-UI-02)', () => {
   it('keeps the draft valid and allows save after a real change', () => {
     load();
     store.setTitle('1', 'تیتر تازه');
+    store.setSubtitle('1', 'زیرتیتر تازه');
 
     expect(store.dirty()).toBe(true);
     expect(store.valid()).toBe(true);
     expect(store.canSave()).toBe(true);
+    expect(store.sections()[0].subtitle).toBe('زیرتیتر تازه');
   });
 
   it('disables save when a custom carousel has no title or a bad count', () => {

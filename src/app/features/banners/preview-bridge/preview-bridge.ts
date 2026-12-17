@@ -24,6 +24,7 @@ export interface PreviewSection {
   readonly id: string;
   readonly type: HomeSectionType;
   readonly title: string | null;
+  readonly subtitle: string | null;
   readonly isVisible: boolean;
 }
 
@@ -37,7 +38,8 @@ export type PanelMessage =
       readonly editable: boolean;
     }
   | { readonly type: 'select'; readonly id: string }
-  | { readonly type: 'title'; readonly id: string; readonly title: string };
+  | { readonly type: 'title'; readonly id: string; readonly title: string }
+  | { readonly type: 'subtitle'; readonly id: string; readonly subtitle: string };
 
 /** Preview → panel. */
 export type PreviewMessage =
@@ -45,6 +47,7 @@ export type PreviewMessage =
   | { readonly type: 'select'; readonly id: string }
   | { readonly type: 'reorder'; readonly ids: readonly string[] }
   | { readonly type: 'title'; readonly id: string; readonly title: string }
+  | { readonly type: 'subtitle'; readonly id: string; readonly subtitle: string }
   | { readonly type: 'navigate-blocked'; readonly url: string };
 
 /** The origin of an absolute URL, or `null` when it cannot be parsed. */
@@ -77,6 +80,8 @@ export function isPreviewMessage(value: unknown): value is PreviewMessage {
       return Array.isArray(message['ids']) && message['ids'].every((id) => typeof id === 'string');
     case 'title':
       return typeof message['id'] === 'string' && typeof message['title'] === 'string';
+    case 'subtitle':
+      return typeof message['id'] === 'string' && typeof message['subtitle'] === 'string';
     case 'navigate-blocked':
       return typeof message['url'] === 'string';
     default:

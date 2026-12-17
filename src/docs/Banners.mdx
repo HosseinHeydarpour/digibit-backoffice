@@ -41,8 +41,9 @@ and the result.
   دکمه‌های بالا/پایین جایگزین کیبوردی‌اند. Escape وسط درگ، ردیف را سر جایش برمی‌گرداند.
 - تغییرات تا «ذخیره» فقط پیش‌نویس‌اند. دکمهٔ ذخیره فقط وقتی روشن می‌شود که تغییری باشد
   و همهٔ سکشن‌ها معتبر باشند؛ ترک صفحه با پیش‌نویس تأیید می‌خواهد.
-- تیتر ثابت‌ها خالی یعنی تیتر پیش‌فرض پارشال؛ کاروسل سفارشی تیتر الزامی دارد. سقف ۸۰
-  کاراکتر برای ثابت و ۶۰ برای سفارشی است.
+- تیتر و زیرتیتر ثابت‌ها خالی یعنی متن پیش‌فرض پارشال؛ کاروسل سفارشی تیتر الزامی و زیرتیتر
+  اختیاری دارد. سقف تیتر ۸۰ کاراکتر برای ثابت و ۶۰ برای سفارشی، و سقف زیرتیتر ۲۰۰ کاراکتر
+  است. همین دو فیلد داخل پیش‌نمایش هم با کلیک مستقیم روی تیتر و زیرتیتر قابل ویرایش‌اند.
 - سکشن اسلایدر دکمهٔ «مدیریت اسلایدها» دارد که گرید بنرها را در drawer باز می‌کند؛ ذخیره
   در آن گرید پیش‌نمایش را تازه می‌کند ولی به پیش‌نویس چیدمان دست نمی‌زند.
 - دکمهٔ تمام‌صفحه کل ادیتور را روی کل پنجره می‌برد؛ دکمه یا Escape برمی‌گرداند و اسکرول
@@ -56,8 +57,10 @@ and the result.
   keyboard fallback. Escape in the middle of a drag puts the row back.
 - Edits stay drafts until «ذخیره». The save button turns on only for a changed, valid
   layout; leaving with a draft asks first.
-- An empty fixed title means the partial’s default; a custom carousel requires one. The
-  limits are 80 characters for fixed and 60 for custom.
+- An empty fixed title or subtitle means the partial’s default; a custom carousel
+  requires a title and takes an optional subtitle. The title limits are 80 characters for
+  fixed and 60 for custom; a subtitle is capped at 200 characters. Both fields are also
+  directly editable inside the preview.
 - The slider section has «مدیریت اسلایدها», which opens the banner grid in a drawer. A
   banner write refreshes the preview but never touches the layout draft.
 - Full screen fills the viewport with the whole editor; the button or Escape returns and
@@ -152,9 +155,12 @@ below the frame.
 **Logic.** Messages travel over `postMessage` and both sides check the origin: the panel
 accepts only messages from `SITE_URL` and the frame's own window. `ready` is the
 handshake; `layout` carries the sections, the selection and the editable flag; `select`,
-`reorder` and `title` send a change back. The bridge holds no admin token and never
+`reorder`, `title` and `subtitle` send a change back. The bridge holds no admin token and never
 writes to the server; the panel's `PUT /home/layout` is the only save. The script is
-injected only in `?preview=1`.
+injected only in `?preview=1`. Inline title and subtitle use `contenteditable`; each edited
+field sends its value after a short debounce, and a `layout` update only moves DOM nodes
+when the order actually changed so typing keeps focus and caret. Empty fixed title and
+subtitle fields restore the partial defaults; empty custom subtitle stays blank.
 
 **منطق میزبان / Host logic.** در بیلد production، `SITE_URL` از نام میزبان پنل مشتق
 می‌شود (`admin-staging` → `staging`) تا پیش‌نمایش پنل staging همان فروشگاه staging را باز
@@ -191,17 +197,18 @@ defaults and removes custom carousels.
 **منطق / Logic.** تغییرات تا ذخیره فقط در `HomeLayoutStore` هستند؛ یک
 `PUT /home/layout` کل آرایهٔ مرتب را می‌فرستد و سرور ۱..N را دوباره شماره‌گذاری می‌کند.
 هر یازده نوع ثابت باید دقیقاً یک بار حاضر باشند؛ وگرنه ۴۲۲ برمی‌گردد. تیتر ثابت ۱..۸۰
-(خالی یعنی پیش‌فرض) و کاروسل سفارشی ۱..۶۰ است؛ فقط کاروسل `config` کامل دارد و چهار
+(خالی یعنی پیش‌فرض) و کاروسل سفارشی ۱..۶۰ است؛ زیرتیتر روی همهٔ سکشن‌ها ۰..۲۰۰ کاراکتر
+است (خالی یعنی متن پیش‌فرض پارشال). فقط کاروسل `config` کامل دارد و چهار
 سکشن محصولی `{ collectionId }`. ذخیره کش `/home` را باطل و پیش‌نمایش را تازه می‌کند.
 نوشتن به `content.manage` نیاز دارد؛ بدون آن لیست فقط‌خواندنی است.
 
 **Logic.** Edits live only in `HomeLayoutStore` until save; one `PUT /home/layout` sends
 the whole ordered array and the server renumbers 1..N. Every fixed type must appear
-exactly once, or the answer is 422. A fixed title is 1..80 (empty means the partial’s
-default) and a custom carousel is 1..60; only the custom carousel carries the full
-`config`, while the four product sections carry `{ collectionId }`. Saving invalidates
-the `/home` cache and refreshes the preview. Writes need `content.manage`; without it the
-list is read-only.
+exactly once, or the answer is 422. A fixed title is 1..80 characters and a subtitle is
+0..200 on every section (empty means the partial’s own copy); a custom
+carousel title is 1..60. Only the custom carousel carries the full `config`, while the four
+product sections carry `{ collectionId }`. Saving invalidates the `/home` cache and
+refreshes the preview. Writes need `content.manage`; without it the list is read-only.
 
 <Canvas of={HomeSectionStories.Default} />
 
@@ -278,8 +285,10 @@ source/category/brand/count and an optional collection. An invalid value disable
 تیتر خالی سفارشی نامعتبر است. تا وقتی مقدار نامعتبر است، `canSave` خاموش می‌ماند.
 
 **Logic.** Fields have no separate form; `HomeLayoutStore` is the only source and back
-only clears the selection. An empty fixed title becomes `null` (the partial’s default); an
-empty custom title is invalid. `canSave` stays off while any value is invalid.
+only clears the selection. An empty fixed title or subtitle becomes `null` (the partial’s
+default); an empty custom title is invalid and an empty custom subtitle stays blank.
+`canSave` stays off while any value is invalid, and the subtitle is capped at 200
+characters on the server and in the input.
 
 <Canvas of={HomeSectionSettingsStories.Slider} />
 

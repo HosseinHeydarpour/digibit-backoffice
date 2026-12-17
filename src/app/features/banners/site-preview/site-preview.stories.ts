@@ -35,8 +35,14 @@ class ConnectedBridge implements Pick<
 }
 
 const SECTIONS = [
-  { id: '1', type: 'slider' as const, title: null, isVisible: true },
-  { id: '2', type: 'blog' as const, title: 'تازه‌ها', isVisible: false },
+  { id: '1', type: 'slider' as const, title: null, subtitle: null, isVisible: true },
+  {
+    id: '2',
+    type: 'blog' as const,
+    title: 'تازه‌ها',
+    subtitle: 'آخرین نوشته‌ها',
+    isVisible: false,
+  },
 ];
 
 @Component({

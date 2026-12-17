@@ -19,6 +19,7 @@ function section(overrides: Partial<HomeSection> = {}): HomeSection {
     id: '1',
     type: 'slider',
     title: null,
+    subtitle: null,
     isVisible: true,
     order: 1,
     config: null,
@@ -33,6 +34,7 @@ const CUSTOM = section({
   id: 'c1',
   type: 'product-carousel',
   title: 'ویژه',
+  subtitle: null,
   order: 4,
   config: { source: 'newest', count: 8 },
 });
@@ -300,6 +302,15 @@ describe('HomeSectionList (BO-SL-01..09)', () => {
     bridge.incoming.set({ type: 'title', id: '1', title: 'تازه' });
     fixture.detectChanges();
     expect(component.store.sections().find((row) => row.id === '1')?.title).toBe('تازه');
+
+    bridge.incoming.set({ type: 'subtitle', id: '1', subtitle: 'زیرتیتر تازه' });
+    fixture.detectChanges();
+    expect(component.store.sections().find((row) => row.id === '1')?.subtitle).toBe('زیرتیتر تازه');
+    expect(bridge.sent).toContainEqual({
+      type: 'subtitle',
+      id: '1',
+      subtitle: 'زیرتیتر تازه',
+    });
   });
 
   it('selects a row and asks the frame to highlight it', async () => {

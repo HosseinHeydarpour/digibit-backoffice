@@ -17,6 +17,7 @@ function section(overrides: Partial<HomeSection> = {}): HomeSection {
     id: '1',
     type: 'slider',
     title: null,
+    subtitle: null,
     isVisible: true,
     order: 1,
     config: null,
@@ -28,6 +29,7 @@ const CUSTOM = section({
   id: 'c1',
   type: 'product-carousel',
   title: 'ویژه',
+  subtitle: null,
   order: 2,
   config: { source: 'newest', count: 8 },
 });

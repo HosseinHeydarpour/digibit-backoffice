@@ -29,9 +29,10 @@ export function isCustomSection(section: Pick<HomeSection, 'type'>): boolean {
   return section.type === CUSTOM_TYPE;
 }
 
-/** The server's title limits: a custom carousel 60, a fixed heading 80. */
+/** The server's title and subtitle limits: a custom carousel 60, a fixed heading 80. */
 export const FIXED_TITLE_MAX = 80;
 export const CUSTOM_TITLE_MAX = 60;
+export const SUBTITLE_MAX = 200;
 
 export function sectionTitleMax(section: Pick<HomeSection, 'type'>): number {
   return isCustomSection(section) ? CUSTOM_TITLE_MAX : FIXED_TITLE_MAX;
@@ -61,6 +62,28 @@ export function setSectionTitle(
   return rows.map((row) => (row.id === id ? { ...row, title: next } : row));
 }
 
+/**
+ * Sets one row's subtitle, clamped to 200 characters. Empty becomes `null` so
+ * a fixed section falls back to the partial's own subtitle; the raw text is
+ * kept while typing so spaces between words survive until save.
+ */
+export function setSectionSubtitle(
+  rows: readonly HomeSection[],
+  id: HomeSection['id'],
+  subtitle: string,
+): readonly HomeSection[] {
+  const target = rows.find((row) => row.id === id);
+
+  if (target === undefined) {
+    return rows;
+  }
+
+  const clamped = subtitle.slice(0, SUBTITLE_MAX);
+  const next = clamped.trim() === '' ? null : clamped;
+
+  return rows.map((row) => (row.id === id ? { ...row, subtitle: next } : row));
+}
+
 /** Replaces one row's config; the caller passes the whole object or null. */
 export function setSectionConfig(
   rows: readonly HomeSection[],
@@ -71,7 +94,7 @@ export function setSectionConfig(
 }
 
 export interface SectionIssue {
-  readonly field: 'title' | 'config' | 'source' | 'category' | 'brand' | 'count';
+  readonly field: 'title' | 'subtitle' | 'config' | 'source' | 'category' | 'brand' | 'count';
   readonly message: string;
 }
 
@@ -81,6 +104,14 @@ export interface SectionIssue {
  */
 export function sectionIssue(section: HomeSection): SectionIssue | null {
   const title = section.title?.trim() ?? '';
+  const subtitle = section.subtitle?.trim() ?? '';
+
+  if (subtitle.length > SUBTITLE_MAX) {
+    return {
+      field: 'subtitle',
+      message: `زیرتیتر حداکثر ${SUBTITLE_MAX} کاراکتر است.`,
+    };
+  }
 
   if (isCustomSection(section)) {
     if (title.length === 0) {
@@ -206,6 +237,7 @@ export function toSavePayload(rows: readonly HomeSection[]): HomeSectionInput[] 
     id: isTempId(row.id) ? null : row.id,
     type: row.type,
     title: row.title === null ? null : row.title.trim() || null,
+    subtitle: row.subtitle === null ? null : row.subtitle.trim() || null,
     isVisible: row.isVisible,
     config: toConfig(row),
   }));
@@ -222,6 +254,7 @@ export function layoutSignature(rows: readonly HomeSection[]): string {
       row.id,
       row.type,
       row.title ?? '',
+      row.subtitle ?? '',
       row.isVisible,
       row.config ?? null,
     ]),

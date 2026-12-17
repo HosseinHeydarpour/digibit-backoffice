@@ -17,7 +17,13 @@ import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 
-import { isCustomSection, sectionIssue, sectionTitleMax, type SectionIssue } from '../home-layout';
+import {
+  isCustomSection,
+  sectionIssue,
+  sectionTitleMax,
+  SUBTITLE_MAX,
+  type SectionIssue,
+} from '../home-layout';
 import { HomeLayoutStore } from '../home-layout.store';
 import { homeSectionIcon, homeSectionLabel, supportsCollection } from '../home-section-meta';
 import type { CarouselSource, HomeSection, HomeSectionConfig } from '../models/home-section.model';
@@ -59,6 +65,10 @@ export class HomeSectionSettings implements OnInit {
 
   readonly titleTouched = signal(false);
 
+  readonly subtitleTouched = signal(false);
+
+  readonly subtitleMax = SUBTITLE_MAX;
+
   readonly categories = signal<SelectOption<EntityId>[]>([]);
 
   readonly brands = signal<SelectOption<EntityId>[]>([]);
@@ -97,6 +107,11 @@ export class HomeSectionSettings implements OnInit {
     }
 
     return this.titleTouched() || this.custom() ? issue.message : null;
+  });
+
+  readonly subtitleError = computed(() => {
+    const issue = this.issue();
+    return issue?.field === 'subtitle' ? issue.message : null;
   });
 
   readonly countError = computed(() => {
@@ -186,6 +201,10 @@ export class HomeSectionSettings implements OnInit {
 
   onTitle(value: string): void {
     this.store.setTitle(this.section().id, value);
+  }
+
+  onSubtitle(value: string): void {
+    this.store.setSubtitle(this.section().id, value);
   }
 
   onVisible(isVisible: boolean): void {

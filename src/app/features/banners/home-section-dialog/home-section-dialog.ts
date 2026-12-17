@@ -261,6 +261,7 @@ export class HomeSectionDialog implements OnChanges {
       id: current?.id ?? newSectionId(),
       type: 'product-carousel',
       title: value.title.trim(),
+      subtitle: null,
       isVisible: current?.isVisible ?? true,
       order: current?.order ?? 0,
       config: {

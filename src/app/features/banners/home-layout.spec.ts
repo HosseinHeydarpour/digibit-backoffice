@@ -9,8 +9,10 @@ import {
   newSectionId,
   removeSection,
   sectionTitleMax,
+  setSectionSubtitle,
   setSectionTitle,
   setSectionVisibility,
+  SUBTITLE_MAX,
   toSavePayload,
 } from './home-layout';
 import type { HomeSection } from './models/home-section.model';
@@ -20,6 +22,7 @@ function section(overrides: Partial<HomeSection> = {}): HomeSection {
     id: '1',
     type: 'slider',
     title: null,
+    subtitle: null,
     isVisible: true,
     order: 1,
     config: null,
@@ -80,6 +83,7 @@ describe('home-layout (BO-L25)', () => {
       id: '1',
       type: 'slider',
       title: 'تازه‌ترین‌ها',
+      subtitle: null,
       isVisible: true,
       config: null,
     });
@@ -94,6 +98,14 @@ describe('home-layout (BO-L25)', () => {
     expect(setSectionTitle(rows, '2', '   ')[1].title).toBeNull();
     expect(setSectionTitle(rows, '2', 'ع'.repeat(100))[1].title).toHaveLength(80);
     expect(sectionTitleMax(rows[0])).toBe(80);
+  });
+
+  it('sets a fixed subtitle, clears it to null, and clamps it to 200', () => {
+    const next = setSectionSubtitle(rows, '2', '  زیرتیتر تازه  ');
+
+    expect(next[1].subtitle).toBe('  زیرتیتر تازه  ');
+    expect(setSectionSubtitle(rows, '2', '   ')[1].subtitle).toBeNull();
+    expect(setSectionSubtitle(rows, '2', 'ع'.repeat(220))[1].subtitle).toHaveLength(SUBTITLE_MAX);
   });
 
   it('allows an empty custom title as an invalid draft and clamps it to 60', () => {

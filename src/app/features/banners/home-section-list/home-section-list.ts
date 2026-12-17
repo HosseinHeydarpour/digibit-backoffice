@@ -96,6 +96,16 @@ export class HomeSectionList {
             this.bridge.send({ type: 'title', id: message.id, title: message.title });
           }
           break;
+        case 'subtitle':
+          if (this.editable()) {
+            this.store.setSubtitle(message.id, message.subtitle);
+            this.bridge.send({
+              type: 'subtitle',
+              id: message.id,
+              subtitle: message.subtitle,
+            });
+          }
+          break;
         case 'navigate-blocked':
           this.notifyBlockedLink();
           break;

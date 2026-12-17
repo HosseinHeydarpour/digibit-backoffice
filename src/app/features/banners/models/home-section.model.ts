@@ -49,6 +49,7 @@ export interface HomeSection {
    * differ: 60 for a custom carousel, 80 for a fixed one.
    */
   readonly title: string | null;
+  readonly subtitle: string | null;
   readonly isVisible: boolean;
   readonly order: number;
   readonly config: HomeSectionConfig | null;
@@ -60,6 +61,7 @@ export interface HomeSectionInput {
   readonly id: EntityId | null;
   readonly type: HomeSectionType;
   readonly title: string | null;
+  readonly subtitle: string | null;
   readonly isVisible: boolean;
   readonly config: HomeSectionConfig | null;
 }

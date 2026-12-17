@@ -30,6 +30,7 @@ const EDIT_SECTION: HomeSection = {
   id: 'c1',
   type: 'product-carousel',
   title: 'پیشنهادهای ویژه',
+  subtitle: null,
   isVisible: false,
   order: 4,
   config: { source: 'category', categoryId: '2', count: 6 },
@@ -145,6 +146,7 @@ describe('HomeSectionDialog (BO-L35)', () => {
     expect(saved.mock.calls[0][0]).toMatchObject({
       type: 'product-carousel',
       title: 'پیشنهادهای تازه',
+      subtitle: null,
       isVisible: true,
       config: { source: 'newest', categoryId: null, brandId: null, count: 10 },
     });
@@ -212,6 +214,7 @@ describe('HomeSectionDialog (BO-L35)', () => {
       id: 'c1',
       type: 'product-carousel',
       title: 'پیشنهادهای ویژه',
+      subtitle: null,
       isVisible: false,
       order: 4,
       config: { source: 'category', categoryId: '2', count: 6 },

@@ -15,6 +15,7 @@ const SLIDER: HomeSection = {
   id: '1',
   type: 'slider',
   title: null,
+  subtitle: null,
   isVisible: true,
   order: 1,
   config: null,
@@ -24,6 +25,7 @@ const NEWEST: HomeSection = {
   id: '2',
   type: 'newest',
   title: null,
+  subtitle: null,
   isVisible: true,
   order: 2,
   config: null,
@@ -33,6 +35,7 @@ const CUSTOM: HomeSection = {
   id: 'c1',
   type: 'product-carousel',
   title: 'ویژه',
+  subtitle: null,
   isVisible: true,
   order: 3,
   config: { source: 'category', categoryId: 'cat-1', count: 8 },
@@ -125,6 +128,7 @@ describe('HomeSectionSettings (BO-SS-01..07)', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelector('[data-settings-title]')).not.toBeNull();
+    expect(element.querySelector('[data-settings-subtitle]')).not.toBeNull();
     expect(element.querySelector('[data-settings-visible]')).not.toBeNull();
     expect(element.querySelector('[data-settings-source]')).toBeNull();
     expect(element.querySelector('[data-manage-slides]')).toBeNull();
@@ -146,6 +150,17 @@ describe('HomeSectionSettings (BO-SS-01..07)', () => {
 
     expect(store.sections()[0].title).toBe('تیتر تازه');
     expect(store.dirty()).toBe(true);
+  });
+
+  it('writes the subtitle into the store, clears it and marks it dirty', () => {
+    mount();
+    component.onSubtitle('زیرتیتر تازه');
+
+    expect(store.sections()[0].subtitle).toBe('زیرتیتر تازه');
+    expect(store.dirty()).toBe(true);
+
+    component.onSubtitle('   ');
+    expect(store.sections()[0].subtitle).toBeNull();
   });
 
   it('keeps an empty fixed title as null and an empty custom title invalid', () => {

@@ -79,8 +79,14 @@ describe('SitePreview (BO-UI-04)', () => {
     const frame = fixture.nativeElement.querySelector('iframe') as HTMLIFrameElement;
 
     fixture.componentRef.setInput('sections', [
-      { id: '1', type: 'slider', title: null, isVisible: true },
-      { id: '2', type: 'blog', title: 'تازه', isVisible: false },
+      { id: '1', type: 'slider', title: null, subtitle: null, isVisible: true },
+      {
+        id: '2',
+        type: 'blog',
+        title: 'تازه',
+        subtitle: 'زیرتیتر تازه',
+        isVisible: false,
+      },
     ]);
     fixture.componentRef.setInput('selectedId', '2');
     fixture.componentRef.setInput('editable', true);
@@ -100,8 +106,20 @@ describe('SitePreview (BO-UI-04)', () => {
     expect(send).toHaveBeenCalledWith({
       type: 'layout',
       sections: [
-        { id: '1', type: 'slider', title: null, isVisible: true },
-        { id: '2', type: 'blog', title: 'تازه', isVisible: false },
+        {
+          id: '1',
+          type: 'slider',
+          title: null,
+          subtitle: null,
+          isVisible: true,
+        },
+        {
+          id: '2',
+          type: 'blog',
+          title: 'تازه',
+          subtitle: 'زیرتیتر تازه',
+          isVisible: false,
+        },
       ],
       selectedId: '2',
       editable: true,

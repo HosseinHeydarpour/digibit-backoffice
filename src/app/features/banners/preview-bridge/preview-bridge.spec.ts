@@ -32,6 +32,8 @@ describe('PreviewBridgeService', () => {
     expect(isPreviewMessage({ type: 'select', id: '1' })).toBe(true);
     expect(isPreviewMessage({ type: 'reorder', ids: ['1', '2'] })).toBe(true);
     expect(isPreviewMessage({ type: 'title', id: '1', title: 'تازه' })).toBe(true);
+    expect(isPreviewMessage({ type: 'subtitle', id: '1', subtitle: 'زیرتیتر' })).toBe(true);
+    expect(isPreviewMessage({ type: 'subtitle', id: '1' })).toBe(false);
     expect(isPreviewMessage({ type: 'ready', extra: true })).toBe(true);
     expect(isPreviewMessage({ type: 'select' })).toBe(false);
     expect(isPreviewMessage({ type: 'reorder', ids: [1, 2] })).toBe(false);

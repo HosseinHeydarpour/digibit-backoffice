@@ -12,6 +12,7 @@ import {
   moveSection,
   removeSection,
   setSectionConfig,
+  setSectionSubtitle,
   setSectionTitle,
   setSectionVisibility,
   toSavePayload,
@@ -164,6 +165,10 @@ export class HomeLayoutStore {
 
   setTitle(id: EntityId, title: string): void {
     this.sections.set(setSectionTitle(this.sections(), id, title));
+  }
+
+  setSubtitle(id: EntityId, subtitle: string): void {
+    this.sections.set(setSectionSubtitle(this.sections(), id, subtitle));
   }
 
   setConfig(id: EntityId, config: HomeSectionConfig | null): void {
