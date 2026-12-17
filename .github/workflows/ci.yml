@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -73,7 +73,7 @@ jobs:
       # The pin keeps the verified contract reproducible. Update it together with
       # the backend contract, not on every backend push.
       - name: Pin the backend contract commit
-        run: git -C backend checkout --quiet ce9863d
+        run: git -C backend checkout --quiet 8e67c07
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -120,3 +120,4 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
