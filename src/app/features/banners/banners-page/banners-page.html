@@ -42,6 +42,19 @@
           type="button"
           severity="secondary"
           [outlined]="true"
+          (click)="openMenus('header')"
+          class="max-sm:min-h-11"
+          data-open-menus
+        >
+          <i class="pi pi-list text-xs" aria-hidden="true"></i>
+          منوها
+        </button>
+
+        <button
+          pButton
+          type="button"
+          severity="secondary"
+          [outlined]="true"
           [loading]="store.resetting()"
           [disabled]="store.saving() || store.resetting()"
           (click)="resetLayout()"
@@ -174,6 +187,7 @@
         class="flex min-h-0 flex-1 flex-col"
         [editable]="canManage()"
         (manageSlides)="openSlides()"
+        (openMenu)="openMenusFor($event)"
       />
     </aside>
 
@@ -205,7 +219,25 @@
       class="flex min-h-0 flex-col"
       [editable]="canManage()"
       (manageSlides)="openSlides()"
+      (openMenu)="openMenusFor($event)"
     />
+  }
+</p-drawer>
+
+<p-drawer
+  id="menus-drawer"
+  [visible]="menuOpen()"
+  (visibleChange)="onMenuDrawerVisibility($event)"
+  position="left"
+  appendTo="body"
+  [modal]="true"
+  [blockScroll]="true"
+  [style]="{ width: 'min(95vw, 560px)' }"
+  header="مدیریت هدر و فوتر"
+  data-menus-drawer
+>
+  @if (menuOpen()) {
+    <app-menu-manager [initialTab]="menuTab()" (saved)="onMenusSaved()" />
   }
 </p-drawer>
 

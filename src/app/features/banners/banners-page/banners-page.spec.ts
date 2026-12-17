@@ -4,6 +4,8 @@ import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
 import { ApiError } from '@shared/models';
+import type { MenuLayout, MenuLinkTargets } from '@shared/models/menu.model';
+import { MenusService } from '@shared/services/menus';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 
 import type { HomeSection } from '../models/home-section.model';
@@ -35,6 +37,27 @@ const CUSTOM = section({
 });
 
 const LAYOUT = { sections: [section(), CUSTOM] };
+
+const MENUS: MenuLayout = {
+  header: { items: [{ label: 'صفحه اصلی', href: '/', icon: 'home' }] },
+  footer: {
+    columns: [
+      { title: 'راهنما', links: [{ label: 'سوالات', href: '/faq' }] },
+      { title: 'قوانین', links: [] },
+      { title: 'درباره', links: [] },
+      { title: 'حساب', links: [] },
+    ],
+  },
+};
+
+const MENU_TARGETS: MenuLinkTargets = {
+  fixedTargets: [{ label: 'خانه', value: '/' }],
+  categories: [],
+  products: [],
+  pages: [],
+  blogCategories: [],
+  blogPosts: [],
+};
 
 class LayoutStub {
   rows: readonly HomeSection[] = LAYOUT.sections;
@@ -112,6 +135,14 @@ describe('BannersPage (BO-UI-03..07)', () => {
             upload: () => of({ url: '' }),
             create: () => of(null),
             update: () => of(null),
+          },
+        },
+        {
+          provide: MenusService,
+          useValue: {
+            get: () => of(MENUS),
+            save: (next: MenuLayout) => of(next),
+            linkTargets: () => of(MENU_TARGETS),
           },
         },
         { provide: ToastService, useValue: toast },
@@ -292,6 +323,34 @@ describe('BannersPage (BO-UI-03..07)', () => {
 
     expect(fixture.componentInstance.fullscreen()).toBe(false);
     expect(document.body.style.overflow).toBe('');
+  });
+
+  it('opens the shared menu drawer from the topbar and refreshes the preview after save', () => {
+    mount();
+    const page = fixture.componentInstance;
+    const element = fixture.nativeElement as HTMLElement;
+
+    (element.querySelector('[data-open-menus]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(page.menuOpen()).toBe(true);
+    expect(document.body.querySelector('app-menu-manager')).not.toBeNull();
+
+    page.onMenusSaved();
+    fixture.detectChanges();
+
+    expect(page.menuOpen()).toBe(false);
+  });
+
+  it('opens the menu drawer on the footer tab when the preview reports it', () => {
+    mount();
+    const page = fixture.componentInstance;
+
+    page.openMenusFor('footer');
+    fixture.detectChanges();
+
+    expect(page.menuOpen()).toBe(true);
+    expect(page.menuTab()).toBe('footer');
   });
 
   it('hides every write control without content.manage', () => {

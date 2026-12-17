@@ -48,7 +48,8 @@ export type PreviewMessage =
   | { readonly type: 'reorder'; readonly ids: readonly string[] }
   | { readonly type: 'title'; readonly id: string; readonly title: string }
   | { readonly type: 'subtitle'; readonly id: string; readonly subtitle: string }
-  | { readonly type: 'navigate-blocked'; readonly url: string };
+  | { readonly type: 'navigate-blocked'; readonly url: string }
+  | { readonly type: 'selectMenu'; readonly region: 'header' | 'footer' };
 
 /** The origin of an absolute URL, or `null` when it cannot be parsed. */
 export function originOf(url: string): string | null {
@@ -84,6 +85,8 @@ export function isPreviewMessage(value: unknown): value is PreviewMessage {
       return typeof message['id'] === 'string' && typeof message['subtitle'] === 'string';
     case 'navigate-blocked':
       return typeof message['url'] === 'string';
+    case 'selectMenu':
+      return message['region'] === 'header' || message['region'] === 'footer';
     default:
       return false;
   }

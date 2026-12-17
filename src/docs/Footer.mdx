@@ -1,75 +1,89 @@
 import { Canvas, Meta } from '@storybook/addon-docs/blocks';
 
 import * as FooterStories from '../app/features/footer/footer-page/footer-page.stories';
+import * as MenuManagerStories from '../app/shared/components/menu-manager/menu-manager.stories';
 
 <Meta title="Features/Footer" />
 
-# فوتر / Footer
+# مدیریت منوها / Menu management
 
-ویرایشگر فوتر در مسیر `/footer` زیر منوی «محتوا». چهار ستون فوتر هر کدام یک تیتر و یک فهرست
-مرتب از منوها دارند. هر منو یک عنوان و یک صفحهٔ مقصد دارد و مقصد فقط از فهرست صفحه‌های زندهٔ
-سایت انتخاب می‌شود. ذخیره با دسترسی `content.manage` انجام می‌شود و ترک صفحه با تغییر ذخیره‌نشده
-تأیید می‌گیرد.
+صفحهٔ «مدیریت منوها» در مسیر `/menus` زیر منوی «محتوا» دو بخش دارد: منوی هدر و منوی فوتر.
+منوی هدر فهرست مرتبی از آیتم‌هاست که هر کدام عنوان، صفحهٔ مقصد و آیکون دارند. فوتر چهار ستون
+دارد و هر ستون یک تیتر و فهرست مرتبی از منوها دارد. مسیر قدیمی `/footer` به `/menus` هدایت
+می‌شود.
 
-The footer editor lives at `/footer` under the Content menu. The four footer columns each have
-a heading and an ordered list of menu links. Every link has a label and a destination chosen
-from the live storefront pages. Saving needs `content.manage`, and leaving with unsaved edits
-asks first.
+The menu management page lives at `/menus` under the Content menu and has two parts: the header
+menu and the footer menu. The header menu is an ordered list of items with a label, a destination
+page and an icon. The footer has four columns, each with a heading and an ordered list of menu
+links. The old `/footer` path redirects to `/menus`.
 
 ## کاربرد / Use case
 
-از این صفحه استفاده کنید تا تیتر ستون‌های فوتر عوض شود یا منوی هر ستون به صفحهٔ موجود دیگری
-از سایت وصل شود. برای تغییر خود متن صفحه‌ها از «صفحات»، «سوالات متداول» یا «وبلاگ» استفاده کنید.
+از این صفحه استفاده کنید تا منوی بالای سایت یا ستون‌های فوتر را عوض کنید و هر آیتم را به یکی
+از صفحه‌های زندهٔ سایت وصل کنید. همین ویرایشگر درون «چیدمان سایت» (`/editor`) هم به صورت drawer
+باز می‌شود تا بدون ترک ادیتور، هدر و فوتر را کنترل کنید. برای تغییر خود متن صفحه‌ها از
+«صفحات»، «سوالات متداول» یا «وبلاگ» استفاده کنید.
 
-Use it to change a footer column heading or point its menu links at another live page. To edit
-the destination pages themselves, use Pages, FAQ or Blog.
+Use it to change the header menu or footer columns and point every item at a live storefront
+page. The same editor opens as a drawer inside Site Layout (`/editor`) so header and footer can
+be edited without leaving the editor. To edit the destination pages themselves, use Pages, FAQ or
+Blog.
 
 ## نحوهٔ استفاده / How to use
 
-- **تیتر ستون:** عنوان دلخواه را در فیلد «تیتر ستون» بنویسید. حداکثر ۸۰ کاراکتر.
-- **منوها:** هر منو دو فیلد دارد: «عنوان منو» و «صفحه مقصد». عنوان هم حداکثر ۸۰ کاراکتر است.
-- **افزودن و حذف:** دکمهٔ «افزودن منو» یک ردیف خالی به همان ستون اضافه می‌کند؛ هر ستون حداکثر
-  ۱۲ منو دارد. دکمهٔ سطل زباله منو را از پیش‌نویس حذف می‌کند.
-- **ذخیره:** دکمهٔ «ذخیره» بالای صفحه فقط وقتی فعال است که تغییری وجود داشته باشد. خطاهای
-  اعتبارسنجی زیر همان فیلد و خطای سرور بالای صفحه دیده می‌شوند.
+- **منوی هدر:** در تب «منوی هدر» عنوان، صفحهٔ مقصد و آیکون هر آیتم را ویرایش کنید. با
+  «افزودن آیتم» تا ۱۰ آیتم اضافه می‌شود و سطل زباله آیتم را از پیش‌نویس حذف می‌کند.
+- **منوی فوتر:** در تب «منوی فوتر» تیتر چهار ستون و عنوان و صفحهٔ مقصد هر منو را ویرایش کنید.
+  هر ستون حداکثر ۱۲ منو دارد.
+- **گزینه‌های مقصد:** هر انتخابگر فقط صفحه‌های زندهٔ سایت را نشان می‌دهد: مسیرهای ثابت (شامل
+  سبد خرید، ورود، ثبت‌نام و صفحه‌های پروفایل)، صفحه‌های محتوایی، دسته‌ها، محصولات، دسته‌های
+  وبلاگ و مقاله‌ها. اگر فهرست دریافت نشود، مسیرهای اصلی و آدرس فعلی هر آیتم باقی می‌مانند.
+- **ذخیره:** دکمهٔ «ذخیره» بالای ویرایشگر فقط وقتی فعال است که تغییری باشد. خطاهای فیلد زیر
+  همان فیلد و خطای سرور بالای فرم دیده می‌شوند. در «چیدمان سایت» با ذخیرهٔ موفق، پیش‌نمایش
+  تازه می‌شود و کلیک روی منوی هدر یا فوتر داخل پیش‌نمایش همین drawer را باز می‌کند.
 
-- **Heading:** type the column title in «تیتر ستون», up to 80 characters.
-- **Menus:** each row edits «عنوان منو» and «صفحه مقصد», both required.
-- **Add and remove:** «افزودن منو» adds an empty row up to 12 links per column; the trash
-  button removes a row from the draft.
-- **Save:** enabled only when something changed. Field errors appear under the field and
-  server failures above the form.
+- **Header menu:** on the «منوی هدر» tab edit each item's label, destination page and icon.
+  «افزودن آیتم» adds an item up to 10 and the trash button removes one from the draft.
+- **Footer menu:** on the «منوی فوتر» tab edit the four column headings plus every menu label
+  and destination. Each column holds at most 12 links.
+- **Destination options:** each picker lists live storefront pages only: fixed routes (including
+  cart, login, register and profile pages), content pages, categories, products, blog categories
+  and posts. If the list fails to load, the main routes and each current href stay selectable.
+- **Save:** the top Save button is enabled only after a change. Field errors appear under the
+  field and server failures above the form. Inside Site Layout a successful save refreshes the
+  preview, and clicking the header or footer menu in the preview opens this drawer.
 
 ## منطق / Logic
 
-- **پیش‌نویس جدا از خط پایه.** `FooterPage` یک کپی از پاسخ سرور نگه می‌دارد و تغییرها را روی
-  کپی محلی اعمال می‌کند؛ `dirty` با مقایسهٔ امضای بدون فاصلهٔ دو طرف حساب می‌شود.
-- **اعتبارسنجی دو لایه.** `footer-layout.ts` همان قواعد سرور را در مرورگر تکرار می‌کند: چهار
-  ستون، تیتر و عنوان غیرخالی و حداکثر ۸۰ کاراکتر، حداکثر ۱۲ منو، و آدرس داخلی شروع‌شده با `/`.
-  سرور علاوه بر این بررسی می‌کند که صفحهٔ مقصد واقعاً زنده باشد و خطای هر فیلد را با کلید
-  `columns[i].links[j].href` برمی‌گرداند.
-- **فهرست مقصدها.** `GET /api/v1/admin/banners/link-targets` هم فهرست صفحه‌های زنده را می‌دهد:
-  مسیرهای ثابت (از جمله سبد خرید، ورود، ثبت‌نام و پروفایل)، صفحه‌های محتوایی، دسته‌ها، محصولات،
-  دسته‌های وبلاگ و مقاله‌ها. اگر این درخواست شکست بخورد، مسیرهای اصلی و آدرس فعلی هر منو
-  نمایش داده می‌شوند تا مقدار فعلی از بین نرود.
-- **ذخیره.** `PUT /api/v1/admin/footer` هر چهار ستون را یک‌جا ذخیره می‌کند و پاسخ همان شکل
-  چیدمان ذخیره‌شده است؛ پاسخ موفق خط پایه را تازه و فرم را پاک می‌کند.
-- **سرور و فروشگاه.** چیدمان در `StoreSettings.FooterJson` ذخیره می‌شود؛ اگر خالی یا خراب
-  باشد، پارشال فوتر چهار ستون پیش‌فرض را نشان می‌دهد.
+- **یک ویرایشگر مشترک.** `MenuManager` در `shared/components/menu-manager` یک بار نوشته شده و
+  هم صفحهٔ `/menus` و هم drawer ادیتور از آن استفاده می‌کنند. بنابراین قواعد اعتبارسنجی و
+  نمایش خطاها در هر دو جا یکی است.
+- **ذخیرهٔ اتمیک.** `GET/PUT /api/v1/admin/menus` هر دو بخش را با هم برمی‌گرداند و ذخیره
+  می‌کند. خطاها با کلیدهای `header.items[i].field` و `footer.columns[i].links[j].field`
+  برمی‌گردند تا مستقیم به همان کنترل نگاشت شوند. ذخیره در `StoreSettings.HeaderJson` و
+  `StoreSettings.FooterJson` می‌نشیند و نبود یا خرابی هر کدام به پیش‌فرض خودش برمی‌گردد.
+- **اعتبارسنجی دو لایه.** `menu-layout.ts` همان قواعد ساختاری سرور را در مرورگر تکرار می‌کند:
+  عنوان و لینک ۱ تا ۸۰ کاراکتر، حداکثر ۱۰ آیتم هدر، چهار ستون فوتر، حداکثر ۱۲ منو در هر ستون
+  و آدرس داخلی شروع‌شده با `/`. سرور علاوه بر این زنده‌بودن هر مقصد را با همان
+  `BannerLinkTarget` بررسی می‌کند.
+- **رندر استورفرانت.** `_HeaderArino` و `_MobileMenu` آیتم‌های هدر را با آیکون‌های مجاز و
+  نشان تیکت رندر می‌کنند و `_FooterArino` ستون‌ها و لینک‌های فوتر را از `StorefrontInfo`
+  می‌خواند.
 
-- **Draft behind a baseline.** `FooterPage` keeps a copy of the server answer and edits the
-  local copy; `dirty` compares trimmed signatures.
-- **Two validation layers.** `footer-layout.ts` mirrors the server shape rules: four columns,
-  non-empty headings and labels up to 80 characters, at most 12 links per column and `/` paths.
-  The server also verifies every destination is live and key errors by
-  `columns[i].links[j].href`.
-- **Target list.** The shared storefront link-targets endpoint returns fixed routes (including
-  cart, login, register and profile), content pages, categories, products, blog categories and
-  posts. If that request fails, the fixed routes and every current href stay selectable.
-- **Save.** `PUT /api/v1/admin/footer` saves all four columns at once and returns the stored
-  layout; success replaces the baseline and clears the form.
-- **Server and storefront.** The layout is stored in `StoreSettings.FooterJson`; missing or
-  invalid data falls back to the four default columns in the footer partial.
+- **One shared editor.** `MenuManager` in `shared/components/menu-manager` is written once and
+  mounted by both the `/menus` page and the editor drawer, so validation and error mapping stay
+  identical in both places.
+- **Atomic save.** `GET/PUT /api/v1/admin/menus` returns and saves both parts together. Errors
+  carry `header.items[i].field` and `footer.columns[i].links[j].field` keys so they map straight
+  to the matching control. The data lives in `StoreSettings.HeaderJson` and
+  `StoreSettings.FooterJson`; missing or corrupt values fall back to their own defaults.
+- **Two validation layers.** `menu-layout.ts` mirrors the server shape rules: 1..80 characters
+  for labels and links, up to 10 header items, four footer columns, at most 12 links per column
+  and `/` paths. The server additionally checks every destination is live through
+  `BannerLinkTarget`.
+- **Storefront rendering.** `_HeaderArino` and `_MobileMenu` render header items with their
+  allowed icons and the ticket badge, while `_FooterArino` reads columns and links from
+  `StorefrontInfo`.
 
 ## پیش‌نمایش / Preview
 
@@ -77,10 +91,16 @@ the destination pages themselves, use Pages, FAQ or Blog.
 
 <Canvas of={FooterStories.ReadOnly} />
 
-<Canvas of={FooterStories.Loading} />
+<Canvas of={MenuManagerStories.Default} />
 
-<Canvas of={FooterStories.RequestFailed} />
+<Canvas of={MenuManagerStories.FooterTab} />
 
-<Canvas of={FooterStories.TargetsFailed} />
+<Canvas of={MenuManagerStories.ReadOnly} />
 
-<Canvas of={FooterStories.Empty} />
+<Canvas of={MenuManagerStories.Loading} />
+
+<Canvas of={MenuManagerStories.RequestFailed} />
+
+<Canvas of={MenuManagerStories.TargetsFailed} />
+
+<Canvas of={MenuManagerStories.Empty} />

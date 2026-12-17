@@ -1,6 +1,6 @@
 // src/app/features/footer/footer.routes.ts
 //
-// The footer editor route. Viewing needs content.view; saving needs
+// Menu management route. Viewing needs content.view; saving needs
 // content.manage. Leaving with unsaved edits asks first.
 
 import { Routes } from '@angular/router';
@@ -13,12 +13,12 @@ export const FOOTER_ROUTES: Routes = [
   {
     path: '',
     component: FooterPage,
-    title: 'فوتر',
+    title: 'مدیریت منوها',
     canActivate: [permissionGuard],
     canDeactivate: [unsavedChangesGuard],
     data: {
-      title: 'فوتر',
-      breadcrumb: 'فوتر',
+      title: 'مدیریت منوها',
+      breadcrumb: 'مدیریت منوها',
       permission: 'content.view',
     },
   },

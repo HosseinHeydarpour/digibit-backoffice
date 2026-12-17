@@ -33,7 +33,7 @@ describe('SitePreview (BO-UI-04)', () => {
     TestBed.inject(PreviewRefreshService).refresh();
     fixture.detectChanges();
 
-    expect(component.src()).toBe('https://site.test/products?v=1');
+    expect(component.src()).toBe('https://site.test/products?v=1&preview=1');
   });
 
   it('changes the frame width with the shared device state', () => {

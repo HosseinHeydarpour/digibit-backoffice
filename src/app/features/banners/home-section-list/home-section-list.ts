@@ -58,6 +58,8 @@ export class HomeSectionList {
 
   readonly manageSlides = output<void>();
 
+  readonly openMenu = output<'header' | 'footer'>();
+
   readonly dialogOpen = signal(false);
 
   readonly dragActive = signal(false);
@@ -108,6 +110,11 @@ export class HomeSectionList {
           break;
         case 'navigate-blocked':
           this.notifyBlockedLink();
+          break;
+        case 'selectMenu':
+          if (this.editable()) {
+            this.openMenu.emit(message.region);
+          }
           break;
         default:
           break;

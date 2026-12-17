@@ -161,23 +161,25 @@ export const routes: Routes = [
         loadChildren: () =>
           import('@features/shipping/shipping.routes').then((m) => m.SHIPPING_ROUTES),
       },
-      // Banners owns its routes (BO-L01): the card grid arrives as its own lazy
-      // chunk; BO-L02..L07 add upload, edit, reorder and delete on top.
+      // The site layout editor owns `/editor`; the old `/banners` address
+      // redirects there so older links keep working.
       {
-        path: 'banners',
+        path: 'editor',
         canMatch: [authGuard, permissionMatchGuard],
         data: { permission: 'content.view' },
         loadChildren: () =>
           import('@features/banners/banners.routes').then((m) => m.BANNERS_ROUTES),
       },
+      { path: 'banners', redirectTo: 'editor', pathMatch: 'full' },
       // Footer editor: four columns of headings and link targets, saved as a
       // single layout. Viewing needs content.view; saving needs content.manage.
       {
-        path: 'footer',
+        path: 'menus',
         canMatch: [authGuard, permissionMatchGuard],
         data: { permission: 'content.view' },
         loadChildren: () => import('@features/footer/footer.routes').then((m) => m.FOOTER_ROUTES),
       },
+      { path: 'footer', redirectTo: 'menus', pathMatch: 'full' },
       // Collections own their route (BO-CL-02): one lazy chunk, one page, the
       // dialog inside it. Writes need `content.manage`.
       {

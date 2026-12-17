@@ -5,7 +5,7 @@ import { FOOTER_ROUTES } from './footer.routes';
 
 describe('FOOTER_ROUTES', () => {
   it('declares the content permission and route title', () => {
-    expect(FOOTER_ROUTES[0].title).toBe('فوتر');
+    expect(FOOTER_ROUTES[0].title).toBe('مدیریت منوها');
     expect(FOOTER_ROUTES[0].data?.['permission']).toBe('content.view');
   });
 

@@ -1,0 +1,62 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/MenusService" />
+
+# MenusService
+
+`src/app/shared/services/menus.ts`
+
+یک درگاه برای خواندن، ذخیره و گرفتن فهرست صفحه‌های زندهٔ منوهای هدر و فوتر؛ صفحهٔ مدیریت
+منوها و drawer ادیتور هر دو از همین سرویس استفاده می‌کنند.
+
+One gateway for reading, saving and fetching the live page targets of the header and footer
+menus; both the menu management page and the editor drawer use it.
+
+## کاربرد / Use case
+
+**چه وقت استفاده شود:** وقتی می‌خواهی منوهای هدر و فوتر را از سرور بخوانی یا ذخیره کنی، یا
+گزینه‌های انتخاب صفحهٔ مقصد را برای یک انتخابگر منو بگیری.
+
+**چه وقت استفاده نشود:** برای ویرایش خود صفحه‌های مقصد یا تغییر سرویس‌های عمومی فروشگاه؛ آن‌ها
+API و سرویس خودشان را دارند.
+
+**Read this when** you load or save the header/footer menus, or need the live destination
+options for a menu picker.
+**Do not use it** to edit the destination pages or storefront content services; those have their
+own API and services.
+
+## نحوهٔ استفاده / How to use
+
+```ts
+this.menus.get().subscribe((layout) => {
+  this.headerItems.set(layout.header.items);
+  this.footerColumns.set(layout.footer.columns);
+});
+
+this.menus.linkTargets().subscribe((targets) => {
+  this.options = [...targets.fixedTargets, ...targets.pages];
+});
+```
+
+- `get()` - `GET /api/v1/admin/menus` را می‌خواند و `{ header: { items }, footer: { columns } }`
+  را برمی‌گرداند.
+- `save(layout)` - `PUT /api/v1/admin/menus` را با همان شکل می‌فرستد و شکل ذخیره‌شده را
+  برمی‌گرداند.
+- `linkTargets()` - `GET /api/v1/admin/banners/link-targets` را می‌خواند و صفحه‌های زندهٔ
+  قابل انتخاب را می‌دهد.
+
+## منطق / Logic
+
+- **یک endpoint برای ذخیره.** هدر و فوتر با هم در یک درخواست ذخیره می‌شوند تا ذخیرهٔ نیمه‌کاره
+  رخ ندهد؛ اعتبارسنجی ساختاری در سرور و کلاینت یکی است و خطاها با کلیدهای
+  `header.items[i].field` و `footer.columns[i].links[j].field` برمی‌گردند.
+- **فهرست مقصدها از فروشگاه.** فهرست صفحه‌ها از همان endpoint مشترک بنرها و منوها می‌آید و
+  فقط مقصدهای زنده را برمی‌گرداند؛ اگر این درخواست شکست بخورد، ویرایشگر به مسیرهای اصلی و
+  آدرس فعلی هر آیتم تکیه می‌کند.
+
+- **One endpoint for saving.** Header and footer travel in one request so a save cannot apply
+  only half the menus; server and client validate the same shape and errors are keyed by
+  `header.items[i].field` and `footer.columns[i].links[j].field`.
+- **Targets come from the storefront.** The page list is the shared banners/menus target
+  endpoint and only contains live destinations; if it fails, the editor falls back to the main
+  routes and each item's current href.

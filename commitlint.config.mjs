@@ -39,6 +39,7 @@ export default {
         'shipping',
         'banners',
         'footer',
+        'menus',
         'blog',
         'settings',
         'comments',

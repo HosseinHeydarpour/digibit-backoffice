@@ -22,3 +22,14 @@ export type { BannerPosition } from './banner.model';
 export type { PaymentStatus, RefundCompleteInput, RefundResult } from './payment.model';
 export type { SessionUser } from './session.model';
 export { toInitials } from './session.model';
+export type {
+  FooterColumn,
+  FooterLayout,
+  FooterLink,
+  HeaderLayout,
+  HeaderMenuItem,
+  MenuIcon,
+  MenuLayout,
+  MenuLinkTarget,
+  MenuLinkTargets,
+} from './menu.model';

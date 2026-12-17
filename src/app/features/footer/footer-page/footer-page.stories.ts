@@ -2,128 +2,56 @@ import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ToastService } from '@core/services/toast';
+import type { MenuLayout, MenuLinkTargets } from '@shared/models/menu.model';
+import { MenusService } from '@shared/services/menus';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
-import { NEVER, Observable, of, throwError } from 'rxjs';
-
-import type { FooterLayout, FooterLinkTargets } from '../models/footer.model';
-import { FooterService } from '../services/footer.service';
+import { Observable, of } from 'rxjs';
 
 import { FooterPage } from './footer-page';
 
-const LAYOUT: FooterLayout = {
-  columns: [
-    {
-      title: 'راهنمای خرید',
-      links: [
-        { label: 'نحوه ثبت سفارش', href: '/faq' },
-        { label: 'رویه ارسال سفارش', href: '/faq' },
-        { label: 'شیوه های پرداخت', href: '/faq' },
-        { label: 'رویه های بازگرداندن کالا', href: '/page/return-procedure' },
-      ],
-    },
-    {
-      title: 'قوانین و پرسش‌ها',
-      links: [
-        { label: 'حریم خصوصی', href: '/page/privacy' },
-        { label: 'شرایط استفاده', href: '/page/terms' },
-        { label: 'پاسخ به پرسش های متداول', href: '/faq' },
-      ],
-    },
-    {
-      title: 'درباره ما',
-      links: [
-        { label: 'اتاق خبر', href: '/page/about' },
-        { label: 'وبلاگ', href: '/blog' },
-        { label: 'فروش در فروشگاه ما', href: '/page/about' },
-        { label: 'فرصت های شغلی', href: '/page/about' },
-        { label: 'تماس با ما', href: '/contact' },
-      ],
-    },
-    {
-      title: 'حساب کاربری',
-      links: [
-        { label: 'ورود / ثبت‌نام', href: '/login' },
-        { label: 'پیگیری سفارش', href: '/profile/orders' },
-        { label: 'سبد خرید', href: '/cart' },
-      ],
-    },
-  ],
+const LAYOUT: MenuLayout = {
+  header: {
+    items: [
+      { label: 'صفحه اصلی', href: '/', icon: 'home' },
+      { label: 'سوالی دارید', href: '/faq', icon: 'question' },
+      { label: 'تیکت پشتیبانی', href: '/profile/tickets', icon: 'ticket' },
+      { label: 'وبلاگ', href: '/blog', icon: 'blog' },
+      { label: 'تماس با ما', href: '/contact', icon: 'phone' },
+    ],
+  },
+  footer: {
+    columns: [
+      { title: 'راهنمای خرید', links: [{ label: 'نحوه ثبت سفارش', href: '/faq' }] },
+      { title: 'قوانین و پرسش‌ها', links: [{ label: 'حریم خصوصی', href: '/page/privacy' }] },
+      { title: 'درباره ما', links: [{ label: 'وبلاگ', href: '/blog' }] },
+      { title: 'حساب کاربری', links: [{ label: 'سبد خرید', href: '/cart' }] },
+    ],
+  },
 };
 
-const TARGETS: FooterLinkTargets = {
+const TARGETS: MenuLinkTargets = {
   fixedTargets: [
     { label: 'خانه', value: '/' },
-    { label: 'همه محصولات', value: '/products' },
-    { label: 'وبلاگ', value: '/blog' },
     { label: 'سوالات متداول', value: '/faq' },
     { label: 'تماس با ما', value: '/contact' },
-    { label: 'سبد خرید', value: '/cart' },
-    { label: 'ورود / ثبت‌نام', value: '/login' },
-    { label: 'پروفایل من', value: '/profile' },
-    { label: 'پیگیری سفارش', value: '/profile/orders' },
   ],
-  pages: [
-    { label: 'صفحه — درباره ما', value: '/page/about' },
-    { label: 'صفحه — حریم خصوصی', value: '/page/privacy' },
-    { label: 'صفحه — قوانین و مقررات', value: '/page/terms' },
-    { label: 'صفحه — رویه بازگرداندن کالا', value: '/page/return-procedure' },
-  ],
+  pages: [{ label: 'صفحه — درباره ما', value: '/page/about' }],
   categories: [],
   products: [],
   blogCategories: [],
   blogPosts: [],
 };
 
-class StaticFooterService implements Pick<FooterService, 'get' | 'save' | 'linkTargets'> {
-  get(): Observable<FooterLayout> {
+class StaticMenusService implements Pick<MenusService, 'get' | 'save' | 'linkTargets'> {
+  get(): Observable<MenuLayout> {
     return of(LAYOUT);
   }
 
-  save(layout: FooterLayout): Observable<FooterLayout> {
+  save(layout: MenuLayout): Observable<MenuLayout> {
     return of(layout);
   }
 
-  linkTargets(): Observable<FooterLinkTargets> {
-    return of(TARGETS);
-  }
-}
-
-class LoadingFooterService implements Pick<FooterService, 'get' | 'linkTargets'> {
-  get(): Observable<FooterLayout> {
-    return NEVER;
-  }
-
-  linkTargets(): Observable<FooterLinkTargets> {
-    return NEVER;
-  }
-}
-
-class FailedFooterService implements Pick<FooterService, 'get' | 'linkTargets'> {
-  get(): Observable<FooterLayout> {
-    return throwError(() => new Error('offline'));
-  }
-
-  linkTargets(): Observable<FooterLinkTargets> {
-    return throwError(() => new Error('offline'));
-  }
-}
-
-class TargetsFailedFooterService implements Pick<FooterService, 'get' | 'linkTargets'> {
-  get(): Observable<FooterLayout> {
-    return of(LAYOUT);
-  }
-
-  linkTargets(): Observable<FooterLinkTargets> {
-    return throwError(() => new Error('offline'));
-  }
-}
-
-class EmptyFooterService implements Pick<FooterService, 'get' | 'linkTargets'> {
-  get(): Observable<FooterLayout> {
-    return of({ columns: [] });
-  }
-
-  linkTargets(): Observable<FooterLinkTargets> {
+  linkTargets(): Observable<MenuLinkTargets> {
     return of(TARGETS);
   }
 }
@@ -143,9 +71,8 @@ const meta: Meta<FooterPage> = {
     docs: {
       description: {
         component: [
-          'Footer editor at /footer: four columns of headings and ordered menu links.',
-          'Each destination is chosen from the live storefront link targets, and Save',
-          'requires content.manage. Leaving with unsaved edits asks first.',
+          'Menu management page at /menus: edits the header menu items and four footer',
+          'columns together. The shared editor also opens inside the site layout editor.',
         ].join('\n'),
       },
     },
@@ -155,45 +82,30 @@ const meta: Meta<FooterPage> = {
 export default meta;
 type Story = StoryObj<FooterPage>;
 
-function withPermissions(service: unknown, permissions: readonly string[]): Story['render'] {
-  return () => ({
+/** The menu management page with editable header and footer menus. */
+export const Default: Story = {
+  render: () => ({
     template: '<app-footer-page />',
     moduleMetadata: {
       imports: [FooterPage],
       providers: [
-        { provide: FooterService, useValue: service },
-        { provide: PERMISSIONS, useValue: signal(permissions) },
+        { provide: MenusService, useValue: new StaticMenusService() },
+        { provide: PERMISSIONS, useValue: signal(['content.view', 'content.manage']) },
       ],
     },
-  });
-}
-
-/** The four default columns and their links, editable. */
-export const Default: Story = {
-  render: withPermissions(new StaticFooterService(), ['content.view', 'content.manage']),
+  }),
 };
 
 /** View-only access: fields are disabled and Save is absent. */
 export const ReadOnly: Story = {
-  render: withPermissions(new StaticFooterService(), ['content.view']),
-};
-
-/** First paint while the layout is loading. */
-export const Loading: Story = {
-  render: withPermissions(new LoadingFooterService(), ['content.view', 'content.manage']),
-};
-
-/** The layout request failed; retry is the way out. */
-export const RequestFailed: Story = {
-  render: withPermissions(new FailedFooterService(), ['content.view', 'content.manage']),
-};
-
-/** The layout loaded but the live page list did not. */
-export const TargetsFailed: Story = {
-  render: withPermissions(new TargetsFailedFooterService(), ['content.view', 'content.manage']),
-};
-
-/** The server answered with no columns. */
-export const Empty: Story = {
-  render: withPermissions(new EmptyFooterService(), ['content.view', 'content.manage']),
+  render: () => ({
+    template: '<app-footer-page />',
+    moduleMetadata: {
+      imports: [FooterPage],
+      providers: [
+        { provide: MenusService, useValue: new StaticMenusService() },
+        { provide: PERMISSIONS, useValue: signal(['content.view']) },
+      ],
+    },
+  }),
 };

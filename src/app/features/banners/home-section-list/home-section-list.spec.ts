@@ -313,6 +313,17 @@ describe('HomeSectionList (BO-SL-01..09)', () => {
     });
   });
 
+  it('opens the menu editor when the preview header or footer is clicked', async () => {
+    await mount();
+    const opened: ('header' | 'footer')[] = [];
+    component.openMenu.subscribe((region) => opened.push(region));
+
+    bridge.incoming.set({ type: 'selectMenu', region: 'footer' });
+    fixture.detectChanges();
+
+    expect(opened).toEqual(['footer']);
+  });
+
   it('selects a row and asks the frame to highlight it', async () => {
     await mount();
 

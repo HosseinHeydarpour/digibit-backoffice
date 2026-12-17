@@ -6,11 +6,14 @@ import {
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ConfirmService } from '@core/services/confirm';
 import { environment } from '@env/environment';
+import { MenuManager } from '@shared/components/menu-manager/menu-manager';
+import type { MenuTab } from '@shared/components/menu-manager/menu-manager';
 import { ButtonDirective } from 'primeng/button';
 import { Drawer } from 'primeng/drawer';
 import { Select } from 'primeng/select';
@@ -42,6 +45,7 @@ import { SitePreview } from '../site-preview/site-preview';
     ButtonDirective,
     Drawer,
     HomeSectionList,
+    MenuManager,
     Select,
     SitePreview,
     Tooltip,
@@ -59,6 +63,10 @@ export class BannersPage {
 
   readonly sectionsOpen = signal(false);
   readonly slidesOpen = signal(false);
+  readonly menuOpen = signal(false);
+  readonly menuTab = signal<MenuTab>('header');
+
+  private readonly menuManager = viewChild(MenuManager);
 
   readonly canManage = computed(() => this.permissions().includes('content.manage'));
 
@@ -107,7 +115,9 @@ export class BannersPage {
 
   /** The route's `unsavedChangesGuard` asks this. */
   hasUnsavedChanges(): boolean {
-    return this.store.hasUnsavedChanges();
+    return (
+      this.store.hasUnsavedChanges() || (this.menuOpen() && (this.menuManager()?.dirty() ?? false))
+    );
   }
 
   /** Closing or refreshing the tab with an unsaved layout asks first. */
@@ -167,5 +177,42 @@ export class BannersPage {
 
   openSlides(): void {
     this.slidesOpen.set(true);
+  }
+
+  openMenus(tab: MenuTab = 'header'): void {
+    this.menuTab.set(tab);
+    this.menuOpen.set(true);
+  }
+
+  openMenusFor(region: 'header' | 'footer'): void {
+    this.openMenus(region);
+  }
+
+  onMenusSaved(): void {
+    this.menuOpen.set(false);
+    this.refresh.refresh();
+  }
+
+  async onMenuDrawerVisibility(visible: boolean): Promise<void> {
+    if (visible) {
+      this.menuOpen.set(true);
+      return;
+    }
+
+    if (this.menuManager()?.dirty()) {
+      const confirmed = await this.confirm.confirm({
+        message: 'تغییرات ذخیره‌نشدهٔ منوها از بین می‌رود. ببندی؟',
+        header: 'بستن مدیریت منوها',
+        acceptLabel: 'بستن',
+        rejectLabel: 'انصراف',
+        danger: true,
+      });
+
+      if (!confirmed) {
+        return;
+      }
+    }
+
+    this.menuOpen.set(false);
   }
 }

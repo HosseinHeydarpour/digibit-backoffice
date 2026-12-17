@@ -95,13 +95,13 @@ export const MENU: readonly MenuGroup[] = [
       {
         label: 'چیدمان سایت',
         icon: 'pi pi-images',
-        routerLink: '/banners',
+        routerLink: '/editor',
         permission: 'content.view',
       },
       {
-        label: 'فوتر',
-        icon: 'pi pi-table',
-        routerLink: '/footer',
+        label: 'مدیریت منوها',
+        icon: 'pi pi-list',
+        routerLink: '/menus',
         permission: 'content.view',
       },
       {

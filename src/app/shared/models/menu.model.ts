@@ -1,0 +1,57 @@
+// src/app/shared/models/menu.model.ts
+// Types for the editable site header/footer menus and the live link targets.
+
+/** The icon keys the header menu and the panel can render. */
+export type MenuIcon =
+  'home' | 'question' | 'ticket' | 'blog' | 'phone' | 'link' | 'user' | 'shop' | 'cart';
+
+/** One header menu item. */
+export interface HeaderMenuItem {
+  readonly label: string;
+  readonly href: string;
+  readonly icon: MenuIcon;
+}
+
+/** The ordered header menu items. */
+export interface HeaderLayout {
+  readonly items: readonly HeaderMenuItem[];
+}
+
+/** One footer menu item. */
+export interface FooterLink {
+  readonly label: string;
+  readonly href: string;
+}
+
+/** One footer column with its heading and ordered links. */
+export interface FooterColumn {
+  readonly title: string;
+  readonly links: readonly FooterLink[];
+}
+
+/** The four-column footer layout. */
+export interface FooterLayout {
+  readonly columns: readonly FooterColumn[];
+}
+
+/** The unified header and footer layout returned by `/admin/menus`. */
+export interface MenuLayout {
+  readonly header: HeaderLayout;
+  readonly footer: FooterLayout;
+}
+
+/** One selectable internal page target. */
+export interface MenuLinkTarget {
+  readonly label: string;
+  readonly value: string;
+}
+
+/** Response of the shared storefront link-target endpoint. */
+export interface MenuLinkTargets {
+  readonly fixedTargets: readonly MenuLinkTarget[];
+  readonly categories: readonly MenuLinkTarget[];
+  readonly products: readonly MenuLinkTarget[];
+  readonly pages: readonly MenuLinkTarget[];
+  readonly blogCategories: readonly MenuLinkTarget[];
+  readonly blogPosts: readonly MenuLinkTarget[];
+}

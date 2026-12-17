@@ -14,12 +14,13 @@ import * as SitePreviewStories from '../app/features/banners/site-preview/site-p
 
 صفحهٔ «چیدمان سایت» یک ادیتور تمام‌قد است: نوار بالا، ستون باریک پیش‌نویس‌ها و
 پیش‌نمایش بزرگ سایت. هیچ PageHeader و تبی در کار نیست؛ بنرها هم تب جدا ندارند و از
-تنظیمات سکشن «اسلایدر» در یک drawer باز می‌شوند. مسیر همچنان `/banners` است تا
-لینک‌های قبلی نشکنند.
+تنظیمات سکشن «اسلایدر» در یک drawer باز می‌شوند. مسیر اصلی `/editor` است و `/banners`
+قدیمی به آن ریدایرکت می‌شود تا لینک‌های قبلی نشکنند.
 
 The site layout page is a full-height editor: a compact topbar, a narrow drafts column
 and the large site preview. There is no PageHeader and no tab strip; banners have no tab
-of their own and open from the slider section’s drawer. The route stays `/banners`.
+of their own and open from the slider section’s drawer. The route is `/editor`; the old
+`/banners` path redirects there so older links keep working.
 
 ## کاربرد / Use case
 
@@ -46,6 +47,9 @@ and the result.
   است. همین دو فیلد داخل پیش‌نمایش هم با کلیک مستقیم روی تیتر و زیرتیتر قابل ویرایش‌اند.
 - سکشن اسلایدر دکمهٔ «مدیریت اسلایدها» دارد که گرید بنرها را در drawer باز می‌کند؛ ذخیره
   در آن گرید پیش‌نمایش را تازه می‌کند ولی به پیش‌نویس چیدمان دست نمی‌زند.
+- دکمهٔ «منوها» در نوار بالا ویرایشگر مشترک هدر و فوتر را در drawer باز می‌کند؛ ذخیره در آن
+  پیش‌نمایش را تازه می‌کند. در پیش‌نمایش هم کلیک روی منوی هدر یا فوتر همان drawer را باز
+  می‌کند و پیش‌نمایش همهٔ صفحه‌ها (`/`، `/products`، `/blog`) پرچم `preview=1` را دارند.
 - دکمهٔ تمام‌صفحه کل ادیتور را روی کل پنجره می‌برد؛ دکمه یا Escape برمی‌گرداند و اسکرول
   پشت آن قفل می‌شود.
 
@@ -63,6 +67,9 @@ and the result.
   directly editable inside the preview.
 - The slider section has «مدیریت اسلایدها», which opens the banner grid in a drawer. A
   banner write refreshes the preview but never touches the layout draft.
+- The topbar «منوها» button opens the shared header/footer editor in a drawer; saving there
+  refreshes the preview. Clicking the header or footer menu inside the preview opens the same
+  drawer, and every preview page (`/`, `/products`, `/blog`) carries `preview=1`.
 - Full screen fills the viewport with the whole editor; the button or Escape returns and
   the page scroll behind it is locked.
 
@@ -148,19 +155,24 @@ below the frame.
 **منطق / Logic.** پیام‌ها با `postMessage` رد و بدل می‌شوند و هر دو طرف origin را چک
 می‌کنند: پنل فقط پیام‌هایی را می‌پذیرد که از `SITE_URL` و همان window قاب آمده باشند.
 `ready` دست‌دادن است؛ `layout` لیست سکشن‌ها، انتخاب و وضعیت editable را می‌برد؛
-`select`، `reorder` و `title` تغییر را برمی‌گردانند. پل هیچ توکن ادمینی ندارد و هیچ
-نوشتنی روی سرور انجام نمی‌دهد؛ ذخیره همان `PUT /home/layout` پنل است. اسکریپت فقط در
-حالت `?preview=1` تزریق می‌شود.
+`select`، `reorder` و `title` تغییر را برمی‌گردانند و `selectMenu` با کلیک روی منوی هدر یا
+فوتر drawer مشترک را باز می‌کند. پل هیچ توکن ادمینی ندارد و هیچ نوشتنی روی سرور انجام
+نمی‌دهد؛ ذخیرهٔ چیدمان با `PUT /home/layout` و ذخیرهٔ منوها با `PUT /admin/menus` است.
+اسکریپت در `?preview=1` همهٔ صفحه‌های پیش‌نمایش (`/`، `/products`، `/blog`) تزریق می‌شود
+تا هدر و فوتر همه‌جا قابل انتخاب باشند.
 
 **Logic.** Messages travel over `postMessage` and both sides check the origin: the panel
 accepts only messages from `SITE_URL` and the frame's own window. `ready` is the
 handshake; `layout` carries the sections, the selection and the editable flag; `select`,
-`reorder`, `title` and `subtitle` send a change back. The bridge holds no admin token and never
-writes to the server; the panel's `PUT /home/layout` is the only save. The script is
-injected only in `?preview=1`. Inline title and subtitle use `contenteditable`; each edited
-field sends its value after a short debounce, and a `layout` update only moves DOM nodes
-when the order actually changed so typing keeps focus and caret. Empty fixed title and
-subtitle fields restore the partial defaults; empty custom subtitle stays blank.
+`reorder`, `title` and `subtitle` send a change back, and `selectMenu` opens the shared
+header/footer drawer when the header or footer menu is clicked. The bridge holds no admin
+token and never writes to the server; the panel's `PUT /home/layout` saves the layout and
+`PUT /admin/menus` saves the menus. The script is injected in `?preview=1` on every preview
+page (`/`, `/products`, `/blog`) so header and footer stay selectable everywhere. Inline title
+and subtitle use `contenteditable`; each edited field sends its value after a short debounce,
+and a `layout` update only moves DOM nodes when the order actually changed so typing keeps
+focus and caret. Empty fixed title and subtitle fields restore the partial defaults; empty
+custom subtitle stays blank.
 
 **منطق میزبان / Host logic.** در بیلد production، `SITE_URL` از نام میزبان پنل مشتق
 می‌شود (`admin-staging` → `staging`) تا پیش‌نمایش پنل staging همان فروشگاه staging را باز
@@ -348,7 +360,7 @@ server re-checks it, so a removed path cannot be saved.
 روز سال ۹۹۹۹ ذخیره می‌شود و فیلتر فروشگاه همان را «هرگز منقضی» می‌بیند؛ فرم همین مقدار
 را هنگام ویرایش تشخیص می‌دهد. تصویرهای راهنما از خود فروشگاه گرفته شده‌اند
 (`public/banner-guides`) و با موقعیت عوض می‌شوند. این پوشه اسم `banners` ندارد تا با مسیر
-صفحهٔ `/banners` در nginx تداخل نکند. تقویم با `[overlay]` روی دیالوگ شناور است،
+صفحهٔ `/editor` در nginx تداخل نکند. تقویم با `[overlay]` روی دیالوگ شناور است،
 پس باز شدنش دیالوگ را بزرگ و جابه‌جا نمی‌کند. موقعیت `home-bottom` در همین پنل ذخیره
 می‌شود؛ رندر آن زیر ردیف برندها یک تغییر استورفرانت است.
 
@@ -356,7 +368,7 @@ server re-checks it, so a removed path cannot be saved.
 of 9999 and the storefront's `To >= now` filter never expires it; the form recognises
 that value when editing. The guide images are real storefront captures
 (`public/banner-guides`) and swap with the position; the folder is not named `banners`
-so the static directory cannot shadow the `/banners` panel route in nginx. The calendar
+so the static directory cannot shadow the `/editor` panel route in nginx. The calendar
 uses `[overlay]`, so it floats over the dialog instead of growing and moving it. The
 `home-bottom` position is stored by this panel; rendering it below the brands row is a
 storefront change.

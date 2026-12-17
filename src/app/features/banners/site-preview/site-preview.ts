@@ -92,7 +92,7 @@ export class SitePreview implements OnDestroy {
       const selectedId = this.selectedId();
       const editable = this.editable();
 
-      if (this.state.page() !== '/' || !this.bridge.connected()) {
+      if (!this.bridge.connected()) {
         return;
       }
 
