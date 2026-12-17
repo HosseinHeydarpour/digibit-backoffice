@@ -61,22 +61,22 @@ interface PositionGuide {
 /** Where each slot really renders, with a screenshot of the storefront. */
 const POSITION_GUIDES: Readonly<Record<BannerPosition, PositionGuide>> = {
   'home-top': {
-    image: '/banners/position-slider.png',
+    image: '/banner-guides/position-slider.png',
     title: 'اسلایدر بالای صفحه',
     text: 'اولین بخش زیر منو؛ همان اسلایدر بزرگ صفحهٔ اصلی. تصویر پهن (حدود ۱۶:۴) بگذار.',
   },
   'home-middle': {
-    image: '/banners/position-promos.png',
+    image: '/banner-guides/position-promos.png',
     title: 'تبلیغات میانهٔ صفحه — بنر اول',
     text: 'در بخش «تبلیغات و پیشنهادات ویژه»؛ در چیدمان راست‌به‌چپ، بنر سمت راست.',
   },
   sidebar: {
-    image: '/banners/position-promos.png',
+    image: '/banner-guides/position-promos.png',
     title: 'تبلیغات میانهٔ صفحه — بنر دوم',
     text: 'همان بخش؛ بنر دوم که کنار بنر اول (سمت چپ در RTL) نمایش داده می‌شود.',
   },
   'home-bottom': {
-    image: '/banners/position-bottom.png',
+    image: '/banner-guides/position-bottom.png',
     title: 'بنر زیر برندها',
     text: 'بعد از بخش «محبوب‌ترین برندها» و بالای فوتر، تمام‌عرض. تصویر پهن (حدود ۱۶:۴) بگذار.',
   },

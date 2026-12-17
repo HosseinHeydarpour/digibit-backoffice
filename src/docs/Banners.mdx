@@ -327,16 +327,19 @@ server re-checks it, so a removed path cannot be saved.
 **منطق / Logic.** API فعلی `to` را الزامی می‌داند، پس «بدون تاریخ پایان» به‌صورت آخرین
 روز سال ۹۹۹۹ ذخیره می‌شود و فیلتر فروشگاه همان را «هرگز منقضی» می‌بیند؛ فرم همین مقدار
 را هنگام ویرایش تشخیص می‌دهد. تصویرهای راهنما از خود فروشگاه گرفته شده‌اند
-(`public/banners`) و با موقعیت عوض می‌شوند. تقویم با `[overlay]` روی دیالوگ شناور است،
+(`public/banner-guides`) و با موقعیت عوض می‌شوند. این پوشه اسم `banners` ندارد تا با مسیر
+صفحهٔ `/banners` در nginx تداخل نکند. تقویم با `[overlay]` روی دیالوگ شناور است،
 پس باز شدنش دیالوگ را بزرگ و جابه‌جا نمی‌کند. موقعیت `home-bottom` در همین پنل ذخیره
 می‌شود؛ رندر آن زیر ردیف برندها یک تغییر استورفرانت است.
 
 **Logic.** The current API requires `to`, so an open-ended banner stores the last day
 of 9999 and the storefront's `To >= now` filter never expires it; the form recognises
 that value when editing. The guide images are real storefront captures
-(`public/banners`) and swap with the position. The calendar uses `[overlay]`, so it
-floats over the dialog instead of growing and moving it. The `home-bottom` position is
-stored by this panel; rendering it below the brands row is a storefront change.
+(`public/banner-guides`) and swap with the position; the folder is not named `banners`
+so the static directory cannot shadow the `/banners` panel route in nginx. The calendar
+uses `[overlay]`, so it floats over the dialog instead of growing and moving it. The
+`home-bottom` position is stored by this panel; rendering it below the brands row is a
+storefront change.
 
 ## گرید بنرها / Banner grid
 
