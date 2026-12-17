@@ -2,14 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChatRealtime } from '@core/services/chat-realtime';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import type { ChatConversationDetail, ChatMessage } from '@shared/models/chat.model';
@@ -17,6 +19,8 @@ import { ButtonDirective } from 'primeng/button';
 import { Textarea } from 'primeng/textarea';
 
 import { ChatService } from '../services/chat.service';
+
+import type { ChatThreadResult } from './chat-thread.resolver';
 
 @Component({
   selector: 'app-chat-thread',
@@ -26,32 +30,52 @@ import { ChatService } from '../services/chat.service';
 })
 export class ChatThread {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly chat = inject(ChatService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly params = toSignal(this.route.paramMap, { requireSync: true });
 
   readonly realtime = inject(ChatRealtime);
-  readonly detail = signal<ChatConversationDetail | null>(null);
+  readonly detailResult = input<ChatThreadResult | null>(null);
+  readonly detail = computed<ChatConversationDetail | null>(() => {
+    const result = this.detailResult();
+
+    return result && 'detail' in result ? result.detail : null;
+  });
+  readonly loading = computed(() => this.detailResult() === null);
+  readonly error = computed<string | null>(() => {
+    const result = this.detailResult();
+
+    return result && 'error' in result ? result.error : null;
+  });
+  readonly conversationId = computed(() => this.params().get('id'));
   readonly messages = signal<readonly ChatMessage[]>([]);
-  readonly loading = signal(true);
   readonly loadingOlder = signal(false);
-  readonly error = signal<string | null>(null);
   readonly nextBefore = signal<string | null>(null);
   readonly sending = signal(false);
   readonly sendError = signal<string | null>(null);
   readonly draft = signal('');
   readonly selectedFile = signal<File | null>(null);
   readonly selectedFileName = signal('');
-  readonly conversationId = signal<string | null>(null);
 
   constructor() {
-    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const id = params.get('id');
+    effect(() => {
+      const info = this.detail();
 
-      if (id) {
-        this.conversationId.set(id);
-        this.reset();
-        this.load();
+      if (!info) {
+        return;
       }
+
+      untracked(() => {
+        this.messages.set(info.messages ?? []);
+        this.nextBefore.set(info.nextBefore);
+        this.sendError.set(null);
+        this.draft.set('');
+        this.selectedFile.set(null);
+        this.selectedFileName.set('');
+        this.markRead();
+        this.scrollToBottom();
+      });
     });
 
     effect(() => {
@@ -68,44 +92,8 @@ export class ChatThread {
     });
   }
 
-  private reset(): void {
-    this.detail.set(null);
-    this.messages.set([]);
-    this.nextBefore.set(null);
-    this.loading.set(true);
-    this.error.set(null);
-    this.sendError.set(null);
-    this.draft.set('');
-    this.selectedFile.set(null);
-    this.selectedFileName.set('');
-  }
-
-  load(): void {
-    const id = this.conversationId();
-
-    if (!id) {
-      return;
-    }
-
-    this.loading.set(true);
-    this.error.set(null);
-    this.chat
-      .get(id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (detail) => {
-          this.detail.set(detail);
-          this.messages.set(detail.messages ?? []);
-          this.nextBefore.set(detail.nextBefore);
-          this.loading.set(false);
-          this.markRead();
-          this.scrollToBottom();
-        },
-        error: () => {
-          this.loading.set(false);
-          this.error.set('بارگذاری گفتگو ناموفق بود.');
-        },
-      });
+  retry(): void {
+    void this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
   }
 
   loadOlder(): void {

@@ -1,0 +1,59 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/ChatService" />
+
+# ChatService
+
+`src/app/features/chat/services/chat.service.ts`
+
+یک درگاه برای همهٔ درخواست‌های REST گفتگوی آنلاین؛ صفحه‌ها هیچ‌وقت آدرس یا شکل پاسخ خام را خودشان نمی‌سازند.
+
+One gateway for every live-chat REST call; pages never build URLs or decode raw responses themselves.
+
+---
+
+## کاربرد / Use case
+
+**چه وقت استفاده کنیم:** در لیست گفتگوها، صفحهٔ گفتگو و دیالوگ تنظیمات آیکون ویجت. هر عملیات یک متد دارد.
+
+**چه وقت استفاده نکنیم:** برای اتصال زنده یا صدای اعلان؛ آن‌ها در `ChatRealtime` هستند. برای ویجت استورفرانت هم این سرویس در پنل است و کاربری ندارد.
+
+**Reach for it when** the inbox, a thread or the widget settings dialog needs conversations, messages, read flags, attachments or the launcher icon.
+
+**Do not use it for** realtime events or notification sound; those belong to `ChatRealtime`. The storefront widget talks to the backend through Razor handlers, not this service.
+
+---
+
+## نحوهٔ استفاده / How to use
+
+سرویس root است و از `ApiService` استفاده می‌کند. متدها `Observable` برمی‌گردانند و خطاها از رهگیر خطای پنل رد می‌شوند.
+
+It is root-provided and wraps `ApiService`. Every method returns an `Observable` and failures flow through the panel error interceptor.
+
+```ts
+this.chat.list(query, unreadOnly, page, 20).subscribe((page) => this.items.set(page.items));
+this.chat.send(id, text).subscribe((message) => this.append(message));
+this.chat.upload(id, file, caption).subscribe((message) => this.append(message));
+```
+
+- `list(query, unreadOnly, page, pageSize)` - لیست با جستجو و فیلتر خوانده‌نشده.
+- `get(id, before?, limit?)` - یک گفتگو با صفحهٔ پیام‌ها و نشانگر پیام‌های قدیمی‌تر.
+- `send(id, body)` و `upload(id, file, caption?)` - ارسال پاسخ متنی یا پیوست.
+- `markRead(id)` - خوانده‌شدن گفتگو توسط ادمین.
+- `widgetConfig()` / `uploadIcon(file)` / `removeIcon()` - خواندن و تغییر آیکون ویجت.
+
+---
+
+## منطق / Logic
+
+- **همه‌چیز از `/api/v1` می‌گذرد.** `ApiService` پیشوند آدرس و هدرهای احراز هویت را اضافه می‌کند و پاسخ‌های پوشش‌دار و خام را یکسان برمی‌گرداند.
+- **پیوست با `FormData` می‌رود.** فقط فیلد `file` و در صورت وجود `caption` trimmed فرستاده می‌شود؛ محدودیت نوع و حجم در خود صفحه بررسی می‌شود تا درخواست بی‌مورد ساخته نشود.
+- **تاریخ‌ها همان رشتهٔ ISO سرور می‌مانند.** مدل‌های چت رشتهٔ ISO را نگه می‌دارند و صفحه‌ها هنگام نمایش با `Intl` فارسی قالب‌بندی می‌کنند.
+- **جدا از UI.** انتخاب فایل، اعتبارسنجی فرم، وضعیت باز بودن دیالوگ و رفرش زنده در صفحه‌هاست؛ این سرویس فقط لایهٔ داده است.
+
+**English**
+
+- **Everything goes through `/api/v1`.** `ApiService` adds the base URL and auth headers and accepts both enveloped and raw response shapes.
+- **Attachments use `FormData`.** Only `file` and an optional trimmed `caption` are sent; type and size checks stay in the page so invalid files never hit the API.
+- **Dates stay as ISO strings.** Chat models keep the server's ISO strings and pages format them with Persian `Intl` at render time.
+- **No UI state.** File picking, form validation, dialog state and live refresh live in the pages; this service is only the data layer.

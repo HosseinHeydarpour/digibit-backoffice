@@ -1,0 +1,58 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/ChatModels" />
+
+# ChatModels
+
+`src/app/shared/models/chat.model.ts`
+
+شکل داده‌های مشترک گفتگوی آنلاین بین سایدبار، لیست گفتگوها و صفحهٔ گفتگو.
+
+Shared data shapes for live chat used by the sidebar badge, the inbox and the thread page.
+
+---
+
+## کاربرد / Use case
+
+**چه وقت استفاده کنیم:** هر جا پیام، پیوست، ردیف لیست گفتگو، جزئیات گفتگو یا وضعیت حضور بین دو بخش رد و بدل می‌شود. چون سایدبار و قابلیت چت هر دو به آن نیاز دارند، در `shared/models` است نه داخل یک قابلیت.
+
+**چه وقت استفاده نکنیم:** برای مدل‌های مخصوص یک صفحه مثل فرم جستجو یا وضعیت دیالوگ؛ آن‌ها در خود صفحه می‌مانند.
+
+**Reach for it when** a message, attachment, conversation row, thread detail or presence state crosses a component boundary. The sidebar and the chat feature both read them, which is why they live in `shared/models`.
+
+**Do not use it for** page-local state such as search text or dialog visibility; those stay in the page component.
+
+---
+
+## نحوهٔ استفاده / How to use
+
+مدل‌ها فقط `interface` و `type` هستند و در زمان اجرا کد ندارند. مستقیم import کنید و برای پاسخ‌های `Observable` نوع بدهید.
+
+They are compile-time interfaces and unions with no runtime code. Import them directly and type your observables.
+
+```ts
+readonly messages = signal<readonly ChatMessage[]>([]);
+readonly detail = computed<ChatConversationDetail | null>(() => ...);
+```
+
+- `ChatMessage` - شناسه، مکالمه، فرستنده (`customer` یا `admin`)، نام نمایشی، متن، زمان ISO و پیوست اختیاری.
+- `ChatAttachment` - شناسه، نام فایل، نوع، حجم، `image`/`file`، ابعاد تصویر و آدرس دانلود خصوصی.
+- `ChatConversationListItem` - ردیف صندوق ورودی شامل مهمان‌بودن، پیش‌نمایش آخرین پیام و پرچم خوانده‌نشده.
+- `ChatConversationDetail` - سرصفحهٔ گفتگو، خلاصهٔ مشتری، پیام‌ها و `nextBefore`.
+- `ChatPresenceState` و `ChatWidgetConfig` - وضعیت آنلاین ادمین/فروشگاه و آیکون ویجت.
+
+---
+
+## منطق / Logic
+
+- **پیام‌ها تغییرناپذیر خوانده می‌شوند.** همهٔ فیلدها `readonly` هستند تا صفحه‌ها به‌جای تغییر دادن پاسخ سرور، سیگنال جدید بسازند.
+- **آدرس پیوست نسبی است.** سرور `/api/v1/chat/attachments/{id}` می‌فرستد و مرورگر با کوکی/توکن همان کاربر فایل را می‌گیرد؛ فایل‌ها عمومی نیستند.
+- **`sender` فقط دو مقدار دارد.** نوع اتحادی `'customer' | 'admin'` جلوی مقایسه‌های اشتباه مثل `'agent'` را در زمان کامپایل می‌گیرد.
+- **مدل‌ها عمداً بدون منطق‌اند.** قالب‌بندی تاریخ، برچسب فارسی و ترتیب پیام‌ها در صفحه‌ها انجام می‌شود تا مدل مشترک ساده بماند.
+
+**English**
+
+- **Messages are read-only.** Every field is `readonly`, so pages create new signals instead of mutating server responses.
+- **Attachment URLs are relative.** The server returns `/api/v1/chat/attachments/{id}` and the browser fetches it with the owner's cookie/token; files are never public.
+- **`sender` has exactly two values.** The `'customer' | 'admin'` union turns a typo such as `'agent'` into a compile error.
+- **No logic in models.** Date formatting, Persian labels and message ordering stay in the pages so the shared model stays simple.

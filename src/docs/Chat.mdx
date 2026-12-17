@@ -1,0 +1,64 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ChatListStories from '../app/features/chat/chat-list/chat-list.stories';
+import * as ChatThreadStories from '../app/features/chat/chat-thread/chat-thread.stories';
+
+<Meta title="Features/Chat" />
+
+# گفتگوی آنلاین / Live chat
+
+صندوق ورودی گفتگوهای زندهٔ فروشگاه و صفحهٔ پاسخ‌گویی به مشتری‌ها و مهمان‌ها.
+
+The inbox for storefront live chats and the thread page where support answers customers and guests.
+
+## کاربرد / Use case
+
+**چه وقت استفاده کنیم:** وقتی ادمین می‌خواهد پیام‌های ویجت چت سایت را ببیند، پاسخ بدهد، آنلاین/آفلاین شود یا آیکون ویجت را عوض کند. مسیر با `chat.view` محافظت می‌شود و APIها `chat.manage` می‌خواهند.
+
+**چه وقت استفاده نکنیم:** برای پیگیری تیکت‌ها یا فرم تماس؛ آن‌ها ماژول‌های جداگانه دارند.
+
+**Reach for it when** an admin needs to read storefront widget messages, reply, toggle online presence or change the launcher icon. Routes are guarded by `chat.view`; the API requires `chat.manage`.
+
+**Do not use it for** support tickets or the contact form; those are separate modules.
+
+## نحوهٔ استفاده / How to use
+
+از منوی «سیستم» وارد «گفتگوی آنلاین» شوید. کلید بالای صفحه وضعیت شما را برای مشتری تغییر می‌دهد؛ جستجو، فیلتر خوانده‌نشده و شمارهٔ صفحه در آدرس ذخیره می‌شوند تا لینک قابل اشتراک و دکمهٔ Back مرورگر درست کار کند. دکمهٔ «تنظیمات ویجت» تصویر سفارشی دکمهٔ چت را آپلود یا حذف می‌کند.
+
+Open «گفتگوی آنلاین» from the System menu. The top toggle changes what customers see. Search, the unread filter and the page number live in the URL so links are shareable and browser Back works. «تنظیمات ویجت» uploads or removes the custom launcher image.
+
+## رفتار / Behaviour
+
+- **فیلترها و صفحه در آدرس‌اند.** مقادیر نامعتبر صفحه به ۱ برمی‌گردند و پارامترهای پیش‌فرض از آدرس حذف می‌شوند تا حالت خالی تمیز بماند.
+- **حالت خالی دو شکل دارد.** اگر فیلتری فعال باشد دکمهٔ «پاک کردن فیلترها» نشان داده می‌شود؛ در غیر این صورت پیام خالی معمولی.
+- **دیالوگ تنظیمات با Escape بسته می‌شود و فوکوس را به دکمهٔ بازکننده برمی‌گرداند.** حذف آیکون قبل از انجام تأیید می‌خواهد.
+- **صفحهٔ گفتگو با resolver بارگذاری می‌شود.** خطای ۴۰۴ به صفحهٔ ۴۰۴ می‌رود و خطای دیگر دکمهٔ «تلاش دوباره» دارد که همان آدرس را دوباره resolve می‌کند.
+- **پیام‌های زنده از `ChatRealtime` می‌آیند.** پیام جدید همان مکالمه اضافه و خوانده می‌شود؛ پیام‌های قدیمی‌تر با نشانگر `nextBefore` بالای لیست اضافه می‌شوند.
+- **ارسال متن و پیوست.** Enter متن را می‌فرستد، Shift+Enter خط جدید می‌سازد؛ نوع و حجم فایل قبل از ارسال بررسی می‌شود و خطا کنار جعبهٔ پاسخ می‌ماند.
+
+**English**
+
+- **Filters and paging live in the URL.** Invalid page values fall back to 1 and default parameters disappear so a clean inbox stays `/chat`.
+- **Two empty states.** With an active filter the page offers «پاک کردن فیلترها»; otherwise it shows the ordinary empty message.
+- **The settings dialog closes on Escape and returns focus to its trigger.** Removing the custom icon asks for confirmation first.
+- **The thread loads through a resolver.** A 404 redirects to the 404 page; any other failure renders a retry block that re-resolves the same URL.
+- **Live messages come from `ChatRealtime`.** A new message for the open conversation is appended and marked read; older pages are prepended with the `nextBefore` cursor.
+- **Text and attachment replies.** Enter sends, Shift+Enter adds a line; file type and size are checked before sending and errors stay beside the composer.
+
+## پیش‌نمایش / Preview
+
+<Canvas of={ChatListStories.Default} />
+
+<Canvas of={ChatListStories.Loading} />
+
+<Canvas of={ChatListStories.Empty} />
+
+<Canvas of={ChatListStories.FilteredEmpty} />
+
+<Canvas of={ChatListStories.ErrorState} />
+
+<Canvas of={ChatThreadStories.Default} />
+
+<Canvas of={ChatThreadStories.Empty} />
+
+<Canvas of={ChatThreadStories.ErrorState} />

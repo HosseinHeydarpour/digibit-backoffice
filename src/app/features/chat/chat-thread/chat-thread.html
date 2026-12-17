@@ -48,7 +48,7 @@
     </div>
   } @else if (error(); as message) {
     <div class="p-4">
-      <app-error-state [title]="message" (retry)="load()" />
+      <app-error-state [title]="message" (retry)="retry()" />
     </div>
   } @else {
     <div class="flex min-h-0 flex-1 flex-col">

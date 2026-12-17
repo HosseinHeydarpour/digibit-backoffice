@@ -2,49 +2,71 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChatRealtime } from '@core/services/chat-realtime';
+import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
 import { environment } from '@env/environment';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import type { ChatConversationListItem } from '@shared/models/chat.model';
+import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 
+import {
+  CHAT_DEFAULT_STATE,
+  chatStateEqual,
+  chatStateFromParams,
+  chatStateToQueryParams,
+} from '../chat-list-state';
+import type { ChatListState } from '../chat-list-state';
 import { ChatService } from '../services/chat.service';
 
 const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-chat-list',
-  imports: [FormsModule, RouterLink, PageHeader, EmptyState, ErrorState, InputText],
+  imports: [FormsModule, RouterLink, PageHeader, EmptyState, ErrorState, Dialog, InputText],
   templateUrl: './chat-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatList {
   private readonly chat = inject(ChatService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private initialized = false;
+  private settingsFocus: HTMLElement | null = null;
 
   readonly realtime = inject(ChatRealtime);
+  readonly settingsButton = viewChild<ElementRef<HTMLButtonElement>>('settingsButton');
   readonly items = signal<readonly ChatConversationListItem[]>([]);
   readonly total = signal(0);
-  readonly page = signal(1);
+  readonly state = signal<ChatListState>(CHAT_DEFAULT_STATE);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly unreadOnly = signal(false);
-  readonly query = signal('');
+  readonly query = computed(() => this.state().query);
+  readonly unreadOnly = computed(() => this.state().unreadOnly);
+  readonly page = computed(() => this.state().page);
+  readonly hasFilters = computed(() => {
+    const state = this.state();
+
+    return state.query !== '' || state.unreadOnly;
+  });
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZE)));
 
   readonly settingsOpen = signal(false);
@@ -65,7 +87,25 @@ export class ChatList {
   searchText = '';
 
   constructor() {
-    this.load();
+    let loaded = false;
+
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const next = chatStateFromParams(params);
+
+      if (chatStateEqual(next, this.state())) {
+        return;
+      }
+
+      this.state.set(next);
+      this.searchText = next.query;
+      this.load();
+      loaded = true;
+    });
+
+    if (!loaded) {
+      this.load();
+    }
+
     this.realtime.refreshUnread();
     this.realtime.refreshPresence();
 
@@ -92,8 +132,9 @@ export class ChatList {
       this.error.set(null);
     }
 
+    const state = this.state();
     this.chat
-      .list(this.query(), this.unreadOnly(), this.page(), PAGE_SIZE)
+      .list(state.query, state.unreadOnly, state.page, PAGE_SIZE)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (answer) => {
@@ -117,27 +158,29 @@ export class ChatList {
       clearTimeout(this.searchTimer);
     }
     this.searchTimer = setTimeout(() => {
-      this.query.set(value.trim());
-      this.page.set(1);
-      this.load();
+      this.searchTimer = null;
+      this.writeState({ ...this.state(), query: value.trim(), page: 1 });
     }, 300);
   }
 
   setUnread(unread: boolean): void {
-    if (this.unreadOnly() === unread) {
-      return;
-    }
-    this.unreadOnly.set(unread);
-    this.page.set(1);
-    this.load();
+    this.writeState({ ...this.state(), unreadOnly: unread, page: 1 });
   }
 
   goToPage(page: number): void {
     if (page < 1 || page > this.totalPages()) {
       return;
     }
-    this.page.set(page);
-    this.load();
+    this.writeState({ ...this.state(), page });
+  }
+
+  clearFilters(): void {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    }
+    this.searchText = '';
+    this.writeState(CHAT_DEFAULT_STATE);
   }
 
   time(value: string): string {
@@ -151,6 +194,9 @@ export class ChatList {
   }
 
   openSettings(): void {
+    this.settingsFocus =
+      this.settingsButton()?.nativeElement ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     this.settingsOpen.set(true);
     this.selectedIconFile = null;
     this.selectedIconName.set('');
@@ -160,8 +206,27 @@ export class ChatList {
     });
   }
 
+  onSettingsVisibility(visible: boolean): void {
+    if (visible) {
+      this.settingsOpen.set(true);
+      return;
+    }
+
+    this.closeSettings();
+  }
+
   closeSettings(): void {
+    if (!this.settingsOpen()) {
+      return;
+    }
+
     this.settingsOpen.set(false);
+    const target = this.settingsFocus;
+    this.settingsFocus = null;
+
+    if (target && document.contains(target)) {
+      setTimeout(() => target.focus(), 0);
+    }
   }
 
   onIconSelected(event: Event): void {
@@ -208,8 +273,19 @@ export class ChatList {
     });
   }
 
-  removeIcon(): void {
+  async removeIcon(): Promise<void> {
     if (this.iconUploading()) {
+      return;
+    }
+
+    const confirmed = await this.confirm.confirm({
+      message: 'آیکون سفارشی ویجت چت حذف شود و آیکون پیش‌فرض برگردد؟',
+      header: 'بازگردانی آیکون پیش‌فرض',
+      acceptLabel: 'حذف تصویر',
+      danger: true,
+    });
+
+    if (!confirmed) {
       return;
     }
 
@@ -225,6 +301,19 @@ export class ChatList {
       error: () => {
         this.iconUploading.set(false);
       },
+    });
+  }
+
+  private writeState(next: ChatListState): void {
+    if (chatStateEqual(next, this.state())) {
+      return;
+    }
+
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: chatStateToQueryParams(next),
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 }

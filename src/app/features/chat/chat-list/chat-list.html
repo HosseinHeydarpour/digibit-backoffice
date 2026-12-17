@@ -26,6 +26,7 @@
     {{ realtime.storefrontOnline() ? 'آنلاین' : 'آفلاین' }}
   </span>
   <button
+    #settingsButton
     type="button"
     class="ms-auto inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
     (click)="openSettings()"
@@ -53,7 +54,7 @@
     <div class="flex gap-2">
       <button
         type="button"
-        class="min-h-10 rounded-lg border px-3 text-sm font-medium"
+        class="min-h-10 rounded-lg border px-3 text-sm font-medium max-sm:min-h-11"
         [class]="
           !unreadOnly()
             ? 'border-primary bg-primary/10 text-primary-900 dark:text-primary-100'
@@ -66,7 +67,7 @@
       </button>
       <button
         type="button"
-        class="min-h-10 rounded-lg border px-3 text-sm font-medium"
+        class="min-h-10 rounded-lg border px-3 text-sm font-medium max-sm:min-h-11"
         [class]="
           unreadOnly()
             ? 'border-primary bg-primary/10 text-primary-900 dark:text-primary-100'
@@ -92,10 +93,20 @@
     </div>
   } @else if (items().length === 0) {
     <div class="p-6">
-      <app-empty-state
-        title="گفتگویی پیدا نشد"
-        description="وقتی مشتری از ویجت چت سایت پیام بفرستد، گفتگو اینجا نمایش داده می‌شود."
-      />
+      @if (hasFilters()) {
+        <app-empty-state
+          icon="pi pi-filter"
+          title="گفتگویی با این فیلتر پیدا نشد"
+          description="فیلترها را پاک کنید تا همهٔ گفتگوها دوباره دیده شوند."
+          actionLabel="پاک کردن فیلترها"
+          (action)="clearFilters()"
+        />
+      } @else {
+        <app-empty-state
+          title="گفتگویی پیدا نشد"
+          description="وقتی مشتری از ویجت چت سایت پیام بفرستد، گفتگو اینجا نمایش داده می‌شود."
+        />
+      }
     </div>
   } @else {
     <ul class="divide-y divide-gray-100 dark:divide-gray-700">
@@ -145,7 +156,7 @@
       >
         <button
           type="button"
-          class="min-h-10 rounded-lg border border-gray-300 px-3 disabled:opacity-50 dark:border-gray-600"
+          class="min-h-10 rounded-lg border border-gray-300 px-3 disabled:opacity-50 max-sm:min-h-11 dark:border-gray-600"
           [disabled]="page() <= 1"
           (click)="goToPage(page() - 1)"
         >
@@ -156,7 +167,7 @@
         >
         <button
           type="button"
-          class="min-h-10 rounded-lg border border-gray-300 px-3 disabled:opacity-50 dark:border-gray-600"
+          class="min-h-10 rounded-lg border border-gray-300 px-3 disabled:opacity-50 max-sm:min-h-11 dark:border-gray-600"
           [disabled]="page() >= totalPages()"
           (click)="goToPage(page() + 1)"
         >
@@ -167,82 +178,60 @@
   }
 </div>
 
-@if (settingsOpen()) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-    <button
-      type="button"
-      class="absolute inset-0 h-full w-full cursor-default bg-black/40"
-      aria-label="بستن تنظیمات"
-      (click)="closeSettings()"
-    ></button>
+<p-dialog
+  [visible]="settingsOpen()"
+  (visibleChange)="onSettingsVisibility($event)"
+  (keydown.escape)="closeSettings()"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '30rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+  header="تنظیمات ویجت چت"
+>
+  <p class="mb-4 text-sm leading-7 text-gray-600 dark:text-gray-300">
+    تصویر دکمه چت در سایت. تصویر مربعی (مثلاً ۲۵۶×۲۵۶) با فرمت PNG، JPG یا WebP تا ۵ مگابایت.
+  </p>
+  <div class="mb-4 flex items-center gap-4">
     <div
-      class="relative w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-gray-800"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="chat-settings-title"
+      class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-orange-50 dark:border-gray-600 dark:bg-gray-700"
     >
-      <div class="mb-3 flex items-center justify-between gap-3">
-        <h2 id="chat-settings-title" class="text-base font-bold text-gray-900 dark:text-light">
-          تنظیمات ویجت چت
-        </h2>
-        <button
-          type="button"
-          class="flex h-10 w-10 items-center justify-center rounded-lg text-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
-          aria-label="بستن تنظیمات"
-          (click)="closeSettings()"
-        >
-          ×
-        </button>
-      </div>
-      <p class="mb-4 text-sm leading-7 text-gray-600 dark:text-gray-300">
-        تصویر دکمه چت در سایت. تصویر مربعی (مثلاً ۲۵۶×۲۵۶) با فرمت PNG، JPG یا WebP تا ۵ مگابایت.
-      </p>
-      <div class="mb-4 flex items-center gap-4">
-        <div
-          class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-orange-50 dark:border-gray-600 dark:bg-gray-700"
-        >
-          @if (iconPreview(); as preview) {
-            <img [src]="preview" alt="آیکون فعلی چت" class="h-full w-full object-cover" />
-          } @else {
-            <i
-              class="pi pi-comments text-2xl text-gray-700 dark:text-gray-200"
-              aria-hidden="true"
-            ></i>
-          }
-        </div>
-        <div class="flex min-w-0 flex-1 flex-col gap-2">
-          <label
-            class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-600"
-          >
-            <i class="pi pi-upload" aria-hidden="true"></i>
-            <span class="truncate">{{ selectedIconName() || 'انتخاب تصویر' }}</span>
-            <input
-              type="file"
-              class="hidden"
-              accept="image/png,image/jpeg,image/webp"
-              (change)="onIconSelected($event)"
-            />
-          </label>
-          <button
-            type="button"
-            class="min-h-11 rounded-lg bg-primary px-4 text-sm font-bold text-white disabled:opacity-50"
-            [disabled]="!selectedIconFile || iconUploading()"
-            (click)="uploadIcon()"
-          >
-            {{ iconUploading() ? 'در حال ذخیره...' : 'ذخیره تصویر' }}
-          </button>
-        </div>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <button
-          type="button"
-          class="min-h-11 rounded-lg border border-red-200 px-4 text-sm font-medium text-red-700 disabled:opacity-50 dark:border-red-800 dark:text-red-300"
-          [disabled]="!iconUrl() || iconUploading()"
-          (click)="removeIcon()"
-        >
-          بازگردانی آیکون پیش‌فرض
-        </button>
-      </div>
+      @if (iconPreview(); as preview) {
+        <img [src]="preview" alt="آیکون فعلی چت" class="h-full w-full object-cover" />
+      } @else {
+        <i class="pi pi-comments text-2xl text-gray-700 dark:text-gray-200" aria-hidden="true"></i>
+      }
+    </div>
+    <div class="flex min-w-0 flex-1 flex-col gap-2">
+      <label
+        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-600"
+      >
+        <i class="pi pi-upload" aria-hidden="true"></i>
+        <span class="truncate">{{ selectedIconName() || 'انتخاب تصویر' }}</span>
+        <input
+          type="file"
+          class="hidden"
+          accept="image/png,image/jpeg,image/webp"
+          (change)="onIconSelected($event)"
+        />
+      </label>
+      <button
+        type="button"
+        class="min-h-11 rounded-lg bg-primary px-4 text-sm font-bold text-white disabled:opacity-50"
+        [disabled]="!selectedIconFile || iconUploading()"
+        (click)="uploadIcon()"
+      >
+        {{ iconUploading() ? 'در حال ذخیره...' : 'ذخیره تصویر' }}
+      </button>
     </div>
   </div>
-}
+  <div class="flex flex-wrap gap-2">
+    <button
+      type="button"
+      class="min-h-11 rounded-lg border border-red-200 px-4 text-sm font-medium text-red-700 disabled:opacity-50 dark:border-red-800 dark:text-red-300"
+      [disabled]="!iconUrl() || iconUploading()"
+      (click)="removeIcon()"
+    >
+      بازگردانی آیکون پیش‌فرض
+    </button>
+  </div>
+</p-dialog>

@@ -1,0 +1,67 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/ChatRealtime" />
+
+# ChatRealtime
+
+`src/app/core/services/chat-realtime.ts`
+
+اتصال زندهٔ پنل به هاب ادمین: پیام‌های تازه، شمارندهٔ خوانده‌نشده، وضعیت آنلاین/آفلاین و صدای اعلان.
+
+The panel's live connection to the admin hub: new messages, unread badge, online/offline presence and the notification chime.
+
+---
+
+## کاربرد / Use case
+
+**چه وقت استفاده کنیم:** هر جایی که به پیام زنده، شمارندهٔ خوانده‌نشده یا وضعیت حضور نیاز دارد. سایدبار و صفحه‌های گفتگو از همین سرویس می‌خوانند.
+
+**چه وقت استفاده نکنیم:** برای گرفتن لیست گفتگوها یا تاریخچهٔ پیام‌ها؛ آن‌ها از `ChatService` می‌آیند. این سرویس فقط کانال زنده و وضعیت مشترک را نگه می‌دارد.
+
+**Reach for it when** the sidebar badge, the inbox live refresh, the thread live messages or the presence toggle need realtime data. The service is root-provided, so every consumer shares one SignalR connection.
+
+**Do not use it for** fetching conversation lists or history. Those are REST calls on `ChatService`; this service only owns the live connection and shared signals.
+
+---
+
+## نحوهٔ استفاده / How to use
+
+سرویس root است؛ `inject` کنید و سیگنال‌ها را بخوانید. برای تغییر وضعیت از `setPresence` و برای هم‌گام‌سازی دستی از `refreshUnread` / `refreshPresence` استفاده کنید.
+
+It is root-provided; inject it and read the signals. Use `setPresence`, `refreshUnread`, `refreshPresence` and `bumpConversations` as the public surface.
+
+```ts
+private readonly realtime = inject(ChatRealtime);
+
+this.realtime.setPresence(true);
+
+effect(() => {
+  const message = this.realtime.lastMessage();
+  if (message) this.append(message);
+});
+```
+
+- `unread` - تعداد گفتگوهای خوانده‌نشده که در سایدبار نمایش داده می‌شود.
+- `selfOnline` / `storefrontOnline` - وضعیت کلید ادمین و آنچه مشتری می‌بیند.
+- `presencePending` - تا وقتی درخواست تغییر وضعیت در جریان است، کلیک دوباره را قفل می‌کند.
+- `conversationsVersion` - با هر پیام یا تغییر گفتگو زیاد می‌شود تا لیست تازه‌سازی شود.
+- `lastMessage` - آخرین پیام رسیده؛ صفحهٔ گفتگو فقط پیام‌های مکالمهٔ باز را از آن برمی‌دارد.
+- `refreshUnread()` / `refreshPresence()` / `bumpConversations()` - هم‌گام‌سازی دستی پس از خواندن یا بازگشت اتصال.
+
+---
+
+## منطق / Logic
+
+- **یک اتصال برای کل پنل.** سرویس root است و با `withAutomaticReconnect` وصل می‌شود؛ بعد از وصل دوباره شمارنده و حضور را می‌خواند و لیست را تازه می‌کند. اگر توکن منقضی شده باشد، یک بار `auth.refresh()` را صدا می‌زند و دوباره وصل می‌شود.
+- **دسترسی از مجوزها می‌آید.** اتصال فقط وقتی برقرار می‌شود که کاربر وارد شده باشد و `chat.view`، `chat.manage` یا `*` داشته باشد؛ خروج یا حذف مجوز اتصال را می‌بندد.
+- **صدای اعلان فقط برای پیام مشتری.** هر پیام مشتری یک بار (با شناسهٔ پیام) زنگ می‌زند تا پیام تکراری پس از وصل دوباره دو صدا ندهد.
+- **ضربان حضور هر ۶۰ ثانیه.** وقتی کلید آنلاین روشن است، ضربان ارسال می‌شود تا سرور حضور را زنده نگه دارد؛ اگر مرورگر بیش از پنج دقیقه خواب باشد، سرور ادمین را آفلاین می‌کند و باید دوباره کلید را روشن کرد.
+- **خطای شبکه پنل را نمی‌شکند.** خطای اتصال یا ضربان فقط ثبت می‌شود و تلاش بعدی ادامه دارد.
+
+**English**
+
+- **One connection for the whole panel.** The root service uses automatic reconnect; after reconnecting it refreshes unread, presence and the list version. On a 401 it asks `auth.refresh()` once and retries.
+- **Access follows permissions.** It connects only for a signed-in user with `chat.view`, `chat.manage` or `*`, and disconnects on logout or permission removal.
+- **The chime is for customer messages only.** Each message id rings once so a reconnect replay does not double-ring.
+- **Presence heartbeat every 60 seconds.** While the admin is online the service posts a heartbeat; after five silent minutes the server expires presence and the admin must toggle online again.
+- **Network failures never break the shell.** Failed connects and heartbeats are ignored and retried on the next tick.
