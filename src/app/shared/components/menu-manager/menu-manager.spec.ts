@@ -5,9 +5,18 @@ import { ToastService } from '@core/services/toast';
 import { ApiError } from '@shared/models';
 import type { MenuLayout, MenuLinkTargets } from '@shared/models/menu.model';
 import { MenusService } from '@shared/services/menus';
+import { MenusDraft } from '@shared/services/menus-draft';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 
 import { MenuManager } from './menu-manager';
+
+const TEXTS = {
+  hours: 'هفت روز هفته پاسخگو هستیم.',
+  aboutTitle: 'فروشگاه اینترنتی تست',
+  aboutBody: 'متن معرفی فروشگاه تست',
+  copyright: 'متن کپی‌رایت تست',
+  credit: 'طراحی و توسعه تست',
+};
 
 const LAYOUT: MenuLayout = {
   header: {
@@ -32,6 +41,7 @@ const LAYOUT: MenuLayout = {
       { title: 'درباره ما', links: [{ label: 'وبلاگ', href: '/blog' }] },
       { title: 'حساب کاربری', links: [{ label: 'سبد خرید', href: '/cart' }] },
     ],
+    texts: TEXTS,
   },
 };
 
@@ -99,9 +109,26 @@ describe('MenuManager', () => {
     toast = { success: vi.fn() };
     permissions = signal(['content.view', 'content.manage']);
 
+    if (typeof window.matchMedia !== 'function') {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        value: vi.fn().mockImplementation((query: string) => ({
+          matches: false,
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        })),
+      });
+    }
+
     await TestBed.configureTestingModule({
       imports: [MenuManager],
       providers: [
+        MenusDraft,
         { provide: MenusService, useValue: stub },
         { provide: ToastService, useValue: toast },
         { provide: PERMISSIONS, useValue: permissions },
@@ -109,12 +136,18 @@ describe('MenuManager', () => {
     }).compileComponents();
   });
 
-  afterEach(() => fixture?.destroy());
+  afterEach(() => {
+    fixture?.destroy();
+    document.body.querySelectorAll('.p-select-overlay, p-select-overlay').forEach((node) => {
+      node.remove();
+    });
+  });
 
   function mount(tab: 'header' | 'footer' = 'header'): HTMLElement {
     fixture = TestBed.createComponent(MenuManager);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('initialTab', tab);
+    fixture.detectChanges();
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -277,16 +310,16 @@ describe('MenuManager', () => {
     expect(input('[data-header-label]').disabled).toBe(true);
   });
 
-  it('shows loading and error states and retries the load', () => {
+  it('shows the loading state before the layout arrives', () => {
     stub.getNever = true;
-    let element = mount();
+    const element = mount();
 
     expect(element.querySelector('[aria-busy="true"]')).not.toBeNull();
-    fixture.destroy();
+  });
 
-    stub.getNever = false;
+  it('shows the load error and retries', () => {
     stub.getFail = true;
-    element = mount();
+    const element = mount();
     expect(element.textContent).toContain('دریافت منوها ناموفق بود.');
 
     stub.getFail = false;
@@ -295,8 +328,63 @@ describe('MenuManager', () => {
     expect(element.querySelectorAll('[data-header-item]')).toHaveLength(2);
   });
 
+  it('reorders header items by drag and keeps inputs in the new order', () => {
+    const element = mount();
+
+    expect(element.querySelectorAll('[data-header-drag-handle]')).toHaveLength(2);
+
+    component.onHeaderDrop({ previousIndex: 0, currentIndex: 1 } as never);
+    fixture.detectChanges();
+
+    expect(component.layout().header.items.map((item) => item.label)).toEqual([
+      'تماس با ما',
+      'صفحه اصلی',
+    ]);
+    expect(input('[data-header-label]', 0).value).toBe('تماس با ما');
+    expect(component.dirty()).toBe(true);
+  });
+
+  it('renders the icon shape beside every label in the icon picker', async () => {
+    const element = mount();
+    const select = element.querySelector('[data-header-icon="0"]') as HTMLElement;
+
+    expect(select.tagName).toBe('P-SELECT');
+    select.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const options = Array.from(document.body.querySelectorAll('[role="option"]'));
+    const svgs = Array.from(document.body.querySelectorAll('[role="option"] svg path'));
+
+    expect(options).toHaveLength(9);
+    expect(svgs).toHaveLength(9);
+    expect(options.map((option) => option.textContent?.trim())).toContain('سبد خرید');
+  });
+
+  it('edits the static footer texts in the footer tab', () => {
+    const element = mount('footer');
+    const about = element.querySelector(
+      '[data-footer-text-input="aboutBody"]',
+    ) as HTMLTextAreaElement;
+
+    expect(about.value).toBe(TEXTS.aboutBody);
+    about.value = ' متن تازه فوتر ';
+    about.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(component.dirty()).toBe(true);
+
+    component.save();
+
+    expect(stub.saveCalls[0].footer.texts.aboutBody).toBe('متن تازه فوتر');
+  });
+
   it('shows an empty state when the server returns no menu content', () => {
-    stub.layout = { header: { items: [] }, footer: { columns: [] } };
+    stub.layout = {
+      header: { items: [] },
+      footer: { columns: [], texts: TEXTS },
+    };
     const element = mount();
 
     expect(element.textContent).toContain('منویی ثبت نشده است.');

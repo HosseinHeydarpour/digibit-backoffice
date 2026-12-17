@@ -367,11 +367,15 @@ PrimeNG spells it `warn` — a compile error. See
 
 `menu.model.ts` قرارداد ویرایشگر مشترک هدر و فوتر است: `MenuLayout` شامل
 `header.items` از نوع `HeaderMenuItem` (`label`، `href`، `icon` از union `MenuIcon`) و
-`footer.columns` از نوع `FooterColumn` (تیتر و `links` از نوع `FooterLink`) است.
+`footer.columns` از نوع `FooterColumn` (تیتر و `links` از نوع `FooterLink`) به‌همراه
+`footer.texts` از نوع `FooterTexts` (متن‌های ثابت فوتر با کلیدهای `FooterTextField`:
+`hours`، `aboutTitle`، `aboutBody`، `copyright` و `credit`) است.
 `MenuLinkTarget` و `MenuLinkTargets` هم شکل پاسخ فهرست صفحه‌های زندهٔ سایت هستند.
 
 `menu.model.ts` is the shared header/footer menu contract: `MenuLayout` holds
 `header.items` of `HeaderMenuItem` (`label`, `href`, `icon` from the `MenuIcon` union) and
-`footer.columns` of `FooterColumn` (heading plus `links` of `FooterLink`).
+`footer.columns` of `FooterColumn` (heading plus `links` of `FooterLink`) together with
+`footer.texts` of `FooterTexts` (the static footer copy keyed by `FooterTextField`: `hours`,
+`aboutTitle`, `aboutBody`, `copyright` and `credit`).
 `MenuLinkTarget` and `MenuLinkTargets` are the response shape of the live link-target list.
 See [MenusService](/docs/core-menuservice--docs) for the API that reads and saves them.

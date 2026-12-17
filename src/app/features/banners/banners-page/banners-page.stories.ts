@@ -2,6 +2,8 @@ import { AfterViewInit, Component, signal, viewChild } from '@angular/core';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
+import type { MenuLayout, MenuLinkTargets } from '@shared/models/menu.model';
+import { MenusService } from '@shared/services/menus';
 import type { Meta, StoryObj } from '@storybook/angular';
 import { applicationConfig } from '@storybook/angular';
 import { NEVER, Observable, of, throwError } from 'rxjs';
@@ -92,6 +94,48 @@ const SECTIONS: readonly HomeSection[] = [
 
 const LAYOUT = { sections: SECTIONS };
 
+const MENUS: MenuLayout = {
+  header: { items: [{ label: 'صفحه اصلی', href: '/', icon: 'home' }] },
+  footer: {
+    columns: [
+      { title: 'راهنما', links: [] },
+      { title: 'قوانین', links: [] },
+      { title: 'درباره', links: [] },
+      { title: 'حساب', links: [] },
+    ],
+    texts: {
+      hours: 'هفت روز هفته پاسخگو هستیم.',
+      aboutTitle: 'فروشگاه اینترنتی تست',
+      aboutBody: 'متن معرفی فروشگاه تست',
+      copyright: 'متن کپی‌رایت تست',
+      credit: 'طراحی و توسعه تست',
+    },
+  },
+};
+
+const MENU_TARGETS: MenuLinkTargets = {
+  fixedTargets: [{ label: 'خانه', value: '/' }],
+  categories: [],
+  products: [],
+  pages: [],
+  blogCategories: [],
+  blogPosts: [],
+};
+
+class StaticMenusService {
+  get(): Observable<MenuLayout> {
+    return of(MENUS);
+  }
+
+  save(layout: MenuLayout): Observable<MenuLayout> {
+    return of(layout);
+  }
+
+  linkTargets(): Observable<MenuLinkTargets> {
+    return of(MENU_TARGETS);
+  }
+}
+
 class StaticLayoutService {
   get(): Observable<{ sections: readonly HomeSection[] }> {
     return of(LAYOUT);
@@ -158,6 +202,7 @@ const PROVIDERS = [
   },
   { provide: ConfirmService, useValue: { confirm: async () => false } },
   { provide: PERMISSIONS, useValue: signal(['content.view', 'content.manage']) },
+  { provide: MenusService, useValue: new StaticMenusService() },
 ];
 
 const meta: Meta<BannersPage> = {

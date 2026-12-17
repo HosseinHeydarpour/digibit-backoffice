@@ -6,7 +6,6 @@ import {
   effect,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PERMISSIONS } from '@core/auth/permissions.token';
@@ -14,6 +13,8 @@ import { ConfirmService } from '@core/services/confirm';
 import { environment } from '@env/environment';
 import { MenuManager } from '@shared/components/menu-manager/menu-manager';
 import type { MenuTab } from '@shared/components/menu-manager/menu-manager';
+import type { FooterTextField, FooterTexts } from '@shared/models/menu.model';
+import { MenusDraft } from '@shared/services/menus-draft';
 import { ButtonDirective } from 'primeng/button';
 import { Drawer } from 'primeng/drawer';
 import { Select } from 'primeng/select';
@@ -38,7 +39,7 @@ import { SitePreview } from '../site-preview/site-preview';
  */
 @Component({
   selector: 'app-banners-page',
-  providers: [HomeLayoutStore, PreviewState],
+  providers: [HomeLayoutStore, MenusDraft, PreviewState],
   imports: [
     FormsModule,
     BannerDrawer,
@@ -55,6 +56,7 @@ import { SitePreview } from '../site-preview/site-preview';
 })
 export class BannersPage {
   readonly store = inject(HomeLayoutStore);
+  readonly menus = inject(MenusDraft);
   readonly preview = inject(PreviewState);
 
   private readonly refresh = inject(PreviewRefreshService);
@@ -66,11 +68,21 @@ export class BannersPage {
   readonly menuOpen = signal(false);
   readonly menuTab = signal<MenuTab>('header');
 
-  private readonly menuManager = viewChild(MenuManager);
-
   readonly canManage = computed(() => this.permissions().includes('content.manage'));
 
   readonly fullscreen = this.preview.fullscreen;
+
+  readonly dirty = computed(() => this.store.dirty() || this.menus.dirty());
+
+  readonly saving = computed(() => this.store.saving() || this.menus.saving());
+
+  readonly canSave = computed(() => this.store.canSave() || this.menus.canSave());
+
+  readonly saveError = computed(() => this.store.saveError() ?? this.menus.saveError());
+
+  readonly footerTexts = computed<FooterTexts | null>(() =>
+    this.menus.ready() ? this.menus.layout().footer.texts : null,
+  );
 
   readonly shellClass = computed(() =>
     this.fullscreen()
@@ -96,6 +108,7 @@ export class BannersPage {
 
   constructor() {
     this.store.load();
+    this.menus.load();
 
     // Full-screen is a mode, not a page: the body must not scroll behind it,
     // and the previous value returns when the mode ends or the page is left.
@@ -115,9 +128,7 @@ export class BannersPage {
 
   /** The route's `unsavedChangesGuard` asks this. */
   hasUnsavedChanges(): boolean {
-    return (
-      this.store.hasUnsavedChanges() || (this.menuOpen() && (this.menuManager()?.dirty() ?? false))
-    );
+    return this.store.hasUnsavedChanges() || this.menus.dirty();
   }
 
   /** Closing or refreshing the tab with an unsaved layout asks first. */
@@ -153,8 +164,16 @@ export class BannersPage {
   }
 
   save(): void {
-    if (this.canManage()) {
+    if (!this.canManage()) {
+      return;
+    }
+
+    if (this.store.canSave()) {
       this.store.save();
+    }
+
+    if (this.menus.canSave()) {
+      this.menus.save(() => this.refresh.refresh());
     }
   }
 
@@ -188,6 +207,14 @@ export class BannersPage {
     this.openMenus(region);
   }
 
+  onFooterText(change: { field: FooterTextField; value: string }): void {
+    if (!this.canManage() || !this.menus.ready()) {
+      return;
+    }
+
+    this.menus.applyFooterText(change.field, change.value);
+  }
+
   onMenusSaved(): void {
     this.menuOpen.set(false);
     this.refresh.refresh();
@@ -199,7 +226,7 @@ export class BannersPage {
       return;
     }
 
-    if (this.menuManager()?.dirty()) {
+    if (this.menus.dirty()) {
       const confirmed = await this.confirm.confirm({
         message: 'تغییرات ذخیره‌نشدهٔ منوها از بین می‌رود. ببندی؟',
         header: 'بستن مدیریت منوها',
@@ -211,6 +238,9 @@ export class BannersPage {
       if (!confirmed) {
         return;
       }
+
+      this.menus.discard();
+      this.refresh.refresh();
     }
 
     this.menuOpen.set(false);

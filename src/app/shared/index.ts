@@ -22,6 +22,8 @@ export type {
   FooterColumn,
   FooterLayout,
   FooterLink,
+  FooterTextField,
+  FooterTexts,
   HeaderLayout,
   HeaderMenuItem,
   MenuIcon,

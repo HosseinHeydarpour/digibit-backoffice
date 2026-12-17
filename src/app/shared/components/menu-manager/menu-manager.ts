@@ -1,58 +1,44 @@
+import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   OnInit,
-  computed,
   effect,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { PERMISSIONS } from '@core/auth/permissions.token';
-import { ToastService } from '@core/services/toast';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
-import { ApiError } from '@shared/models';
 import type { SelectOption } from '@shared/models';
-import type { MenuIcon, MenuLayout, MenuLinkTargets } from '@shared/models/menu.model';
-import { MenusService } from '@shared/services/menus';
+import type { FooterTextField, MenuIcon } from '@shared/models/menu.model';
+import { MenusDraft } from '@shared/services/menus-draft';
 import {
   FOOTER_COLUMN_COUNT,
   FOOTER_LINKS_MAX,
   FOOTER_LINK_LABEL_MAX,
+  FOOTER_TEXT_FIELDS,
+  FOOTER_TEXT_LIMITS,
   FOOTER_TITLE_MAX,
   HEADER_ITEMS_MAX,
   HEADER_LABEL_MAX,
   MENU_ICON_OPTIONS,
-  addHeaderItem,
-  addLink,
-  cloneMenus,
+  MENU_ICON_PATHS,
   footerLinkHrefKey,
   footerLinkLabelKey,
+  footerTextKey,
   footerTitleKey,
   headerHrefKey,
   headerIconKey,
   headerLabelKey,
-  isMenusDirty,
-  linkTargetOptions,
-  menusErrors,
-  removeHeaderItem,
-  removeLink,
-  setColumnTitle,
-  setHeaderHref,
-  setHeaderIcon,
-  setHeaderLabel,
-  setLinkHref,
-  setLinkLabel,
-  toMenusPayload,
 } from '@shared/utils/menu-layout';
+import { PrimeTemplate } from 'primeng/api';
 import { ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
+import { Textarea } from 'primeng/textarea';
 
 export type MenuTab = 'header' | 'footer';
 
@@ -60,20 +46,28 @@ export type MenuTab = 'header' | 'footer';
  * The shared header/footer menu editor.
  *
  * The full page at `/menus` and the site-layout editor drawer both mount this
- * component, so header items, footer columns, link-target validation and
- * server field errors behave the same everywhere.
+ * component, so header items, footer columns, static footer texts, link-target
+ * validation and server field errors behave the same everywhere. The draft
+ * itself lives in `MenusDraft` so the inline preview can edit footer texts too.
  */
 @Component({
   selector: 'app-menu-manager',
-  imports: [FormsModule, EmptyState, ErrorState, ButtonDirective, InputText, Select],
+  imports: [
+    DragDropModule,
+    FormsModule,
+    EmptyState,
+    ErrorState,
+    ButtonDirective,
+    InputText,
+    PrimeTemplate,
+    Select,
+    Textarea,
+  ],
   templateUrl: './menu-manager.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MenuManager implements OnInit {
-  private readonly service = inject(MenusService);
-  private readonly toast = inject(ToastService);
-  private readonly permissions = inject(PERMISSIONS);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly draft = inject(MenusDraft);
 
   readonly initialTab = input<MenuTab>('header');
 
@@ -93,56 +87,45 @@ export class MenuManager implements OnInit {
   readonly footerTitleKey = footerTitleKey;
   readonly footerLinkLabelKey = footerLinkLabelKey;
   readonly footerLinkHrefKey = footerLinkHrefKey;
+  readonly footerTextKey = footerTextKey;
 
   readonly iconOptions: SelectOption<MenuIcon>[] = MENU_ICON_OPTIONS.map((option) => ({
     label: option.label,
     value: option.value,
   }));
 
-  private readonly baseline = signal<MenuLayout | null>(null);
+  readonly layout = this.draft.layout;
 
-  readonly layout = signal<MenuLayout>({
-    header: { items: [] },
-    footer: { columns: [] },
-  });
+  readonly headerKeys = this.draft.headerKeys;
 
-  readonly loading = signal(true);
+  readonly loading = this.draft.loading;
 
-  readonly loadError = signal<string | null>(null);
+  readonly loadError = this.draft.loadError;
 
-  readonly saving = signal(false);
+  readonly saving = this.draft.saving;
 
-  readonly saveError = signal<string | null>(null);
+  readonly saveError = this.draft.saveError;
 
-  readonly submitAttempted = signal(false);
+  readonly targetsError = this.draft.targetsError;
 
-  private readonly touched = signal<ReadonlySet<string>>(new Set());
+  readonly linkTargetsLoading = this.draft.linkTargetsLoading;
 
-  private readonly serverErrors = signal<Readonly<Record<string, string[]>>>({});
+  readonly canManage = this.draft.canManage;
 
-  private readonly targets = signal<MenuLinkTargets | null>(null);
+  readonly dirty = this.draft.dirty;
 
-  readonly targetsError = signal(false);
+  readonly errors = this.draft.errors;
 
-  readonly linkTargetsLoading = signal(true);
+  readonly valid = this.draft.valid;
 
-  readonly canManage = computed(() => this.permissions().includes('content.manage'));
+  readonly saveDisabled = this.draft.saveDisabled;
 
-  readonly dirty = computed(() => isMenusDirty(this.baseline(), this.layout()));
+  readonly hasAnyContent = this.draft.hasAnyContent;
 
-  readonly errors = computed(() => menusErrors(this.layout()));
-
-  readonly valid = computed(() => Object.keys(this.errors()).length === 0);
-
-  readonly saveDisabled = computed(() => !this.canManage() || !this.dirty() || this.saving());
-
-  readonly hasAnyContent = computed(
-    () => this.layout().header.items.length > 0 || this.layout().footer.columns.length > 0,
-  );
-
-  private readonly baseTargetOptions = computed<SelectOption<string>[]>(() =>
-    linkTargetOptions(this.targets()),
-  );
+  /** Getter, not a field: a module constant read during construction can still be unset when chunks split. */
+  get footerTextFields() {
+    return FOOTER_TEXT_FIELDS;
+  }
 
   constructor() {
     effect(() => {
@@ -151,52 +134,20 @@ export class MenuManager implements OnInit {
   }
 
   ngOnInit(): void {
-    this.load();
-    this.loadTargets();
+    this.draft.ensureLoaded();
+    this.draft.ensureTargetsLoaded();
   }
 
   load(): void {
-    this.loading.set(true);
-    this.loadError.set(null);
-
-    this.service
-      .get()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (layout) => {
-          const copy = cloneMenus(layout);
-          this.baseline.set(cloneMenus(copy));
-          this.layout.set(copy);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.loading.set(false);
-          this.loadError.set('دریافت منوها ناموفق بود.');
-        },
-      });
+    this.draft.load();
   }
 
   retry(): void {
-    this.load();
+    this.draft.load();
   }
 
   loadTargets(): void {
-    this.linkTargetsLoading.set(true);
-    this.targetsError.set(false);
-
-    this.service
-      .linkTargets()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (targets) => {
-          this.targets.set(targets);
-          this.linkTargetsLoading.set(false);
-        },
-        error: () => {
-          this.linkTargetsLoading.set(false);
-          this.targetsError.set(true);
-        },
-      });
+    this.draft.loadTargets();
   }
 
   setTab(tab: MenuTab): void {
@@ -204,175 +155,74 @@ export class MenuManager implements OnInit {
   }
 
   optionsFor(href: string): SelectOption<string>[] {
-    const options = this.baseTargetOptions();
-    const current = href.trim();
+    return this.draft.optionsFor(href);
+  }
 
-    if (current === '' || options.some((option) => option.value === current)) {
-      return options;
-    }
+  iconPath(icon: MenuIcon): string {
+    return MENU_ICON_PATHS[icon] ?? MENU_ICON_PATHS.link;
+  }
 
-    return [{ label: `آدرس فعلی: ${current}`, value: current }, ...options];
+  footerTextMax(field: FooterTextField): number {
+    return FOOTER_TEXT_LIMITS[field];
   }
 
   issue(key: string): string | null {
-    const server = this.serverErrors()[key];
-
-    if (server !== undefined && server.length > 0) {
-      return server[0];
-    }
-
-    const client = this.errors()[key];
-
-    if (client === undefined) {
-      return null;
-    }
-
-    return this.submitAttempted() || this.touched().has(key) ? client : null;
+    return this.draft.issue(key);
   }
 
   touch(key: string): void {
-    if (this.touched().has(key)) {
-      return;
-    }
-
-    const next = new Set(this.touched());
-    next.add(key);
-    this.touched.set(next);
+    this.draft.touch(key);
   }
 
   onHeaderLabel(index: number, value: string): void {
-    this.layout.set(setHeaderLabel(this.layout(), index, value));
-    this.clearServerError(headerLabelKey(index));
-    this.saveError.set(null);
+    this.draft.setHeaderLabel(index, value);
   }
 
   onHeaderHref(index: number, value: string | null): void {
-    this.layout.set(setHeaderHref(this.layout(), index, value ?? ''));
-    this.touch(headerHrefKey(index));
-    this.clearServerError(headerHrefKey(index));
-    this.saveError.set(null);
+    this.draft.setHeaderHref(index, value ?? '');
   }
 
   onHeaderIcon(index: number, value: MenuIcon): void {
-    this.layout.set(setHeaderIcon(this.layout(), index, value));
-    this.touch(headerIconKey(index));
-    this.clearServerError(headerIconKey(index));
-    this.saveError.set(null);
+    this.draft.setHeaderIcon(index, value);
   }
 
   onAddHeaderItem(): void {
-    if (!this.canManage()) {
-      return;
-    }
-
-    this.layout.set(addHeaderItem(this.layout()));
-    this.serverErrors.set({});
-    this.saveError.set(null);
+    this.draft.addHeaderItem();
   }
 
   onRemoveHeaderItem(index: number): void {
-    if (!this.canManage()) {
-      return;
-    }
+    this.draft.removeHeaderItem(index);
+  }
 
-    this.layout.set(removeHeaderItem(this.layout(), index));
-    this.serverErrors.set({});
-    this.saveError.set(null);
+  onHeaderDrop(event: CdkDragDrop<unknown>): void {
+    this.draft.moveHeaderItem(event.previousIndex, event.currentIndex);
   }
 
   onFooterTitle(columnIndex: number, value: string): void {
-    this.layout.set(setColumnTitle(this.layout(), columnIndex, value));
-    this.clearServerError(footerTitleKey(columnIndex));
-    this.saveError.set(null);
+    this.draft.setColumnTitle(columnIndex, value);
   }
 
   onFooterLabel(columnIndex: number, linkIndex: number, value: string): void {
-    this.layout.set(setLinkLabel(this.layout(), columnIndex, linkIndex, value));
-    this.clearServerError(footerLinkLabelKey(columnIndex, linkIndex));
-    this.saveError.set(null);
+    this.draft.setLinkLabel(columnIndex, linkIndex, value);
   }
 
   onFooterHref(columnIndex: number, linkIndex: number, value: string | null): void {
-    this.layout.set(setLinkHref(this.layout(), columnIndex, linkIndex, value ?? ''));
-    this.touch(footerLinkHrefKey(columnIndex, linkIndex));
-    this.clearServerError(footerLinkHrefKey(columnIndex, linkIndex));
-    this.saveError.set(null);
+    this.draft.setLinkHref(columnIndex, linkIndex, value ?? '');
   }
 
   onAddFooterLink(columnIndex: number): void {
-    if (!this.canManage()) {
-      return;
-    }
-
-    this.layout.set(addLink(this.layout(), columnIndex));
-    this.serverErrors.set({});
-    this.saveError.set(null);
+    this.draft.addLink(columnIndex);
   }
 
   onRemoveFooterLink(columnIndex: number, linkIndex: number): void {
-    if (!this.canManage()) {
-      return;
-    }
+    this.draft.removeLink(columnIndex, linkIndex);
+  }
 
-    this.layout.set(removeLink(this.layout(), columnIndex, linkIndex));
-    this.serverErrors.set({});
-    this.saveError.set(null);
+  onFooterText(field: FooterTextField, value: string): void {
+    this.draft.setFooterText(field, value);
   }
 
   save(): void {
-    if (!this.canManage() || this.saving()) {
-      return;
-    }
-
-    this.submitAttempted.set(true);
-    this.saveError.set(null);
-    this.serverErrors.set({});
-
-    if (!this.valid()) {
-      this.saveError.set('خطاهای فرم را برطرف کنید.');
-      return;
-    }
-
-    this.saving.set(true);
-
-    this.service
-      .save(toMenusPayload(this.layout()))
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (savedLayout) => {
-          const copy = cloneMenus(savedLayout);
-          this.baseline.set(cloneMenus(copy));
-          this.layout.set(copy);
-          this.saving.set(false);
-          this.submitAttempted.set(false);
-          this.touched.set(new Set());
-          this.serverErrors.set({});
-          this.toast.success('منوها ذخیره شد.');
-          this.saved.emit();
-        },
-        error: (error: unknown) => {
-          this.saving.set(false);
-
-          if (error instanceof ApiError) {
-            this.serverErrors.set(error.fields ?? {});
-            this.saveError.set(error.message || 'ذخیرهٔ منوها ناموفق بود.');
-            return;
-          }
-
-          this.saveError.set('ذخیرهٔ منوها ناموفق بود.');
-        },
-      });
-  }
-
-  private clearServerError(key: string): void {
-    const current = this.serverErrors();
-
-    if (!(key in current)) {
-      return;
-    }
-
-    const next = { ...current };
-    delete next[key];
-    this.serverErrors.set(next);
+    this.draft.save(() => this.saved.emit());
   }
 }

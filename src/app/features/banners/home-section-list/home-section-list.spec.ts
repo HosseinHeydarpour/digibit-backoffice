@@ -324,6 +324,17 @@ describe('HomeSectionList (BO-SL-01..09)', () => {
     expect(opened).toEqual(['footer']);
   });
 
+  it('forwards footer text edits typed in the preview', async () => {
+    await mount();
+    const changes: { field: string; value: string }[] = [];
+    component.footerText.subscribe((change) => changes.push(change));
+
+    bridge.incoming.set({ type: 'footerText', field: 'aboutBody', value: 'متن تازه' });
+    fixture.detectChanges();
+
+    expect(changes).toEqual([{ field: 'aboutBody', value: 'متن تازه' }]);
+  });
+
   it('selects a row and asks the frame to highlight it', async () => {
     await mount();
 

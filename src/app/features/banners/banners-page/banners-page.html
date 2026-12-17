@@ -23,7 +23,7 @@
       </div>
 
       <h1 class="truncate text-base font-bold text-gray-900 dark:text-white">چیدمان سایت</h1>
-      @if (store.dirty()) {
+      @if (dirty()) {
         <span
           class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
           data-dirty-badge
@@ -69,8 +69,8 @@
         <button
           pButton
           type="button"
-          [loading]="store.saving()"
-          [disabled]="!store.canSave()"
+          [loading]="saving()"
+          [disabled]="!canSave()"
           (click)="save()"
           class="max-sm:min-h-11"
           data-save-layout
@@ -164,7 +164,7 @@
     </div>
   </header>
 
-  @if (store.saveError(); as message) {
+  @if (saveError(); as message) {
     <div
       role="alert"
       class="flex shrink-0 flex-wrap items-center gap-2 border-b border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300"
@@ -172,7 +172,7 @@
     >
       <span class="min-w-0 flex-1">{{ message }}</span>
       @if (canManage()) {
-        <button type="button" class="font-bold underline" (click)="store.save()" data-retry-save>
+        <button type="button" class="font-bold underline" (click)="save()" data-retry-save>
           تلاش دوباره
         </button>
       }
@@ -188,6 +188,7 @@
         [editable]="canManage()"
         (manageSlides)="openSlides()"
         (openMenu)="openMenusFor($event)"
+        (footerText)="onFooterText($event)"
       />
     </aside>
 
@@ -197,6 +198,7 @@
         [sections]="store.sections()"
         [selectedId]="store.selectedId()"
         [editable]="canManage()"
+        [footerTexts]="footerTexts()"
       />
     </main>
   </div>
@@ -220,6 +222,7 @@
       [editable]="canManage()"
       (manageSlides)="openSlides()"
       (openMenu)="openMenusFor($event)"
+      (footerText)="onFooterText($event)"
     />
   }
 </p-drawer>

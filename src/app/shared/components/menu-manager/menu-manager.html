@@ -180,136 +180,200 @@
               هنوز آیتمی برای منوی هدر تعریف نشده است.
             </p>
           } @else {
-            <div class="space-y-2">
-              @for (item of layout().header.items; track $index; let hi = $index) {
+            <div
+              cdkDropList
+              [cdkDropListDisabled]="!canManage()"
+              (cdkDropListDropped)="onHeaderDrop($event)"
+              class="space-y-2"
+              data-header-list
+            >
+              @for (item of layout().header.items; track headerKeys()[$index]; let hi = $index) {
                 <div
-                  class="grid grid-cols-1 gap-2 rounded-lg border border-gray-200 p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_9rem_auto] md:items-start dark:border-gray-700"
+                  cdkDrag
+                  [cdkDragDisabled]="!canManage()"
+                  class="flex items-start gap-2 rounded-lg border border-gray-200 p-3 md:items-start dark:border-gray-700"
                   [attr.data-header-item]="hi"
                 >
-                  <div class="min-w-0">
-                    <label
-                      [attr.for]="'header-item-' + hi + '-label'"
-                      class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
-                    >
-                      عنوان منو
-                    </label>
-                    <input
-                      pInputText
-                      [id]="'header-item-' + hi + '-label'"
-                      type="text"
-                      class="w-full"
-                      [value]="item.label"
-                      [attr.maxlength]="headerLabelMax"
-                      [disabled]="!canManage()"
-                      (input)="onHeaderLabel(hi, $any($event.target).value)"
-                      (blur)="touch(headerLabelKey(hi))"
-                      [attr.aria-invalid]="issue(headerLabelKey(hi)) !== null"
-                      [attr.aria-describedby]="
-                        issue(headerLabelKey(hi)) !== null ? 'header-label-error-' + hi : null
-                      "
-                      placeholder="عنوان منو"
-                      data-header-label
-                    />
-                    @if (issue(headerLabelKey(hi)); as message) {
-                      <p
-                        [id]="'header-label-error-' + hi"
-                        role="alert"
-                        class="mt-1 text-xs text-red-600 dark:text-red-400"
-                      >
-                        {{ message }}
-                      </p>
-                    }
-                  </div>
-
-                  <div class="min-w-0">
-                    <label
-                      [attr.for]="'header-item-' + hi + '-href'"
-                      class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
-                    >
-                      صفحه مقصد
-                    </label>
-                    <p-select
-                      [inputId]="'header-item-' + hi + '-href'"
-                      [options]="optionsFor(item.href)"
-                      optionLabel="label"
-                      optionValue="value"
-                      [ngModel]="item.href || null"
-                      (onChange)="onHeaderHref(hi, $event.value)"
-                      [filter]="true"
-                      filterBy="label"
-                      [loading]="linkTargetsLoading()"
-                      [disabled]="!canManage()"
-                      placeholder="انتخاب صفحه"
-                      appendTo="body"
-                      class="w-full"
-                      styleClass="w-full"
-                      [attr.aria-invalid]="issue(headerHrefKey(hi)) !== null"
-                      [attr.aria-describedby]="
-                        issue(headerHrefKey(hi)) !== null ? 'header-href-error-' + hi : null
-                      "
-                      [attr.data-header-href]="hi"
-                    />
-                    @if (issue(headerHrefKey(hi)); as message) {
-                      <p
-                        [id]="'header-href-error-' + hi"
-                        role="alert"
-                        class="mt-1 text-xs text-red-600 dark:text-red-400"
-                      >
-                        {{ message }}
-                      </p>
-                    }
-                  </div>
-
-                  <div class="min-w-0">
-                    <label
-                      [attr.for]="'header-item-' + hi + '-icon'"
-                      class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
-                    >
-                      آیکون
-                    </label>
-                    <p-select
-                      [inputId]="'header-item-' + hi + '-icon'"
-                      [options]="iconOptions"
-                      optionLabel="label"
-                      optionValue="value"
-                      [ngModel]="item.icon"
-                      (onChange)="onHeaderIcon(hi, $event.value)"
-                      [disabled]="!canManage()"
-                      appendTo="body"
-                      class="w-full"
-                      styleClass="w-full"
-                      [attr.aria-invalid]="issue(headerIconKey(hi)) !== null"
-                      [attr.aria-describedby]="
-                        issue(headerIconKey(hi)) !== null ? 'header-icon-error-' + hi : null
-                      "
-                      [attr.data-header-icon]="hi"
-                    />
-                    @if (issue(headerIconKey(hi)); as message) {
-                      <p
-                        [id]="'header-icon-error-' + hi"
-                        role="alert"
-                        class="mt-1 text-xs text-red-600 dark:text-red-400"
-                      >
-                        {{ message }}
-                      </p>
-                    }
-                  </div>
-
                   @if (canManage()) {
                     <button
-                      pButton
+                      cdkDragHandle
                       type="button"
-                      severity="danger"
-                      [text]="true"
-                      size="small"
-                      (click)="onRemoveHeaderItem(hi)"
-                      [attr.aria-label]="'حذف آیتم ' + (item.label || '')"
-                      class="min-h-9 max-sm:min-h-11 md:mt-5"
-                      data-header-remove
+                      class="flex h-9 w-9 shrink-0 cursor-grab items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary max-sm:h-11 max-sm:w-11 md:mt-5 dark:hover:bg-gray-700"
+                      [attr.aria-label]="'جابه‌جایی آیتم ' + (item.label || '')"
+                      data-header-drag-handle
                     >
-                      <i class="pi pi-trash text-xs" aria-hidden="true"></i>
+                      <i class="pi pi-bars text-xs" aria-hidden="true"></i>
                     </button>
                   }
+                  <div
+                    class="grid min-w-0 flex-1 grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_9rem_auto] md:items-start"
+                  >
+                    <div class="min-w-0">
+                      <label
+                        [attr.for]="'header-item-' + hi + '-label'"
+                        class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
+                      >
+                        عنوان منو
+                      </label>
+                      <input
+                        pInputText
+                        [id]="'header-item-' + hi + '-label'"
+                        type="text"
+                        class="w-full"
+                        [value]="item.label"
+                        [attr.maxlength]="headerLabelMax"
+                        [disabled]="!canManage()"
+                        (input)="onHeaderLabel(hi, $any($event.target).value)"
+                        (blur)="touch(headerLabelKey(hi))"
+                        [attr.aria-invalid]="issue(headerLabelKey(hi)) !== null"
+                        [attr.aria-describedby]="
+                          issue(headerLabelKey(hi)) !== null ? 'header-label-error-' + hi : null
+                        "
+                        placeholder="عنوان منو"
+                        data-header-label
+                      />
+                      @if (issue(headerLabelKey(hi)); as message) {
+                        <p
+                          [id]="'header-label-error-' + hi"
+                          role="alert"
+                          class="mt-1 text-xs text-red-600 dark:text-red-400"
+                        >
+                          {{ message }}
+                        </p>
+                      }
+                    </div>
+
+                    <div class="min-w-0">
+                      <label
+                        [attr.for]="'header-item-' + hi + '-href'"
+                        class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
+                      >
+                        صفحه مقصد
+                      </label>
+                      <p-select
+                        [inputId]="'header-item-' + hi + '-href'"
+                        [options]="optionsFor(item.href)"
+                        optionLabel="label"
+                        optionValue="value"
+                        [ngModel]="item.href || null"
+                        (onChange)="onHeaderHref(hi, $event.value)"
+                        [filter]="true"
+                        filterBy="label"
+                        [loading]="linkTargetsLoading()"
+                        [disabled]="!canManage()"
+                        placeholder="انتخاب صفحه"
+                        appendTo="body"
+                        class="w-full"
+                        styleClass="w-full"
+                        [attr.aria-invalid]="issue(headerHrefKey(hi)) !== null"
+                        [attr.aria-describedby]="
+                          issue(headerHrefKey(hi)) !== null ? 'header-href-error-' + hi : null
+                        "
+                        [attr.data-header-href]="hi"
+                      />
+                      @if (issue(headerHrefKey(hi)); as message) {
+                        <p
+                          [id]="'header-href-error-' + hi"
+                          role="alert"
+                          class="mt-1 text-xs text-red-600 dark:text-red-400"
+                        >
+                          {{ message }}
+                        </p>
+                      }
+                    </div>
+
+                    <div class="min-w-0">
+                      <label
+                        [attr.for]="'header-item-' + hi + '-icon'"
+                        class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
+                      >
+                        آیکون
+                      </label>
+                      <p-select
+                        [inputId]="'header-item-' + hi + '-icon'"
+                        [options]="iconOptions"
+                        optionLabel="label"
+                        optionValue="value"
+                        [ngModel]="item.icon"
+                        (onChange)="onHeaderIcon(hi, $event.value)"
+                        [disabled]="!canManage()"
+                        appendTo="body"
+                        class="w-full"
+                        styleClass="w-full"
+                        [attr.aria-invalid]="issue(headerIconKey(hi)) !== null"
+                        [attr.aria-describedby]="
+                          issue(headerIconKey(hi)) !== null ? 'header-icon-error-' + hi : null
+                        "
+                        [attr.data-header-icon]="hi"
+                      >
+                        <ng-template pTemplate="item" let-option>
+                          <span class="flex items-center gap-2">
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke-width="1.5"
+                              stroke="currentColor"
+                              class="size-4 shrink-0"
+                              aria-hidden="true"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                [attr.d]="iconPath(option.value)"
+                              />
+                            </svg>
+                            {{ option.label }}
+                          </span>
+                        </ng-template>
+                        <ng-template pTemplate="selectedItem" let-option>
+                          <span class="flex items-center gap-2">
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke-width="1.5"
+                              stroke="currentColor"
+                              class="size-4 shrink-0"
+                              aria-hidden="true"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                [attr.d]="iconPath(option.value)"
+                              />
+                            </svg>
+                            {{ option.label }}
+                          </span>
+                        </ng-template>
+                      </p-select>
+                      @if (issue(headerIconKey(hi)); as message) {
+                        <p
+                          [id]="'header-icon-error-' + hi"
+                          role="alert"
+                          class="mt-1 text-xs text-red-600 dark:text-red-400"
+                        >
+                          {{ message }}
+                        </p>
+                      }
+                    </div>
+
+                    @if (canManage()) {
+                      <button
+                        pButton
+                        type="button"
+                        severity="danger"
+                        [text]="true"
+                        size="small"
+                        (click)="onRemoveHeaderItem(hi)"
+                        [attr.aria-label]="'حذف آیتم ' + (item.label || '')"
+                        class="min-h-9 max-sm:min-h-11 md:mt-5"
+                        data-header-remove
+                      >
+                        <i class="pi pi-trash text-xs" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </div>
                 </div>
               }
             </div>
@@ -326,6 +390,58 @@
             {{ message }}
           </p>
         }
+
+        <section
+          class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+          data-footer-texts
+        >
+          <div class="mb-3">
+            <h2 class="text-sm font-bold text-gray-900 dark:text-white">متن‌های فوتر</h2>
+            <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+              متن‌های ثابت پایین همهٔ صفحه‌ها؛ داخل پیش‌نمایش «چیدمان سایت» می‌توانید با کلیک روی
+              خود متن هم ویرایششان کنید.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 gap-3">
+            @for (field of footerTextFields; track field.key) {
+              <div class="min-w-0">
+                <label
+                  [attr.for]="'footer-text-' + field.key"
+                  class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
+                >
+                  {{ field.label }}
+                </label>
+                <textarea
+                  pTextarea
+                  [id]="'footer-text-' + field.key"
+                  [attr.rows]="field.key === 'aboutBody' ? 4 : 2"
+                  class="w-full"
+                  [value]="layout().footer.texts[field.key]"
+                  [attr.maxlength]="footerTextMax(field.key)"
+                  [disabled]="!canManage()"
+                  (input)="onFooterText(field.key, $any($event.target).value)"
+                  (blur)="touch(footerTextKey(field.key))"
+                  [attr.aria-invalid]="issue(footerTextKey(field.key)) !== null"
+                  [attr.aria-describedby]="
+                    issue(footerTextKey(field.key)) !== null
+                      ? 'footer-text-error-' + field.key
+                      : null
+                  "
+                  [attr.data-footer-text-input]="field.key"
+                ></textarea>
+                @if (issue(footerTextKey(field.key)); as message) {
+                  <p
+                    [id]="'footer-text-error-' + field.key"
+                    role="alert"
+                    class="mt-1 text-xs text-red-600 dark:text-red-400"
+                  >
+                    {{ message }}
+                  </p>
+                }
+              </div>
+            }
+          </div>
+        </section>
 
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
           @for (column of layout().footer.columns; track $index; let ci = $index) {

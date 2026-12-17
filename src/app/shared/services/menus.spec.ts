@@ -4,11 +4,22 @@ import { of } from 'rxjs';
 
 import { MenusService } from './menus';
 
+function layoutFixture() {
+  return {
+    header: { items: [] },
+    footer: {
+      columns: [],
+      texts: { hours: '', aboutTitle: '', aboutBody: '', copyright: '', credit: '' },
+    },
+  };
+}
+
 describe('MenusService', () => {
   it('reads, saves and loads targets from the expected endpoints', () => {
+    const layout = layoutFixture();
     const api = {
-      get: vi.fn().mockReturnValue(of({ header: { items: [] }, footer: { columns: [] } })),
-      put: vi.fn().mockReturnValue(of({ header: { items: [] }, footer: { columns: [] } })),
+      get: vi.fn().mockReturnValue(of(layout)),
+      put: vi.fn().mockReturnValue(of(layout)),
     };
 
     TestBed.configureTestingModule({
@@ -16,7 +27,6 @@ describe('MenusService', () => {
     });
 
     const service = TestBed.inject(MenusService);
-    const layout = { header: { items: [] }, footer: { columns: [] } };
 
     service.get().subscribe();
     service.save(layout).subscribe();

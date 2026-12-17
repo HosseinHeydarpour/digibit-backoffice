@@ -3,10 +3,19 @@ import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ToastService } from '@core/services/toast';
 import type { MenuLayout, MenuLinkTargets } from '@shared/models/menu.model';
 import { MenusService } from '@shared/services/menus';
+import { MenusDraft } from '@shared/services/menus-draft';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 
 import { MenuManager } from './menu-manager';
+
+const TEXTS = {
+  hours: 'هفت روز هفته پاسخگو هستیم.',
+  aboutTitle: 'فروشگاه اینترنتی دیجی‌بیت مارکت، بررسی، انتخاب و خرید آنلاین',
+  aboutBody: 'متن معرفی فروشگاه تست',
+  copyright: 'متن کپی‌رایت تست',
+  credit: 'طراحی و توسعه توسط دیجی‌بیت مارکت',
+};
 
 const LAYOUT: MenuLayout = {
   header: {
@@ -56,6 +65,7 @@ const LAYOUT: MenuLayout = {
         ],
       },
     ],
+    texts: TEXTS,
   },
 };
 
@@ -130,7 +140,19 @@ class TargetsFailedMenusService implements Pick<MenusService, 'get' | 'linkTarge
 
 class EmptyMenusService implements Pick<MenusService, 'get' | 'linkTargets'> {
   get(): Observable<MenuLayout> {
-    return of({ header: { items: [] }, footer: { columns: [] } });
+    return of({
+      header: { items: [] },
+      footer: {
+        columns: [],
+        texts: {
+          hours: '',
+          aboutTitle: '',
+          aboutBody: '',
+          copyright: '',
+          credit: '',
+        },
+      },
+    });
   }
 
   linkTargets(): Observable<MenuLinkTargets> {
@@ -152,9 +174,11 @@ const meta: Meta<MenuManager> = {
       description: {
         component: [
           'Shared header/footer menu editor used by the /menus page and the site-layout',
-          'editor drawer. Header items choose a live page and an icon, footer columns hold',
-          'ordered menu links, and Save sends both in one PUT /admin/menus request.',
-        ].join('\n'),
+          'editor drawer. Header items drag to reorder by a stable row key, choose a live',
+          'page and show each icon shape in the picker; footer columns hold ordered menu',
+          'links and editable static footer texts, and Save sends both in one PUT /admin/menus',
+          'request while the draft lives in MenusDraft so the inline preview shares it.',
+        ].join(' '),
       },
     },
   },
@@ -174,6 +198,7 @@ function withService(
     moduleMetadata: {
       imports: [MenuManager],
       providers: [
+        MenusDraft,
         { provide: MenusService, useValue: service },
         { provide: PERMISSIONS, useValue: signal(permissions) },
       ],

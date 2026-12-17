@@ -3,6 +3,8 @@ import type { MenuIcon, MenuLayout } from '../models/menu.model';
 import {
   HEADER_ITEMS_MAX,
   FOOTER_LINKS_MAX,
+  MENU_ICON_OPTIONS,
+  MENU_ICON_PATHS,
   addHeaderItem,
   addLink,
   cloneMenus,
@@ -12,12 +14,15 @@ import {
   headerHrefKey,
   headerIconKey,
   headerLabelKey,
+  isFooterTextField,
   isMenusDirty,
   linkTargetOptions,
   menusErrors,
+  moveHeaderItem,
   removeHeaderItem,
   removeLink,
   setColumnTitle,
+  setFooterText,
   setHeaderHref,
   setHeaderIcon,
   setHeaderLabel,
@@ -41,7 +46,18 @@ function layout(): MenuLayout {
         { title: 'درباره', links: [{ label: 'تماس', href: '/contact' }] },
         { title: 'حساب', links: [{ label: 'سبد خرید', href: '/cart' }] },
       ],
+      texts: texts(),
     },
+  };
+}
+
+function texts() {
+  return {
+    hours: 'هفت روز هفته پاسخگو هستیم.',
+    aboutTitle: 'فروشگاه اینترنتی تست',
+    aboutBody: 'متن معرفی فروشگاه تست',
+    copyright: 'متن کپی‌رایت تست',
+    credit: 'طراحی و توسعه تست',
   };
 }
 
@@ -122,6 +138,7 @@ describe('menu-layout', () => {
           { title: 'درباره', links: [{ label: 'ی'.repeat(81), href: '/about' }] },
           { title: 'حساب', links: [] },
         ],
+        texts: { ...texts(), credit: ' ' },
       },
     };
     const errors = menusErrors(invalid);
@@ -136,6 +153,7 @@ describe('menu-layout', () => {
     expect(errors[footerTitleKey(1)]).toBeTruthy();
     expect(errors[footerLinkHrefKey(1, 0)]).toBeTruthy();
     expect(errors[footerLinkLabelKey(2, 0)]).toBeTruthy();
+    expect(errors['footer.texts.credit']).toBeTruthy();
     expect(menusErrors(layout())).toEqual({});
   });
 
@@ -143,7 +161,7 @@ describe('menu-layout', () => {
     const source = layout();
     const errors = menusErrors({
       ...source,
-      footer: { columns: source.footer.columns.slice(0, 3) },
+      footer: { columns: source.footer.columns.slice(0, 3), texts: source.footer.texts },
     });
 
     expect(errors['footer.columns']).toContain('4');
@@ -170,6 +188,7 @@ describe('menu-layout', () => {
             ? { title: ' راهنما ', links: [{ label: ' سوالات ', href: ' /faq ' }] }
             : column,
         ),
+        texts: { ...texts(), credit: ' طراحی و توسعه ' },
       },
     });
 
@@ -178,6 +197,38 @@ describe('menu-layout', () => {
       title: 'راهنما',
       links: [{ label: 'سوالات', href: '/faq' }],
     });
+    expect(payload.footer.texts.credit).toBe('طراحی و توسعه');
+  });
+
+  it('moves header items and ignores out-of-range drops', () => {
+    const source = layout();
+    const moved = moveHeaderItem(source, 0, 1);
+
+    expect(moved.header.items.map((item) => item.label)).toEqual(['تماس با ما', 'صفحه اصلی']);
+    expect(source.header.items.map((item) => item.label)).toEqual(['صفحه اصلی', 'تماس با ما']);
+    expect(moveHeaderItem(source, 0, 4)).toBe(source);
+    expect(moveHeaderItem(source, -1, 0)).toBe(source);
+    expect(moveHeaderItem(source, 1, 1)).toBe(source);
+  });
+
+  it('edits a footer text immutably and keeps the dirty signature aware of it', () => {
+    const source = layout();
+    const edited = setFooterText(source, 'aboutBody', ' متن تازه ');
+
+    expect(edited.footer.texts.aboutBody).toBe(' متن تازه ');
+    expect(source.footer.texts.aboutBody).toBe('متن معرفی فروشگاه تست');
+    expect(isMenusDirty(source, edited)).toBe(true);
+    expect(isMenusDirty(source, setFooterText(source, 'hours', source.footer.texts.hours))).toBe(
+      false,
+    );
+  });
+
+  it('mirrors an icon path for every allowed icon option', () => {
+    for (const option of MENU_ICON_OPTIONS) {
+      expect(MENU_ICON_PATHS[option.value]).toBeTruthy();
+    }
+    expect(isFooterTextField('aboutBody')).toBe(true);
+    expect(isFooterTextField('unknown')).toBe(false);
   });
 
   it('builds link options from live targets or the built-in fallback', () => {

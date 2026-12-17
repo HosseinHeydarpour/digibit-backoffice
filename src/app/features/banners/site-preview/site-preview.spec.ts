@@ -127,6 +127,33 @@ describe('SitePreview (BO-UI-04)', () => {
     expect(send).toHaveBeenCalledWith({ type: 'select', id: '2' });
   });
 
+  it('sends the editable footer texts with the layout once the frame is ready', () => {
+    const bridge = TestBed.inject(PreviewBridgeService);
+    const send = vi.spyOn(bridge, 'send');
+    const frame = fixture.nativeElement.querySelector('iframe') as HTMLIFrameElement;
+    const footerTexts = {
+      hours: 'ساعت پاسخگویی',
+      aboutTitle: 'عنوان',
+      aboutBody: 'متن',
+      copyright: 'کپی‌رایت',
+      credit: 'طراحی',
+    };
+
+    fixture.componentRef.setInput('footerTexts', footerTexts);
+    fixture.detectChanges();
+    component.onLoad();
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: 'ready' },
+        origin: 'https://site.test',
+        source: frame.contentWindow,
+      }),
+    );
+    fixture.detectChanges();
+
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: 'layout', footerTexts }));
+  });
+
   it('shows the fallback hint when the frame never handshakes', () => {
     vi.useFakeTimers();
 

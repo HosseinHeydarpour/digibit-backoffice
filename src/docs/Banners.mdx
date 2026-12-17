@@ -48,8 +48,11 @@ and the result.
 - سکشن اسلایدر دکمهٔ «مدیریت اسلایدها» دارد که گرید بنرها را در drawer باز می‌کند؛ ذخیره
   در آن گرید پیش‌نمایش را تازه می‌کند ولی به پیش‌نویس چیدمان دست نمی‌زند.
 - دکمهٔ «منوها» در نوار بالا ویرایشگر مشترک هدر و فوتر را در drawer باز می‌کند؛ ذخیره در آن
-  پیش‌نمایش را تازه می‌کند. در پیش‌نمایش هم کلیک روی منوی هدر یا فوتر همان drawer را باز
-  می‌کند و پیش‌نمایش همهٔ صفحه‌ها (`/`، `/products`، `/blog`) پرچم `preview=1` را دارند.
+  پیش‌نمایش را تازه می‌کند. در پیش‌نمایش هم کلیک روی منوی هدر یا بخش‌های دیگر فوتر همان drawer
+  را باز می‌کند و پیش‌نمایش همهٔ صفحه‌ها (`/`، `/products`، `/blog`) پرچم `preview=1` را دارند.
+- متن‌های ثابت فوتر را داخل پیش‌نمایش با کلیک مستقیم روی خود متن ویرایش کنید؛ تغییر در همان
+  پیش‌نویس `MenusDraft` می‌نشیند و با «ذخیره» بالای ادیتور یا ذخیرهٔ drawer ذخیره می‌شود. تا
+  وقتی پیش‌نویس منوها ویرایش نشده، کلیک روی متن فوتر هم مثل بقیهٔ فوتر drawer را باز می‌کند.
 - دکمهٔ تمام‌صفحه کل ادیتور را روی کل پنجره می‌برد؛ دکمه یا Escape برمی‌گرداند و اسکرول
   پشت آن قفل می‌شود.
 
@@ -68,8 +71,11 @@ and the result.
 - The slider section has «مدیریت اسلایدها», which opens the banner grid in a drawer. A
   banner write refreshes the preview but never touches the layout draft.
 - The topbar «منوها» button opens the shared header/footer editor in a drawer; saving there
-  refreshes the preview. Clicking the header or footer menu inside the preview opens the same
-  drawer, and every preview page (`/`, `/products`, `/blog`) carries `preview=1`.
+  refreshes the preview. Clicking the header or the rest of the footer inside the preview opens
+  the same drawer, and every preview page (`/`, `/products`, `/blog`) carries `preview=1`.
+- Static footer texts edit directly in the preview: click the text, type, and the change joins
+  the shared `MenusDraft`, saved by the editor topbar «ذخیره» or the drawer save. Until the inline
+  edit is active, clicking footer text opens the drawer like the rest of the footer.
 - Full screen fills the viewport with the whole editor; the button or Escape returns and
   the page scroll behind it is locked.
 
@@ -78,6 +84,11 @@ and the result.
 - **پیش‌نویس، نه ذخیرهٔ خودکار.** `HomeLayoutStore` که روی خود صفحه provide شده، snapshot
   سرور را نگه می‌دارد؛ `dirty` مقایسهٔ همان با نسخهٔ فعلی است و `save()` فقط بعد از
   موفقیت snapshot را عوض می‌کند. با ترک صفحه، store و پیش‌نویس با هم از بین می‌روند.
+- **پیش‌نویس منوها هم روی صفحه است.** `MenusDraft` هم روی «چیدمان سایت» provide می‌شود تا
+  متن‌های فوتر ویرایش‌شده داخل iframe و drawer مشترک یک پیش‌نویس باشند. «ذخیره» بالای ادیتور
+  چیدمان و پیش‌نویس معتبر منوها را با هم می‌فرستد؛ بستن drawer منوها با پیش‌نویس ذخیره‌نشده بعد
+  از تأیید پیش‌نویس منوها را دور می‌ریزد و پیش‌نمایش را تازه می‌کند. `hasUnsavedChanges` هر دو
+  پیش‌نویس را پوشش می‌دهد.
 - **یک منبع برای پیش‌نمایش.** `PreviewState` (صفحه، دستگاه، تمام‌صفحه) روی صفحه provide
   است و هم نوار بالا و هم `SitePreview` همان را می‌خوانند. تغییر صفحه/دستگاه، `src` و
   عرض iframe را عوض می‌کند؛ اگر iframe خالی ماند، `BackofficeOrigin` و
@@ -95,6 +106,10 @@ and the result.
 - **A draft, not autosave.** `HomeLayoutStore`, provided on the page, holds the server
   snapshot; `dirty` compares it with the current draft and `save()` replaces the snapshot
   only after a successful PUT. Leaving the route destroys the store and the draft.
+- **Menus share a draft on the page too.** `MenusDraft` is provided on Site Layout so inline
+  footer text edits inside the iframe and the drawer edit one draft. The topbar «ذخیره» sends a
+  dirty valid layout and menu draft together; closing the menu drawer with unsaved edits discards
+  them after confirmation and refreshes the preview. `hasUnsavedChanges` covers both drafts.
 - **One preview source.** `PreviewState` (page, device, full screen) is provided on the
   page; the topbar and `SitePreview` read the same object. A page/device change updates
   the `src` and the iframe width; if the frame stays empty, check `BackofficeOrigin` and
@@ -135,12 +150,15 @@ z-50`, the body scroll is locked and restored by cleanup, and the iframe is neve
 ## پل پیش‌نمایش و پیش‌نویس / Preview bridge and draft
 
 **کاربرد / Use case.** وقتی می‌خواهی داخل خود پیش‌نمایش سکشن را انتخاب یا جابه‌جا کنی،
-یا تیترش را همان‌جا بنویسی. برای کارهایی که در پنل راحت‌ترند (افزودن کاروسل، بازگردانی
-پیش‌فرض) از ستون سکشن‌ها استفاده کن؛ این پل فقط انتخاب، ترتیب و تیتر را جابه‌جا می‌کند.
+تیترش را همان‌جا بنویسی یا متن‌های ثابت فوتر را با کلیک روی خودشان ویرایش کنی. برای کارهایی
+که در پنل راحت‌ترند (افزودن کاروسل، بازگردانی پیش‌فرض، ترتیب منوی هدر) از ستون سکشن‌ها یا
+drawer «منوها» استفاده کن؛ این پل فقط انتخاب، ترتیب سکشن‌ها و ویرایش متن‌های داخل قاب را
+جابه‌جا می‌کند.
 
-**Use case.** Use it to select or drag a section inside the preview itself, or to type
-its title there. Adding a carousel or resetting the layout stays in the left column; the
-bridge only moves selection, order and title.
+**Use case.** Use it to select or drag a section inside the preview itself, type its title
+there, or edit the static footer texts by clicking them. Adding a carousel, resetting the layout
+or reordering the header menu stays in the left column or the «منوها» drawer; the bridge only
+carries selection, section order and in-frame text edits.
 
 **نحوهٔ استفاده / How to use.** روی یک سکشن داخل پیش‌نمایش کلیک کن تا ردیفش در پنل هم
 انتخاب شود؛ برعکسش هم کار می‌کند. تغییرات فقط پیش‌نویس‌اند تا «ذخیره چیدمان» زده شود.
@@ -154,25 +172,29 @@ below the frame.
 
 **منطق / Logic.** پیام‌ها با `postMessage` رد و بدل می‌شوند و هر دو طرف origin را چک
 می‌کنند: پنل فقط پیام‌هایی را می‌پذیرد که از `SITE_URL` و همان window قاب آمده باشند.
-`ready` دست‌دادن است؛ `layout` لیست سکشن‌ها، انتخاب و وضعیت editable را می‌برد؛
-`select`، `reorder` و `title` تغییر را برمی‌گردانند و `selectMenu` با کلیک روی منوی هدر یا
-فوتر drawer مشترک را باز می‌کند. پل هیچ توکن ادمینی ندارد و هیچ نوشتنی روی سرور انجام
-نمی‌دهد؛ ذخیرهٔ چیدمان با `PUT /home/layout` و ذخیرهٔ منوها با `PUT /admin/menus` است.
-اسکریپت در `?preview=1` همهٔ صفحه‌های پیش‌نمایش (`/`، `/products`، `/blog`) تزریق می‌شود
-تا هدر و فوتر همه‌جا قابل انتخاب باشند.
+`ready` دست‌دادن است؛ `layout` لیست سکشن‌ها، انتخاب، وضعیت editable و متن‌های جاری فوتر
+(`footerTexts`) را می‌برد؛ `select`، `reorder`، `title`، `subtitle` و `footerText` تغییر را
+برمی‌گردانند و `selectMenu` با کلیک روی منوی هدر یا بخش‌های دیگر فوتر drawer مشترک را باز
+می‌کند. پل هیچ توکن ادمینی ندارد و هیچ نوشتنی روی سرور انجام نمی‌دهد؛ ذخیرهٔ چیدمان با
+`PUT /home/layout` و ذخیرهٔ منوها با `PUT /admin/menus` است. اسکریپت در `?preview=1` همهٔ
+صفحه‌های پیش‌نمایش (`/`، `/products`، `/blog`) تزریق می‌شود تا هدر و فوتر همه‌جا قابل انتخاب
+باشند. متن‌های ثابت فوتر فقط وقتی منوها بارگذاری شده‌اند و وضعیت editable است `contenteditable`
+می‌شوند؛ هر تغییر با تأخیر کوتاه و در blur فرستاده می‌شود و مقدار خالی به مقدار پیش‌فرض برمی‌گردد.
 
 **Logic.** Messages travel over `postMessage` and both sides check the origin: the panel
-accepts only messages from `SITE_URL` and the frame's own window. `ready` is the
-handshake; `layout` carries the sections, the selection and the editable flag; `select`,
-`reorder`, `title` and `subtitle` send a change back, and `selectMenu` opens the shared
-header/footer drawer when the header or footer menu is clicked. The bridge holds no admin
-token and never writes to the server; the panel's `PUT /home/layout` saves the layout and
-`PUT /admin/menus` saves the menus. The script is injected in `?preview=1` on every preview
-page (`/`, `/products`, `/blog`) so header and footer stay selectable everywhere. Inline title
-and subtitle use `contenteditable`; each edited field sends its value after a short debounce,
-and a `layout` update only moves DOM nodes when the order actually changed so typing keeps
-focus and caret. Empty fixed title and subtitle fields restore the partial defaults; empty
-custom subtitle stays blank.
+accepts only messages from `SITE_URL` and the frame's own window. `ready` is the handshake;
+`layout` carries the sections, the selection, the editable flag and the current `footerTexts`;
+`select`, `reorder`, `title`, `subtitle` and `footerText` send a change back, and `selectMenu`
+opens the shared header/footer drawer when the header or other footer areas are clicked. The
+bridge holds no admin token and never writes to the server; the panel's `PUT /home/layout` saves
+the layout and `PUT /admin/menus` saves the menus. The script is injected in `?preview=1` on
+every preview page (`/`, `/products`, `/blog`) so header and footer stay selectable everywhere.
+Inline title and subtitle use `contenteditable`; each edited field sends its value after a short
+debounce, and a `layout` update only moves DOM nodes when the order actually changed so typing
+keeps focus and caret. Static footer texts become `contenteditable` only when the menus draft is
+loaded and editable; edits send after a short debounce and on blur, and an empty field falls back
+to its saved text. Removing or adjusting a field's value never rewrites the focused field. Empty
+fixed title and subtitle fields restore the partial defaults; empty custom subtitle stays blank.
 
 **منطق میزبان / Host logic.** در بیلد production، `SITE_URL` از نام میزبان پنل مشتق
 می‌شود (`admin-staging` → `staging`) تا پیش‌نمایش پنل staging همان فروشگاه staging را باز

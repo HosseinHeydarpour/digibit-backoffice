@@ -38,6 +38,11 @@ describe('PreviewBridgeService', () => {
     expect(isPreviewMessage({ type: 'selectMenu', region: 'footer' })).toBe(true);
     expect(isPreviewMessage({ type: 'selectMenu', region: 'other' })).toBe(false);
     expect(isPreviewMessage({ type: 'selectMenu' })).toBe(false);
+    expect(isPreviewMessage({ type: 'footerText', field: 'aboutBody', value: 'متن' })).toBe(true);
+    expect(isPreviewMessage({ type: 'footerText', field: 'hours', value: 'ساعت' })).toBe(true);
+    expect(isPreviewMessage({ type: 'footerText', field: 'unknown', value: 'متن' })).toBe(false);
+    expect(isPreviewMessage({ type: 'footerText', field: 'aboutBody' })).toBe(false);
+    expect(isPreviewMessage({ type: 'footerText', field: 'aboutBody', value: 1 })).toBe(false);
     expect(isPreviewMessage({ type: 'ready', extra: true })).toBe(true);
     expect(isPreviewMessage({ type: 'select' })).toBe(false);
     expect(isPreviewMessage({ type: 'reorder', ids: [1, 2] })).toBe(false);

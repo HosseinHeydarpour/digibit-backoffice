@@ -47,6 +47,13 @@ const MENUS: MenuLayout = {
       { title: 'درباره', links: [] },
       { title: 'حساب', links: [] },
     ],
+    texts: {
+      hours: 'هفت روز هفته پاسخگو هستیم.',
+      aboutTitle: 'فروشگاه اینترنتی تست',
+      aboutBody: 'متن معرفی فروشگاه تست',
+      copyright: 'متن کپی‌رایت تست',
+      credit: 'طراحی و توسعه تست',
+    },
   },
 };
 
@@ -113,12 +120,14 @@ describe('BannersPage (BO-UI-03..07)', () => {
   };
   let confirm: { confirm: ReturnType<typeof vi.fn> };
   let permissions: WritableSignal<readonly string[]>;
+  let menusSave: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     layout = new LayoutStub();
     toast = { success: vi.fn(), info: vi.fn(), warning: vi.fn() };
     confirm = { confirm: vi.fn().mockResolvedValue(true) };
     permissions = signal(['content.view', 'content.manage']);
+    menusSave = vi.fn((next: MenuLayout) => of(next));
 
     await TestBed.configureTestingModule({
       imports: [BannersPage],
@@ -141,7 +150,7 @@ describe('BannersPage (BO-UI-03..07)', () => {
           provide: MenusService,
           useValue: {
             get: () => of(MENUS),
-            save: (next: MenuLayout) => of(next),
+            save: menusSave,
             linkTargets: () => of(MENU_TARGETS),
           },
         },
@@ -361,6 +370,66 @@ describe('BannersPage (BO-UI-03..07)', () => {
     expect(element.querySelector('[data-save-layout]')).toBeNull();
     expect(element.querySelector('[data-reset-layout]')).toBeNull();
     expect(element.querySelector('[data-open-sections]')).not.toBeNull();
+  });
+
+  it('keeps inline footer text edits in the menu draft and saves them from the topbar', () => {
+    mount();
+    const page = fixture.componentInstance;
+    const element = fixture.nativeElement as HTMLElement;
+    const save = element.querySelector('[data-save-layout]') as HTMLButtonElement;
+
+    expect(save.disabled).toBe(true);
+    expect(page.footerTexts()?.aboutBody).toBe(MENUS.footer.texts.aboutBody);
+
+    page.onFooterText({ field: 'aboutBody', value: ' متن تازه ' });
+    fixture.detectChanges();
+
+    expect(page.menus.layout().footer.texts.aboutBody).toBe(' متن تازه ');
+    expect(page.footerTexts()?.aboutBody).toBe(' متن تازه ');
+    expect(page.hasUnsavedChanges()).toBe(true);
+    expect(element.querySelector('[data-dirty-badge]')).not.toBeNull();
+    expect(save.disabled).toBe(false);
+
+    save.click();
+    fixture.detectChanges();
+
+    expect(menusSave).toHaveBeenCalledTimes(1);
+    const saved = (menusSave.mock.calls[0] as [MenuLayout])[0];
+    expect(saved.footer.texts.aboutBody).toBe('متن تازه');
+    expect(page.menus.dirty()).toBe(false);
+    expect(page.dirty()).toBe(false);
+    expect(toast.success).toHaveBeenCalledWith('منوها ذخیره شد.');
+  });
+
+  it('ignores inline footer edits without content.manage', () => {
+    permissions.set(['content.view']);
+    mount();
+    const page = fixture.componentInstance;
+
+    page.onFooterText({ field: 'credit', value: 'تغییر غیرمجاز' });
+
+    expect(page.menus.layout().footer.texts.credit).toBe(MENUS.footer.texts.credit);
+    expect(page.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('discards the menu draft and refreshes the preview when the dirty menu drawer closes', async () => {
+    mount();
+    const page = fixture.componentInstance;
+
+    page.onFooterText({ field: 'credit', value: 'متن ذخیره‌نشده' });
+    page.openMenus();
+    expect(page.menuOpen()).toBe(true);
+
+    confirm.confirm.mockResolvedValueOnce(false);
+    await page.onMenuDrawerVisibility(false);
+    expect(page.menuOpen()).toBe(true);
+    expect(page.menus.dirty()).toBe(true);
+
+    confirm.confirm.mockResolvedValueOnce(true);
+    await page.onMenuDrawerVisibility(false);
+    expect(page.menuOpen()).toBe(false);
+    expect(page.menus.dirty()).toBe(false);
+    expect(page.footerTexts()?.credit).toBe(MENUS.footer.texts.credit);
   });
 
   it('shows the list loading state until the answer', () => {

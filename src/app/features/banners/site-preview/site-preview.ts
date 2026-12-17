@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { environment } from '@env/environment';
+import type { FooterTexts } from '@shared/models/menu.model';
 import { Skeleton } from 'primeng/skeleton';
 
 import { PreviewBridgeService, type PreviewSection } from '../preview-bridge/preview-bridge';
@@ -43,6 +44,8 @@ export class SitePreview implements OnDestroy {
   readonly selectedId = input<string | null>(null);
 
   readonly editable = input(false);
+
+  readonly footerTexts = input<FooterTexts | null>(null);
 
   readonly state = inject(PreviewState);
 
@@ -91,12 +94,19 @@ export class SitePreview implements OnDestroy {
       const sections = this.sections();
       const selectedId = this.selectedId();
       const editable = this.editable();
+      const footerTexts = this.footerTexts();
 
       if (!this.bridge.connected()) {
         return;
       }
 
-      this.bridge.send({ type: 'layout', sections, selectedId, editable });
+      this.bridge.send({
+        type: 'layout',
+        sections,
+        selectedId,
+        editable,
+        ...(footerTexts === null ? {} : { footerTexts }),
+      });
     });
 
     effect(() => {

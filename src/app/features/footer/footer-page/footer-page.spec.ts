@@ -9,6 +9,14 @@ import { of } from 'rxjs';
 
 import { FooterPage } from './footer-page';
 
+const TEXTS = {
+  hours: 'هفت روز هفته پاسخگو هستیم.',
+  aboutTitle: 'فروشگاه اینترنتی تست',
+  aboutBody: 'متن معرفی فروشگاه تست',
+  copyright: 'متن کپی‌رایت تست',
+  credit: 'طراحی و توسعه تست',
+};
+
 const LAYOUT: MenuLayout = {
   header: { items: [{ label: 'صفحه اصلی', href: '/', icon: 'home' }] },
   footer: {
@@ -18,6 +26,7 @@ const LAYOUT: MenuLayout = {
       { title: 'درباره', links: [] },
       { title: 'حساب', links: [] },
     ],
+    texts: TEXTS,
   },
 };
 

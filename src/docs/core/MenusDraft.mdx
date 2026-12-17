@@ -1,0 +1,71 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/MenusDraft" />
+
+# MenusDraft
+
+`src/app/shared/services/menus-draft.ts`
+
+نگه‌دارندهٔ پیش‌نویس منوهای هدر و فوتر در صفحه؛ خواندن، ویرایش، اعتبارسنجی ساختاری و ذخیره را
+در یک جا جمع می‌کند تا صفحهٔ «مدیریت منوها» و drawer «چیدمان سایت» و ویرایش مستقیم متن‌های فوتر
+داخل پیش‌نمایش روی یک پیش‌نویس کار کنند.
+
+The header/footer menu draft holder for a page; it owns loading, editing, structural validation
+and saving in one place so the `/menus` page, the Site Layout drawer and inline footer text edits
+inside the preview all share one draft.
+
+## کاربرد / Use case
+
+**چه وقت استفاده شود:** در صفحهٔ «مدیریت منوها» (`/menus`) و «چیدمان سایت» (`/editor`) که
+ویرایشگر منوها mount می‌شود و ممکن است متن‌های فوتر از داخل iframe هم عوض شوند.
+
+**چه وقت استفاده نشود:** برای خود درخواست‌های HTTP یا فهرست صفحه‌های مقصد؛ آن‌ها در
+[MenusService](/docs/core-menuservice--docs) هستند.
+
+**Read this when** you work on the `/menus` page or the `/editor` page, where `MenusDraft` is
+provided once and shared by the drawer editor and inline footer text messages. **Do not use it**
+for raw HTTP calls or destination lists; those live in
+[MenusService](/docs/core-menuservice--docs).
+
+## نحوهٔ استفاده / How to use
+
+- **فراهم‌کردن:** روی صفحهٔ `/menus` و صفحهٔ «چیدمان سایت» در `providers` قرار می‌گیرد؛
+  `MenuManager` و `BannersPage` همان نمونه را inject می‌کنند. `BannersPage` در ساخت
+  `load()` را صدا می‌زند و `MenuManager` در `ngOnInit` با `ensureLoaded()` و
+  `ensureTargetsLoaded()` بار اول را کامل می‌کند.
+- **ویرایش داخل پیش‌نمایش:** `BannersPage` پیام `footerText` را می‌گیرد و با
+  `applyFooterText(field, value)` در پیش‌نویس می‌نشاند؛ فقط وقتی `ready()` برقرار باشد.
+- **ذخیره و صفرکردن:** `canSave()` فقط برای تغییر معتبر و مجاز روشن است؛ `save(callback)`
+  بعد از موفقیت baseline را عوض می‌کند، پیام «منوها ذخیره شد.» را نشان می‌دهد و callback را
+  صدا می‌زند. `discard()` پیش‌نویس را به آخرین baseline برمی‌گرداند.
+
+- **Providing it:** provide it in the component providers of both the `/menus` page and Site
+  Layout; `MenuManager` and `BannersPage` inject the same instance. `BannersPage` calls
+  `load()` at mount and `MenuManager` finishes the first load with `ensureLoaded()` and
+  `ensureTargetsLoaded()`.
+- **Inline edits:** `BannersPage` forwards the preview's `footerText` message into
+  `applyFooterText(field, value)` only after `ready()`. **Save and discard:** `canSave()` is on
+  only for a permitted, dirty, valid draft; `save(callback)` moves the baseline on success, shows
+  the Persian success toast and calls the callback; `discard()` restores the baseline.
+
+## منطق / Logic
+
+- **چرا store جدا:** پیش‌نویس باید بعد از بسته‌شدن drawer و حین ویرایش داخل iframe بماند، پس
+  state از `MenuManager` به این سرویس منتقل شد و هر صفحه نمونهٔ خودش را می‌سازد تا با ترک
+  صفحه پاک شود.
+- **اعتبارسنجی و خطا:** `menusErrors` از `menu-layout.ts` قواعد ساختاری را می‌سنجد و
+  `serverErrors` خطاهای `fields` سرور را با همان کلیدها نگه می‌دارد؛ `issue(key)` اولویت را به
+  خطای سرور می‌دهد و سپس در صورت touched/submitAttempted خطای کلاینت را نشان می‌دهد.
+- **کلید پایدار ردیف‌ها:** `headerKeys` برای هر آیتم هدر یک کلید عددی نگه می‌دارد تا
+  `@for` بعد از جابه‌جایی با `cdkDropList` DOM را درست بچیند و ویرایش فیلدها فوکوس را از دست
+  ندهد. این کلیدها فقط UI هستند و در payload ذخیره نمی‌شوند.
+
+- **Why a separate store:** the draft must survive the drawer closing and edits inside the
+  iframe, so state moved out of `MenuManager` into a store provided per page and discarded with
+  it.
+- **Validation and errors:** `menu-layout.ts` mirrors the structural rules in `menusErrors` and
+  `serverErrors` keeps the server's `fields` under the same keys; `issue(key)` prefers the server
+  error and only shows client errors once the field was touched or submit was attempted.
+- **Stable row keys:** `headerKeys` keeps a numeric UI-only key per header item so `@for`
+  reconciles the DOM correctly after `cdkDropList` moves a row and typing keeps focus. The keys
+  never enter the API payload.

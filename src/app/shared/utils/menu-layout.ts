@@ -7,6 +7,8 @@ import type { MenuLinkTargets } from '../models';
 import type {
   FooterColumn,
   FooterLink,
+  FooterTextField,
+  FooterTexts,
   HeaderMenuItem,
   MenuIcon,
   MenuLayout,
@@ -30,6 +32,54 @@ export const MENU_ICON_OPTIONS: readonly { readonly label: string; readonly valu
   { label: 'فروشگاه', value: 'shop' },
   { label: 'سبد خرید', value: 'cart' },
 ];
+
+/** Stroke paths mirrored from `_HeaderMenuIcon.cshtml` for the icon picker. */
+export const MENU_ICON_PATHS: Readonly<Record<MenuIcon, string>> = {
+  home: 'm2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25',
+  question:
+    'M15.182 15.182a4.5 4.5 0 0 1-6.364 0M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Z',
+  ticket:
+    'M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3m-6-9h15a.75.75 0 0 1 .75.75v12a.75.75 0 0 1-.75.75h-15a.75.75 0 0 1-.75-.75v-12A.75.75 0 0 1 4.5 6Z',
+  blog: 'M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z',
+  phone:
+    'M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z',
+  link: 'M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244',
+  user: 'M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  shop: 'M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z',
+  cart: 'M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z',
+};
+
+export const FOOTER_TEXT_LIMITS: Readonly<Record<FooterTextField, number>> = {
+  hours: 200,
+  aboutTitle: 200,
+  aboutBody: 1000,
+  copyright: 500,
+  credit: 200,
+};
+
+export const FOOTER_TEXT_FIELDS: readonly {
+  readonly key: FooterTextField;
+  readonly label: string;
+  readonly multiline: boolean;
+}[] = [
+  { key: 'hours', label: 'متن ساعت پاسخگویی', multiline: false },
+  { key: 'aboutTitle', label: 'عنوان معرفی فروشگاه', multiline: false },
+  { key: 'aboutBody', label: 'متن معرفی فروشگاه', multiline: true },
+  { key: 'copyright', label: 'متن کپی‌رایت', multiline: true },
+  { key: 'credit', label: 'متن طراحی و توسعه', multiline: false },
+];
+
+export const EMPTY_FOOTER_TEXTS: FooterTexts = {
+  hours: '',
+  aboutTitle: '',
+  aboutBody: '',
+  copyright: '',
+  credit: '',
+};
+
+export function isFooterTextField(value: unknown): value is FooterTextField {
+  return FOOTER_TEXT_FIELDS.some((field) => field.key === value);
+}
 
 const MENU_ICONS = new Set<string>(MENU_ICON_OPTIONS.map((option) => option.value));
 
@@ -57,6 +107,7 @@ export function cloneMenus(layout: MenuLayout): MenuLayout {
         title: column.title,
         links: column.links.map((link) => ({ label: link.label, href: link.href })),
       })),
+      texts: { ...layout.footer.texts },
     },
   };
 }
@@ -84,6 +135,7 @@ function mapFooterColumn(
   return {
     ...layout,
     footer: {
+      ...layout.footer,
       columns: layout.footer.columns.map((column, columnIndex) =>
         columnIndex === index ? update(column) : column,
       ),
@@ -137,6 +189,20 @@ export function removeHeaderItem(layout: MenuLayout, index: number): MenuLayout 
   };
 }
 
+export function moveHeaderItem(layout: MenuLayout, from: number, to: number): MenuLayout {
+  const items = layout.header.items;
+
+  if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) {
+    return layout;
+  }
+
+  const next = items.slice();
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+
+  return { ...layout, header: { items: next } };
+}
+
 export function setColumnTitle(layout: MenuLayout, columnIndex: number, title: string): MenuLayout {
   return mapFooterColumn(layout, columnIndex, (column) => ({ ...column, title }));
 }
@@ -177,6 +243,20 @@ export function removeLink(layout: MenuLayout, columnIndex: number, linkIndex: n
   }));
 }
 
+export function setFooterText(
+  layout: MenuLayout,
+  field: FooterTextField,
+  value: string,
+): MenuLayout {
+  return {
+    ...layout,
+    footer: {
+      ...layout.footer,
+      texts: { ...layout.footer.texts, [field]: value },
+    },
+  };
+}
+
 export function headerLabelKey(index: number): string {
   return `header.items[${index}].label`;
 }
@@ -199,6 +279,10 @@ export function footerLinkLabelKey(columnIndex: number, linkIndex: number): stri
 
 export function footerLinkHrefKey(columnIndex: number, linkIndex: number): string {
   return `footer.columns[${columnIndex}].links[${linkIndex}].href`;
+}
+
+export function footerTextKey(field: FooterTextField): string {
+  return `footer.texts.${field}`;
 }
 
 /** Client-side field errors keyed exactly like the unified server `fields`. */
@@ -268,6 +352,17 @@ export function menusErrors(layout: MenuLayout): Readonly<Record<string, string>
     });
   });
 
+  for (const field of FOOTER_TEXT_FIELDS) {
+    const text = layout.footer.texts[field.key].trim();
+    const limit = FOOTER_TEXT_LIMITS[field.key];
+
+    if (text.length === 0) {
+      errors[footerTextKey(field.key)] = `${field.label} الزامی است.`;
+    } else if (text.length > limit) {
+      errors[footerTextKey(field.key)] = `${field.label} حداکثر ${limit} کاراکتر باشد.`;
+    }
+  }
+
   return errors;
 }
 
@@ -278,6 +373,7 @@ export function menusSignature(layout: MenuLayout): string {
       column.title.trim(),
       column.links.map((link) => [link.label.trim(), link.href.trim()]),
     ]),
+    texts: FOOTER_TEXT_FIELDS.map((field) => layout.footer.texts[field.key].trim()),
   });
 }
 
@@ -303,6 +399,13 @@ export function toMenusPayload(layout: MenuLayout): MenuLayout {
           href: link.href.trim(),
         })),
       })),
+      texts: {
+        hours: layout.footer.texts.hours.trim(),
+        aboutTitle: layout.footer.texts.aboutTitle.trim(),
+        aboutBody: layout.footer.texts.aboutBody.trim(),
+        copyright: layout.footer.texts.copyright.trim(),
+        credit: layout.footer.texts.credit.trim(),
+      },
     },
   };
 }

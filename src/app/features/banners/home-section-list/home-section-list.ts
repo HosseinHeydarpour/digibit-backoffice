@@ -14,6 +14,7 @@ import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
+import type { FooterTextField } from '@shared/models/menu.model';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -59,6 +60,8 @@ export class HomeSectionList {
   readonly manageSlides = output<void>();
 
   readonly openMenu = output<'header' | 'footer'>();
+
+  readonly footerText = output<{ field: FooterTextField; value: string }>();
 
   readonly dialogOpen = signal(false);
 
@@ -114,6 +117,11 @@ export class HomeSectionList {
         case 'selectMenu':
           if (this.editable()) {
             this.openMenu.emit(message.region);
+          }
+          break;
+        case 'footerText':
+          if (this.editable()) {
+            this.footerText.emit({ field: message.field, value: message.value });
           }
           break;
         default:

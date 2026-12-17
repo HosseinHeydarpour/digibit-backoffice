@@ -9,6 +9,14 @@ import { Observable, of } from 'rxjs';
 
 import { FooterPage } from './footer-page';
 
+const TEXTS = {
+  hours: 'هفت روز هفته پاسخگو هستیم.',
+  aboutTitle: 'فروشگاه اینترنتی تست',
+  aboutBody: 'متن معرفی فروشگاه تست',
+  copyright: 'متن کپی‌رایت تست',
+  credit: 'طراحی و توسعه تست',
+};
+
 const LAYOUT: MenuLayout = {
   header: {
     items: [
@@ -26,6 +34,7 @@ const LAYOUT: MenuLayout = {
       { title: 'درباره ما', links: [{ label: 'وبلاگ', href: '/blog' }] },
       { title: 'حساب کاربری', links: [{ label: 'سبد خرید', href: '/cart' }] },
     ],
+    texts: TEXTS,
   },
 };
 
@@ -71,8 +80,9 @@ const meta: Meta<FooterPage> = {
     docs: {
       description: {
         component: [
-          'Menu management page at /menus: edits the header menu items and four footer',
-          'columns together. The shared editor also opens inside the site layout editor.',
+          'Menu management page at /menus: edits the header menu items, static footer',
+          'texts and four footer columns together. The shared editor also opens inside',
+          'the site layout editor, where footer texts can be edited inside the preview.',
         ].join('\n'),
       },
     },

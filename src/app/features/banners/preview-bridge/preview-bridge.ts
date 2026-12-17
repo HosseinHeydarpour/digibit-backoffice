@@ -16,6 +16,8 @@
 // components; this is only the wire.
 
 import { Injectable, OnDestroy, signal } from '@angular/core';
+import type { FooterTextField, FooterTexts } from '@shared/models/menu.model';
+import { isFooterTextField } from '@shared/utils/menu-layout';
 
 import type { HomeSectionType } from '../models/home-section.model';
 
@@ -36,6 +38,7 @@ export type PanelMessage =
       readonly sections: readonly PreviewSection[];
       readonly selectedId: string | null;
       readonly editable: boolean;
+      readonly footerTexts?: FooterTexts;
     }
   | { readonly type: 'select'; readonly id: string }
   | { readonly type: 'title'; readonly id: string; readonly title: string }
@@ -48,6 +51,7 @@ export type PreviewMessage =
   | { readonly type: 'reorder'; readonly ids: readonly string[] }
   | { readonly type: 'title'; readonly id: string; readonly title: string }
   | { readonly type: 'subtitle'; readonly id: string; readonly subtitle: string }
+  | { readonly type: 'footerText'; readonly field: FooterTextField; readonly value: string }
   | { readonly type: 'navigate-blocked'; readonly url: string }
   | { readonly type: 'selectMenu'; readonly region: 'header' | 'footer' };
 
@@ -83,6 +87,8 @@ export function isPreviewMessage(value: unknown): value is PreviewMessage {
       return typeof message['id'] === 'string' && typeof message['title'] === 'string';
     case 'subtitle':
       return typeof message['id'] === 'string' && typeof message['subtitle'] === 'string';
+    case 'footerText':
+      return isFooterTextField(message['field']) && typeof message['value'] === 'string';
     case 'navigate-blocked':
       return typeof message['url'] === 'string';
     case 'selectMenu':

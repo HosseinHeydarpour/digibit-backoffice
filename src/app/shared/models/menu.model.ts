@@ -29,9 +29,22 @@ export interface FooterColumn {
   readonly links: readonly FooterLink[];
 }
 
-/** The four-column footer layout. */
+/** The static footer texts the inline preview editor can change. */
+export type FooterTextField = 'hours' | 'aboutTitle' | 'aboutBody' | 'copyright' | 'credit';
+
+/** The editable static copy rendered around the footer columns. */
+export interface FooterTexts {
+  readonly hours: string;
+  readonly aboutTitle: string;
+  readonly aboutBody: string;
+  readonly copyright: string;
+  readonly credit: string;
+}
+
+/** The four-column footer layout and its editable static texts. */
 export interface FooterLayout {
   readonly columns: readonly FooterColumn[];
+  readonly texts: FooterTexts;
 }
 
 /** The unified header and footer layout returned by `/admin/menus`. */
