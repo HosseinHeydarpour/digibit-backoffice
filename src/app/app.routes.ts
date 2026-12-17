@@ -170,6 +170,14 @@ export const routes: Routes = [
         loadChildren: () =>
           import('@features/banners/banners.routes').then((m) => m.BANNERS_ROUTES),
       },
+      // Footer editor: four columns of headings and link targets, saved as a
+      // single layout. Viewing needs content.view; saving needs content.manage.
+      {
+        path: 'footer',
+        canMatch: [authGuard, permissionMatchGuard],
+        data: { permission: 'content.view' },
+        loadChildren: () => import('@features/footer/footer.routes').then((m) => m.FOOTER_ROUTES),
+      },
       // Collections own their route (BO-CL-02): one lazy chunk, one page, the
       // dialog inside it. Writes need `content.manage`.
       {

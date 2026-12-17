@@ -1,0 +1,86 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as FooterStories from '../app/features/footer/footer-page/footer-page.stories';
+
+<Meta title="Features/Footer" />
+
+# فوتر / Footer
+
+ویرایشگر فوتر در مسیر `/footer` زیر منوی «محتوا». چهار ستون فوتر هر کدام یک تیتر و یک فهرست
+مرتب از منوها دارند. هر منو یک عنوان و یک صفحهٔ مقصد دارد و مقصد فقط از فهرست صفحه‌های زندهٔ
+سایت انتخاب می‌شود. ذخیره با دسترسی `content.manage` انجام می‌شود و ترک صفحه با تغییر ذخیره‌نشده
+تأیید می‌گیرد.
+
+The footer editor lives at `/footer` under the Content menu. The four footer columns each have
+a heading and an ordered list of menu links. Every link has a label and a destination chosen
+from the live storefront pages. Saving needs `content.manage`, and leaving with unsaved edits
+asks first.
+
+## کاربرد / Use case
+
+از این صفحه استفاده کنید تا تیتر ستون‌های فوتر عوض شود یا منوی هر ستون به صفحهٔ موجود دیگری
+از سایت وصل شود. برای تغییر خود متن صفحه‌ها از «صفحات»، «سوالات متداول» یا «وبلاگ» استفاده کنید.
+
+Use it to change a footer column heading or point its menu links at another live page. To edit
+the destination pages themselves, use Pages, FAQ or Blog.
+
+## نحوهٔ استفاده / How to use
+
+- **تیتر ستون:** عنوان دلخواه را در فیلد «تیتر ستون» بنویسید. حداکثر ۸۰ کاراکتر.
+- **منوها:** هر منو دو فیلد دارد: «عنوان منو» و «صفحه مقصد». عنوان هم حداکثر ۸۰ کاراکتر است.
+- **افزودن و حذف:** دکمهٔ «افزودن منو» یک ردیف خالی به همان ستون اضافه می‌کند؛ هر ستون حداکثر
+  ۱۲ منو دارد. دکمهٔ سطل زباله منو را از پیش‌نویس حذف می‌کند.
+- **ذخیره:** دکمهٔ «ذخیره» بالای صفحه فقط وقتی فعال است که تغییری وجود داشته باشد. خطاهای
+  اعتبارسنجی زیر همان فیلد و خطای سرور بالای صفحه دیده می‌شوند.
+
+- **Heading:** type the column title in «تیتر ستون», up to 80 characters.
+- **Menus:** each row edits «عنوان منو» and «صفحه مقصد», both required.
+- **Add and remove:** «افزودن منو» adds an empty row up to 12 links per column; the trash
+  button removes a row from the draft.
+- **Save:** enabled only when something changed. Field errors appear under the field and
+  server failures above the form.
+
+## منطق / Logic
+
+- **پیش‌نویس جدا از خط پایه.** `FooterPage` یک کپی از پاسخ سرور نگه می‌دارد و تغییرها را روی
+  کپی محلی اعمال می‌کند؛ `dirty` با مقایسهٔ امضای بدون فاصلهٔ دو طرف حساب می‌شود.
+- **اعتبارسنجی دو لایه.** `footer-layout.ts` همان قواعد سرور را در مرورگر تکرار می‌کند: چهار
+  ستون، تیتر و عنوان غیرخالی و حداکثر ۸۰ کاراکتر، حداکثر ۱۲ منو، و آدرس داخلی شروع‌شده با `/`.
+  سرور علاوه بر این بررسی می‌کند که صفحهٔ مقصد واقعاً زنده باشد و خطای هر فیلد را با کلید
+  `columns[i].links[j].href` برمی‌گرداند.
+- **فهرست مقصدها.** `GET /api/v1/admin/banners/link-targets` هم فهرست صفحه‌های زنده را می‌دهد:
+  مسیرهای ثابت (از جمله سبد خرید، ورود، ثبت‌نام و پروفایل)، صفحه‌های محتوایی، دسته‌ها، محصولات،
+  دسته‌های وبلاگ و مقاله‌ها. اگر این درخواست شکست بخورد، مسیرهای اصلی و آدرس فعلی هر منو
+  نمایش داده می‌شوند تا مقدار فعلی از بین نرود.
+- **ذخیره.** `PUT /api/v1/admin/footer` هر چهار ستون را یک‌جا ذخیره می‌کند و پاسخ همان شکل
+  چیدمان ذخیره‌شده است؛ پاسخ موفق خط پایه را تازه و فرم را پاک می‌کند.
+- **سرور و فروشگاه.** چیدمان در `StoreSettings.FooterJson` ذخیره می‌شود؛ اگر خالی یا خراب
+  باشد، پارشال فوتر چهار ستون پیش‌فرض را نشان می‌دهد.
+
+- **Draft behind a baseline.** `FooterPage` keeps a copy of the server answer and edits the
+  local copy; `dirty` compares trimmed signatures.
+- **Two validation layers.** `footer-layout.ts` mirrors the server shape rules: four columns,
+  non-empty headings and labels up to 80 characters, at most 12 links per column and `/` paths.
+  The server also verifies every destination is live and key errors by
+  `columns[i].links[j].href`.
+- **Target list.** The shared storefront link-targets endpoint returns fixed routes (including
+  cart, login, register and profile), content pages, categories, products, blog categories and
+  posts. If that request fails, the fixed routes and every current href stay selectable.
+- **Save.** `PUT /api/v1/admin/footer` saves all four columns at once and returns the stored
+  layout; success replaces the baseline and clears the form.
+- **Server and storefront.** The layout is stored in `StoreSettings.FooterJson`; missing or
+  invalid data falls back to the four default columns in the footer partial.
+
+## پیش‌نمایش / Preview
+
+<Canvas of={FooterStories.Default} />
+
+<Canvas of={FooterStories.ReadOnly} />
+
+<Canvas of={FooterStories.Loading} />
+
+<Canvas of={FooterStories.RequestFailed} />
+
+<Canvas of={FooterStories.TargetsFailed} />
+
+<Canvas of={FooterStories.Empty} />
