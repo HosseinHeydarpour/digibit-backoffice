@@ -22,7 +22,8 @@ export interface Environment {
    * Root of the shop front. The topbar's «بازگشت به سایت» opens it in a new
    * tab, which is why it is an absolute URL and not a route of this app: the
    * panel is a separate deployment, so a relative value would navigate inside
-   * the admin panel instead (BO-B06).
+   * the admin panel instead (BO-B06). The production build resolves the host
+   * from the panel hostname so staging edits the staging storefront.
    */
   readonly SITE_URL: string;
 

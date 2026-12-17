@@ -156,6 +156,17 @@ handshake; `layout` carries the sections, the selection and the editable flag; `
 writes to the server; the panel's `PUT /home/layout` is the only save. The script is
 injected only in `?preview=1`.
 
+**منطق میزبان / Host logic.** در بیلد production، `SITE_URL` از نام میزبان پنل مشتق
+می‌شود (`admin-staging` → `staging`) تا پیش‌نمایش پنل staging همان فروشگاه staging را باز
+کند؛ `BackofficeOrigin` سرور هم باید origin همان پنل باشد (`https://admin-staging.digibitshop.ir`)
+تا CSP اجازهٔ قاب‌شدن بدهد. در production این نگاشت همان `admin` → `digibitshop.ir` است.
+
+In the production build `SITE_URL` is derived from the panel hostname
+(`admin-staging` → `staging`) so the staging panel previews the staging storefront; the
+server's `BackofficeOrigin` must be the matching panel origin
+(`https://admin-staging.digibitshop.ir`) so CSP allows the frame. Production maps
+`admin` → `digibitshop.ir`.
+
 <Canvas of={SitePreviewStories.EditorConnected} />
 
 ## سکشن‌ها / Sections
