@@ -51,6 +51,14 @@
                     {{ contactUnread.count() | persianDigits }}
                   </span>
                 }
+                @if (item.routerLink === '/chat' && chatRealtime.unread() > 0) {
+                  <span
+                    class="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white"
+                    [attr.aria-label]="chatRealtime.unread() + ' گفتگوی خوانده‌نشده'"
+                  >
+                    {{ chatRealtime.unread() | persianDigits }}
+                  </span>
+                }
                 @if (item.routerLink === '/blog' && blogPending.count() > 0) {
                   <span
                     class="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white"

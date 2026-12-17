@@ -1,0 +1,246 @@
+<app-page-header
+  title="گفتگوی آنلاین"
+  description="گفتگوهای زنده مشتریان و مهمان‌های فروشگاه"
+/>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <button
+    type="button"
+    class="inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition disabled:opacity-60"
+    [class]="
+      realtime.selfOnline()
+        ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/30 dark:text-green-200'
+        : 'border-gray-300 bg-white text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200'
+    "
+    [attr.aria-pressed]="realtime.selfOnline()"
+    [disabled]="realtime.presencePending()"
+    (click)="realtime.setPresence(!realtime.selfOnline())"
+  >
+    <span
+      class="inline-block h-2.5 w-2.5 rounded-full"
+      [class]="realtime.selfOnline() ? 'bg-green-500' : 'bg-gray-400'"
+      aria-hidden="true"
+    ></span>
+    {{ realtime.selfOnline() ? 'آنلاین هستید' : 'آفلاین هستید' }}
+    <span class="text-xs opacity-80">(برای تغییر کلیک کنید)</span>
+  </button>
+  <span class="text-xs text-gray-500 dark:text-gray-400">
+    وضعیت نمایش‌داده‌شده به مشتری:
+    {{ realtime.storefrontOnline() ? 'آنلاین' : 'آفلاین' }}
+  </span>
+  <button
+    type="button"
+    class="ms-auto inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+    (click)="openSettings()"
+  >
+    <i class="pi pi-cog" aria-hidden="true"></i>
+    تنظیمات ویجت
+  </button>
+</div>
+
+<div
+  class="rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
+>
+  <div
+    class="flex flex-col gap-3 border-b border-gray-200 p-4 dark:border-gray-700 lg:flex-row lg:items-center"
+  >
+    <input
+      pInputText
+      type="search"
+      class="w-full lg:max-w-md"
+      placeholder="جستجو در نام یا شماره مشتری..."
+      aria-label="جستجو در گفتگوها"
+      [ngModel]="searchText"
+      (ngModelChange)="onSearch($event)"
+    />
+    <div class="flex gap-2">
+      <button
+        type="button"
+        class="min-h-10 rounded-lg border px-3 text-sm font-medium"
+        [class]="
+          !unreadOnly()
+            ? 'border-primary bg-primary/10 text-primary-900 dark:text-primary-100'
+            : 'border-gray-300 text-gray-600 dark:border-gray-600 dark:text-gray-300'
+        "
+        [attr.aria-pressed]="!unreadOnly()"
+        (click)="setUnread(false)"
+      >
+        همه
+      </button>
+      <button
+        type="button"
+        class="min-h-10 rounded-lg border px-3 text-sm font-medium"
+        [class]="
+          unreadOnly()
+            ? 'border-primary bg-primary/10 text-primary-900 dark:text-primary-100'
+            : 'border-gray-300 text-gray-600 dark:border-gray-600 dark:text-gray-300'
+        "
+        [attr.aria-pressed]="unreadOnly()"
+        (click)="setUnread(true)"
+      >
+        خوانده‌نشده
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="space-y-3 p-4" role="status" aria-busy="true" aria-label="در حال بارگذاری گفتگوها">
+      @for (row of [1, 2, 3]; track row) {
+        <div class="h-16 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700"></div>
+      }
+    </div>
+  } @else if (error(); as message) {
+    <div class="p-4">
+      <app-error-state [title]="message" (retry)="load()" />
+    </div>
+  } @else if (items().length === 0) {
+    <div class="p-6">
+      <app-empty-state
+        title="گفتگویی پیدا نشد"
+        description="وقتی مشتری از ویجت چت سایت پیام بفرستد، گفتگو اینجا نمایش داده می‌شود."
+      />
+    </div>
+  } @else {
+    <ul class="divide-y divide-gray-100 dark:divide-gray-700">
+      @for (item of items(); track item.id) {
+        <li>
+          <a
+            [routerLink]="['/chat', item.id]"
+            class="flex min-h-16 items-start gap-3 p-4 transition hover:bg-gray-50 dark:hover:bg-gray-700/40"
+          >
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold text-gray-900 dark:text-light">{{
+                  item.customerName
+                }}</span>
+                @if (item.isGuest) {
+                  <span
+                    class="rounded bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                    >مهمان</span
+                  >
+                }
+                @if (item.hasUnreadByAdmin) {
+                  <span
+                    class="rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white"
+                    >جدید</span
+                  >
+                }
+                <span class="ms-auto text-xs text-gray-500 dark:text-gray-400">{{
+                  time(item.lastMessageAt)
+                }}</span>
+              </div>
+              <p class="mt-1 truncate text-sm text-gray-600 dark:text-gray-300">
+                {{ item.lastMessagePreview || 'بدون پیام' }}
+              </p>
+              @if (item.customerPhone) {
+                <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400" dir="ltr">
+                  {{ item.customerPhone }}
+                </p>
+              }
+            </div>
+          </a>
+        </li>
+      }
+    </ul>
+
+    @if (totalPages() > 1) {
+      <div
+        class="flex items-center justify-between gap-3 border-t border-gray-200 p-3 text-sm dark:border-gray-700"
+      >
+        <button
+          type="button"
+          class="min-h-10 rounded-lg border border-gray-300 px-3 disabled:opacity-50 dark:border-gray-600"
+          [disabled]="page() <= 1"
+          (click)="goToPage(page() - 1)"
+        >
+          قبلی
+        </button>
+        <span class="text-gray-600 dark:text-gray-300">صفحه {{ page() }} از {{ totalPages() }}</span>
+        <button
+          type="button"
+          class="min-h-10 rounded-lg border border-gray-300 px-3 disabled:opacity-50 dark:border-gray-600"
+          [disabled]="page() >= totalPages()"
+          (click)="goToPage(page() + 1)"
+        >
+          بعدی
+        </button>
+      </div>
+    }
+  }
+</div>
+
+@if (settingsOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+    role="presentation"
+    (click)="closeSettings()"
+  >
+    <div
+      class="w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-gray-800"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="chat-settings-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 id="chat-settings-title" class="text-base font-bold text-gray-900 dark:text-light">
+          تنظیمات ویجت چت
+        </h2>
+        <button
+          type="button"
+          class="flex h-10 w-10 items-center justify-center rounded-lg text-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+          aria-label="بستن تنظیمات"
+          (click)="closeSettings()"
+        >
+          ×
+        </button>
+      </div>
+      <p class="mb-4 text-sm leading-7 text-gray-600 dark:text-gray-300">
+        تصویر دکمه چت در سایت. تصویر مربعی (مثلاً ۲۵۶×۲۵۶) با فرمت PNG، JPG یا WebP تا ۵ مگابایت.
+      </p>
+      <div class="mb-4 flex items-center gap-4">
+        <div
+          class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-orange-50 dark:border-gray-600 dark:bg-gray-700"
+        >
+          @if (iconPreview(); as preview) {
+            <img [src]="preview" alt="آیکون فعلی چت" class="h-full w-full object-cover" />
+          } @else {
+            <i class="pi pi-comments text-2xl text-gray-700 dark:text-gray-200" aria-hidden="true"></i>
+          }
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-2">
+          <label
+            class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-600"
+          >
+            <i class="pi pi-upload" aria-hidden="true"></i>
+            <span class="truncate">{{ selectedIconName() || 'انتخاب تصویر' }}</span>
+            <input
+              type="file"
+              class="hidden"
+              accept="image/png,image/jpeg,image/webp"
+              (change)="onIconSelected($event)"
+            />
+          </label>
+          <button
+            type="button"
+            class="min-h-11 rounded-lg bg-primary px-4 text-sm font-bold text-white disabled:opacity-50"
+            [disabled]="!selectedIconFile || iconUploading()"
+            (click)="uploadIcon()"
+          >
+            {{ iconUploading() ? 'در حال ذخیره...' : 'ذخیره تصویر' }}
+          </button>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="min-h-11 rounded-lg border border-red-200 px-4 text-sm font-medium text-red-700 disabled:opacity-50 dark:border-red-800 dark:text-red-300"
+          [disabled]="!iconUrl() || iconUploading()"
+          (click)="removeIcon()"
+        >
+          بازگردانی آیکون پیش‌فرض
+        </button>
+      </div>
+    </div>
+  </div>
+}

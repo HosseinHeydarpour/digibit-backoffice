@@ -1,0 +1,206 @@
+<div class="mb-3 flex flex-wrap items-center gap-2">
+  <a
+    routerLink="/chat"
+    class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+  >
+    <i class="pi pi-arrow-right" aria-hidden="true"></i>
+    بازگشت به لیست
+  </a>
+  @if (detail(); as info) {
+    <div class="min-w-0">
+      <h1 class="truncate text-base font-bold text-gray-900 dark:text-light">
+        {{ info.customer?.fullName || 'مهمان' }}
+      </h1>
+      @if (info.customer?.phone) {
+        <p class="text-xs text-gray-500 dark:text-gray-400" dir="ltr">{{ info.customer?.phone }}</p>
+      }
+    </div>
+  }
+  <button
+    type="button"
+    class="ms-auto inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-xs font-medium disabled:opacity-60"
+    [class]="
+      realtime.selfOnline()
+        ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/30 dark:text-green-200'
+        : 'border-gray-300 bg-white text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200'
+    "
+    [attr.aria-pressed]="realtime.selfOnline()"
+    [disabled]="realtime.presencePending()"
+    (click)="realtime.setPresence(!realtime.selfOnline())"
+  >
+    <span
+      class="inline-block h-2.5 w-2.5 rounded-full"
+      [class]="realtime.selfOnline() ? 'bg-green-500' : 'bg-gray-400'"
+      aria-hidden="true"
+    ></span>
+    {{ realtime.selfOnline() ? 'آنلاین' : 'آفلاین' }}
+  </button>
+</div>
+
+<div
+  class="flex h-[calc(100dvh-190px)] min-h-[440px] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800"
+>
+  @if (loading()) {
+    <div class="space-y-3 p-4" role="status" aria-busy="true" aria-label="در حال بارگذاری گفتگو">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="h-14 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700"></div>
+      }
+    </div>
+  } @else if (error(); as message) {
+    <div class="p-4">
+      <app-error-state [title]="message" (retry)="load()" />
+    </div>
+  } @else {
+    <div class="flex min-h-0 flex-1 flex-col">
+      @if (nextBefore()) {
+        <div class="border-b border-gray-100 bg-gray-50 p-2 text-center dark:border-gray-700 dark:bg-gray-900/30">
+          <button
+            type="button"
+            class="min-h-9 rounded-lg px-3 text-xs font-bold text-primary-900 underline underline-offset-4 disabled:opacity-50 dark:text-primary-100"
+            [disabled]="loadingOlder()"
+            (click)="loadOlder()"
+          >
+            {{ loadingOlder() ? 'در حال بارگذاری...' : 'نمایش پیام‌های قدیمی‌تر' }}
+          </button>
+        </div>
+      }
+
+      <div
+        id="chat-thread-messages"
+        class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-gray-50 p-4 dark:bg-gray-900/40"
+        role="log"
+        aria-live="polite"
+        aria-label="پیام‌های گفتگو"
+      >
+        @if (messages().length === 0) {
+          <div class="m-auto text-center text-sm text-gray-500 dark:text-gray-400">
+            هنوز پیامی در این گفتگو نیست.
+          </div>
+        }
+
+        @for (message of messages(); track message.id) {
+          <div
+            class="flex max-w-[88%] flex-col gap-1"
+            [class]="message.sender === 'admin' ? 'ms-auto items-end' : 'me-auto items-start'"
+          >
+            <div
+              class="rounded-xl border px-3 py-2 text-sm leading-7"
+              [class]="
+                message.sender === 'admin'
+                  ? 'rounded-ee-sm border-gray-200 bg-white text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100'
+                  : 'rounded-es-sm border-orange-100 bg-orange-50 text-gray-900 dark:border-orange-900 dark:bg-orange-950/40 dark:text-gray-100'
+              "
+            >
+              @if (message.body) {
+                <div class="whitespace-pre-wrap break-words">{{ message.body }}</div>
+              }
+              @if (message.attachment; as attachment) {
+                @if (attachment.kind === 'image') {
+                  <a
+                    [href]="attachment.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-1 block"
+                  >
+                    <img
+                      [src]="attachment.url"
+                      [alt]="attachment.fileName || 'تصویر پیوست'"
+                      class="max-h-64 max-w-full rounded-lg border border-gray-200 bg-white"
+                      loading="lazy"
+                    />
+                  </a>
+                } @else {
+                  <a
+                    [href]="attachment.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-1 inline-flex max-w-full items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-primary-900 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-primary-100"
+                  >
+                    <i class="pi pi-paperclip" aria-hidden="true"></i>
+                    <span class="truncate">{{ attachment.fileName }}</span>
+                    <span class="shrink-0 font-normal text-gray-500 dark:text-gray-400">{{
+                      size(attachment.size)
+                    }}</span>
+                  </a>
+                }
+              }
+            </div>
+            <span class="px-1 text-[11px] text-gray-500 dark:text-gray-400">
+              {{ senderLabel(message) }} · {{ time(message.createdAt) }}
+            </span>
+          </div>
+        }
+      </div>
+
+      @if (sendError(); as message) {
+        <div
+          class="border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+          role="alert"
+        >
+          {{ message }}
+        </div>
+      }
+
+      @if (selectedFileName()) {
+        <div
+          class="flex items-center gap-2 border-t border-gray-200 bg-white px-3 py-2 text-xs dark:border-gray-700 dark:bg-gray-800"
+        >
+          <i class="pi pi-paperclip" aria-hidden="true"></i>
+          <span class="min-w-0 flex-1 truncate">{{ selectedFileName() }}</span>
+          <button
+            type="button"
+            class="flex h-9 w-9 items-center justify-center rounded-lg text-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+            aria-label="حذف فایل انتخاب‌شده"
+            (click)="clearFile()"
+          >
+            ×
+          </button>
+        </div>
+      }
+
+      <div
+        class="flex items-end gap-2 border-t border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800"
+      >
+        <input
+          #filePicker
+          type="file"
+          class="hidden"
+          accept=".png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip"
+          (change)="onFileSelected($event)"
+        />
+        <button
+          type="button"
+          pButton
+          [text]="true"
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
+          aria-label="پیوست تصویر یا فایل"
+          [disabled]="sending()"
+          (click)="filePicker.click()"
+        >
+          <i class="pi pi-paperclip" aria-hidden="true"></i>
+        </button>
+        <label for="chat-reply" class="sr-only">متن پاسخ</label>
+        <textarea
+          id="chat-reply"
+          pTextarea
+          rows="1"
+          class="min-h-11 max-h-28 flex-1 resize-none"
+          placeholder="پاسخ خود را بنویسید..."
+          [ngModel]="draft()"
+          (ngModelChange)="onDraftChange($event)"
+          (keydown)="onKeydown($event)"
+        ></textarea>
+        <button
+          type="button"
+          pButton
+          class="flex min-h-11 items-center gap-2 rounded-lg px-4"
+          [disabled]="!canSend()"
+          (click)="send()"
+        >
+          <i class="pi pi-send" aria-hidden="true"></i>
+          {{ sending() ? 'در حال ارسال...' : 'ارسال' }}
+        </button>
+      </div>
+    </div>
+  }
+</div>

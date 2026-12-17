@@ -2,6 +2,7 @@ import { Component, computed, inject, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { BlogPending } from '@core/services/blog-pending';
+import { ChatRealtime } from '@core/services/chat-realtime';
 import { ContactUnread } from '@core/services/contact-unread';
 import { TicketUnread } from '@core/services/ticket-unread';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
@@ -26,6 +27,9 @@ export class Sidebar {
 
   /** The blog menu badge: comments waiting for moderation. */
   protected readonly blogPending = inject(BlogPending);
+
+  /** Live chat unread conversations, kept current by the admin hub. */
+  protected readonly chatRealtime = inject(ChatRealtime);
 
   /**
    * Recomputed whenever the permission signal changes, which is what makes the

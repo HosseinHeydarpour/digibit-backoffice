@@ -240,6 +240,17 @@ export const routes: Routes = [
         loadChildren: () =>
           import('@features/tickets/tickets.routes').then((m) => m.TICKETS_ROUTES),
       },
+      {
+        path: 'chat',
+        canMatch: [authGuard, permissionMatchGuard],
+        data: {
+          title: 'گفتگوی آنلاین',
+          breadcrumb: 'گفتگوی آنلاین',
+          permission: 'chat.view',
+        },
+        title: 'گفتگوی آنلاین',
+        loadChildren: () => import('@features/chat/chat.routes').then((m) => m.CHAT_ROUTES),
+      },
       // Contact inbox (UI-009): the other side of the public contact form.
       {
         path: 'contacts',

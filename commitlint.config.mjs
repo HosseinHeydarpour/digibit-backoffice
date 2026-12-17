@@ -44,6 +44,7 @@ export default {
         'settings',
         'comments',
         'tickets',
+        'chat',
         'pages',
         'faq',
         'contacts',

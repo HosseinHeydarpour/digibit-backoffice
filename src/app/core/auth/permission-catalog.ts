@@ -31,6 +31,8 @@ export const ALL_PERMISSIONS: readonly string[] = [
   'comments.moderate',
   'tickets.view',
   'tickets.manage',
+  'chat.view',
+  'chat.manage',
   'blog.view',
   'blog.manage',
   'blog.publish',

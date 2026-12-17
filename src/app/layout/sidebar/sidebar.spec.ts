@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { BlogPending } from '@core/services/blog-pending';
+import { ChatRealtime } from '@core/services/chat-realtime';
 import { ContactUnread } from '@core/services/contact-unread';
 import { TicketUnread } from '@core/services/ticket-unread';
 
@@ -56,6 +57,7 @@ function createSidebar(initial: readonly Permission[] = MENU_PERMISSIONS): {
       { provide: TicketUnread, useValue: { count: signal(0) } },
       { provide: ContactUnread, useValue: { count: signal(0) } },
       { provide: BlogPending, useValue: { count: signal(0) } },
+      { provide: ChatRealtime, useValue: { unread: signal(0) } },
     ],
   });
 

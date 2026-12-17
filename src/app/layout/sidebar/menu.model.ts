@@ -27,6 +27,8 @@ export type Permission =
   | 'blog.publish'
   | 'tickets.view'
   | 'tickets.manage'
+  | 'chat.view'
+  | 'chat.manage'
   | 'contacts.manage'
   | 'admins.manage'
   | 'media.manage'

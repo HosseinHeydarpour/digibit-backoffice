@@ -158,6 +158,12 @@ export const MENU: readonly MenuGroup[] = [
         permission: 'tickets.view',
       },
       {
+        label: 'گفتگوی آنلاین',
+        icon: 'pi pi-comments',
+        routerLink: '/chat',
+        permission: 'chat.view',
+      },
+      {
         label: 'پیام‌های تماس',
         icon: 'pi pi-envelope',
         routerLink: '/contacts',
