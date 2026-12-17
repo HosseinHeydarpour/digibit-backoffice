@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  HostListener,
   computed,
   effect,
   inject,
@@ -204,6 +205,15 @@ export class ChatList {
       next: (config) => this.iconUrl.set(config.iconUrl),
       error: () => undefined,
     });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (!this.settingsOpen() || document.querySelector('.p-confirmdialog')) {
+      return;
+    }
+
+    this.closeSettings();
   }
 
   onSettingsVisibility(visible: boolean): void {
