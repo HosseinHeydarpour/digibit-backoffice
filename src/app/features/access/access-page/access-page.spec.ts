@@ -34,7 +34,13 @@ const ROLES: readonly AdminRole[] = [
   { id: 'r1', name: 'پشتیبانی', isSystem: false, permissions: ['tickets.manage'] },
 ];
 
-const CATALOG = ['orders.manage', 'tickets.manage', 'media.manage'];
+const CATALOG = [
+  'orders.manage',
+  'tickets.manage',
+  'media.manage',
+  'chat.manage',
+  'contacts.manage',
+];
 
 /** The component calls `users()`, `roles()` and `permissionCatalog()`. */
 class ServiceStub {
@@ -143,6 +149,22 @@ describe('AccessPage (UI-007)', () => {
     component.savePermissions();
 
     expect(service.setPermissions).toHaveBeenCalledWith('u2', ['tickets.manage', 'orders.manage']);
+  });
+
+  it('labels support app permissions clearly and explains them when creating an admin', async () => {
+    expect(component.permissionLabel('chat.manage')).toBe(
+      'پاسخ به گفتگوهای آنلاین (اپلیکیشن پشتیبانی)',
+    );
+    expect(component.permissionLabel('tickets.manage')).toBe('پاسخ به تیکت‌ها (اپلیکیشن پشتیبانی)');
+    expect(component.permissionLabel('contacts.manage')).toBe('پیام‌های تماس (اپلیکیشن پشتیبانی)');
+    expect(component.permissionLabel('blog.publish')).toBe('انتشار وبلاگ');
+    expect(component.permissionLabel('custom.unknown')).toBe('custom.unknown');
+
+    component.openCreateUser();
+    await settle(fixture);
+    component.togglePermission('chat.manage', true);
+    expect(component.selectedPermissions()).toContain('chat.manage');
+    expect(fixture.nativeElement.textContent).toContain('اپلیکیشن پشتیبانی');
   });
 
   it('creates a role and never edits a system role', () => {

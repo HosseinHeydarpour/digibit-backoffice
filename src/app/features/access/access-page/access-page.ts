@@ -38,23 +38,35 @@ import { AccessService } from '../services/access.service';
 
 /** Persian labels for the permission catalogue. An unknown code stays visible. */
 const PERMISSION_LABELS: Readonly<Record<string, string>> = {
+  'products.view': 'مشاهده محصولات',
   'products.manage': 'مدیریت محصولات',
   'customers.view': 'مشاهده مشتریان',
   'customers.block': 'مسدودسازی مشتری',
+  'orders.view': 'مشاهده سفارش‌ها',
   'orders.manage': 'مدیریت سفارش‌ها',
   'payments.view': 'مشاهده پرداخت‌ها',
   'payments.manage': 'مدیریت پرداخت‌ها',
   'payments.refund': 'عودت وجه',
+  'coupons.view': 'مشاهده کوپن‌ها',
   'coupons.manage': 'مدیریت کوپن‌ها',
+  'shipping.view': 'مشاهده ارسال',
   'shipping.manage': 'مدیریت ارسال',
+  'content.view': 'مشاهده محتوا',
   'content.manage': 'مدیریت محتوا',
   'settings.write': 'تنظیمات سایت',
-  'tickets.manage': 'پاسخ به تیکت‌ها',
+  'tickets.view': 'مشاهده تیکت‌ها',
+  'tickets.manage': 'پاسخ به تیکت‌ها (اپلیکیشن پشتیبانی)',
+  'chat.view': 'مشاهده گفتگوهای آنلاین',
+  'chat.manage': 'پاسخ به گفتگوهای آنلاین (اپلیکیشن پشتیبانی)',
+  'contacts.manage': 'پیام‌های تماس (اپلیکیشن پشتیبانی)',
+  'blog.view': 'مشاهده وبلاگ',
+  'blog.manage': 'مدیریت وبلاگ',
+  'blog.publish': 'انتشار وبلاگ',
   'media.manage': 'کتابخانهٔ رسانه',
+  'comments.view': 'مشاهده نظرات',
   'comments.manage': 'مدیریت نظرات',
   'reports.view': 'گزارش‌ها',
   'admins.manage': 'مدیریت ادمین‌ها',
-  'contacts.manage': 'پیام‌های تماس',
 };
 
 /**

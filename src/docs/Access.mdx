@@ -57,6 +57,20 @@ has no select and its permission dialog never opens, while the server rejects pe
 changes for SuperAdmin so the key account cannot lock itself out. Changing a role or grant set for
 other accounts revokes that account's refresh tokens so an old grant cannot survive.
 
+## دسترسی‌های اپلیکیشن پشتیبانی / Support app permissions
+
+سه مجوز «پاسخ به گفتگوهای آنلاین»، «پاسخ به تیکت‌ها» و «پیام‌های تماس» در این صفحه با برچسب
+«اپلیکیشن پشتیبانی» مشخص می‌شوند. برای ساختن کاربری که فقط با اپلیکیشن اندروید پشتیبانی کار کند،
+همین سه مجوز را انتخاب کنید. حساب دارای مجوز «مدیر کل» («*») به همه بخش‌ها، از جمله تعویض محیط
+آزمایشی و اصلی در اپلیکیشن، دسترسی دارد. کد مجوزها در سرور تغییری نکرده و فقط برچسب فارسی و متن
+راهنمای آن‌ها روشن‌تر شده است.
+
+The three grants for live chat replies, ticket replies and contact messages are labelled as support
+app permissions on this page. To create an admin who works only from the Android support app, select
+those three grants. A SuperAdmin (`*`) account can open every section and can switch between the
+staging and production environments from the app. Existing grant codes are unchanged on the server;
+only their Persian labels and guidance text are clearer.
+
 ## پیش‌نمایش / Preview
 
 <Canvas of={AccessStories.Default} />

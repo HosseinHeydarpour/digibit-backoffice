@@ -52,7 +52,15 @@ const ROLES: readonly AdminRole[] = [
 const SERVICE = {
   users: () => of([...USERS]),
   roles: () => of([...ROLES]),
-  permissionCatalog: () => of(['orders.manage', 'tickets.manage', 'media.manage', 'admins.manage']),
+  permissionCatalog: () =>
+    of([
+      'orders.manage',
+      'tickets.manage',
+      'media.manage',
+      'admins.manage',
+      'chat.manage',
+      'contacts.manage',
+    ]),
 };
 
 const meta: Meta<AccessPage> = {
