@@ -98,7 +98,8 @@ const meta: Meta<Topbar> = {
       description: {
         component: [
           'The header of the shell: the mobile hamburger, the current page heading, the',
-          'unread-ticket bell for support roles, the light/dark switch, and the account dropdown.',
+          'unread-ticket bell for support roles, the Android app download icon, the light/dark switch,',
+          'and the account dropdown.',
           '',
           '**Use case** — it is rendered once by `MainLayout`; no page mounts it. It is the only',
           'place the theme switch and the account menu exist, so a page must never add a second',

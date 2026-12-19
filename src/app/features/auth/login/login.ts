@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@core/services/auth';
 import { environment } from '@env/environment';
+import { AppDownload } from '@shared/components/app-download/app-download';
 import { FormField } from '@shared/components/form-field/form-field';
 import { LoadingDirective } from '@shared/directives/loading.directive';
 import type { ApiError } from '@shared/models';
@@ -14,6 +15,7 @@ import { InputText } from 'primeng/inputtext';
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    AppDownload,
     FormField,
     ButtonDirective,
     InputText,

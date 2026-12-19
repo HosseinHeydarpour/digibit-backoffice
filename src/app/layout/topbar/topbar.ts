@@ -7,6 +7,7 @@ import { SessionService } from '@core/services/session';
 import { ThemeService } from '@core/services/theme';
 import { TicketUnread } from '@core/services/ticket-unread';
 import { environment } from '@env/environment';
+import { AppDownload } from '@shared/components/app-download/app-download';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { MenuItem } from 'primeng/api';
@@ -14,7 +15,7 @@ import { Menu } from 'primeng/menu';
 
 @Component({
   selector: 'app-topbar',
-  imports: [Menu, AssetUrlPipe, RouterLink, PersianDigitsPipe],
+  imports: [Menu, AppDownload, AssetUrlPipe, RouterLink, PersianDigitsPipe],
   templateUrl: './topbar.html',
   styleUrl: './topbar.scss',
 })

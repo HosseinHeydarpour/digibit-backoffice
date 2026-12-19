@@ -129,6 +129,17 @@ describe('Topbar', () => {
     });
   });
 
+  it('shows the Android app download link with an accessible name', () => {
+    const link = fixture.nativeElement.querySelector(
+      'a[data-app-download]',
+    ) as HTMLAnchorElement | null;
+
+    expect(link).toBeTruthy();
+    expect(link?.getAttribute('href')).toBe('/downloads/android/digibit-android-latest.apk');
+    expect(link?.hasAttribute('download')).toBe(true);
+    expect(link?.getAttribute('aria-label')).toBe('دانلود اپلیکیشن اندروید');
+  });
+
   it('toggles the theme when the switch is clicked (tc 1)', () => {
     const theme = TestBed.inject(ThemeService);
     expect(theme.isDark()).toBe(false);

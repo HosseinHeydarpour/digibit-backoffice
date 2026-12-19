@@ -1,0 +1,27 @@
+@if (isCompact()) {
+  <a
+    [href]="href()"
+    download
+    data-app-download
+    [attr.aria-label]="accessibleLabel()"
+    [attr.title]="accessibleLabel()"
+    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-sm:h-11 max-sm:w-11 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-300"
+  >
+    <i class="pi pi-download text-base" aria-hidden="true"></i>
+  </a>
+} @else {
+  <a
+    [href]="href()"
+    download
+    data-app-download
+    class="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-200 dark:hover:bg-gray-700 dark:hover:text-white"
+  >
+    <i class="pi pi-download text-base" aria-hidden="true"></i>
+    <span>دانلود اپلیکیشن اندروید</span>
+    @if (versionName(); as version) {
+      <span class="text-xs text-gray-500 dark:text-gray-400"
+        >نسخه {{ version | persianDigits }}</span
+      >
+    }
+  </a>
+}
