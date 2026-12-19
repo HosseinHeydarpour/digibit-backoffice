@@ -57,6 +57,18 @@ export class ChatService {
     return this.api.post<void>(`/chat/conversations/${encodeURIComponent(id)}/read`, {});
   }
 
+  remove(id: string): Observable<void> {
+    return this.api.delete<void>(`/chat/conversations/${encodeURIComponent(id)}`);
+  }
+
+  removeMany(ids: readonly string[]): Observable<{ deleted: number }> {
+    return this.api.post<{ deleted: number }>('/chat/conversations/bulk-delete', { ids });
+  }
+
+  removeAll(): Observable<{ deleted: number }> {
+    return this.api.delete<{ deleted: number }>('/chat/conversations');
+  }
+
   widgetConfig(): Observable<ChatWidgetConfig> {
     return this.api.get<ChatWidgetConfig>('/chat/widget');
   }

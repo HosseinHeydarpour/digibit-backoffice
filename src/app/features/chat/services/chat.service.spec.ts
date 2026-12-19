@@ -112,6 +112,28 @@ describe('ChatService', () => {
     request.flush(MESSAGE);
   });
 
+  it('deletes one conversation, selected conversations and all conversations', () => {
+    service.remove('c1').subscribe();
+    const single = http.expectOne(`${environment.API_BASE_URL}/chat/conversations/c1`);
+    expect(single.request.method).toBe('DELETE');
+    single.flush(null);
+
+    let bulkAnswer: { deleted: number } | undefined;
+    service.removeMany(['c1', 'c2']).subscribe((answer) => (bulkAnswer = answer));
+    const bulk = http.expectOne(`${environment.API_BASE_URL}/chat/conversations/bulk-delete`);
+    expect(bulk.request.method).toBe('POST');
+    expect(bulk.request.body).toEqual({ ids: ['c1', 'c2'] });
+    bulk.flush({ deleted: 2 });
+    expect(bulkAnswer).toEqual({ deleted: 2 });
+
+    let allAnswer: { deleted: number } | undefined;
+    service.removeAll().subscribe((answer) => (allAnswer = answer));
+    const all = http.expectOne(`${environment.API_BASE_URL}/chat/conversations`);
+    expect(all.request.method).toBe('DELETE');
+    all.flush({ deleted: 3 });
+    expect(allAnswer).toEqual({ deleted: 3 });
+  });
+
   it('reads widget config, updates the prompt and manages the icon', () => {
     service.widgetConfig().subscribe();
     const config = http.expectOne(`${environment.API_BASE_URL}/chat/widget`);

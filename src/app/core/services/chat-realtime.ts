@@ -151,6 +151,11 @@ export class ChatRealtime {
         this.conversationsVersion.update((value) => value + 1);
       });
 
+      connection.on('conversations.deleted', () => {
+        this.bumpConversations();
+        this.refreshUnread();
+      });
+
       connection.on('unread.changed', (payload: { count?: number }) => {
         if (payload && typeof payload.count === 'number') {
           this.unread.set(payload.count);

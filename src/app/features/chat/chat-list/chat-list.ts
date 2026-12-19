@@ -22,6 +22,7 @@ import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import type { ChatConversationListItem } from '@shared/models/chat.model';
+import { Checkbox } from 'primeng/checkbox';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { Textarea } from 'primeng/textarea';
@@ -48,6 +49,7 @@ const PAGE_SIZE = 20;
     Dialog,
     InputText,
     Textarea,
+    Checkbox,
   ],
   templateUrl: './chat-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,6 +81,15 @@ export class ChatList {
     return state.query !== '' || state.unreadOnly;
   });
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZE)));
+
+  readonly selectedIds = signal<ReadonlySet<string>>(new Set());
+  readonly selectedCount = computed(() => this.selectedIds().size);
+  readonly allVisibleSelected = computed(() => {
+    const list = this.items();
+
+    return list.length > 0 && list.every((item) => this.selectedIds().has(item.id));
+  });
+  readonly deleting = signal(false);
 
   readonly settingsOpen = signal(false);
   readonly iconUrl = signal<string | null>(null);
@@ -153,10 +164,21 @@ export class ChatList {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (answer) => {
-          this.items.set(answer.items ?? []);
-          this.total.set(answer.total ?? 0);
+          const pageItems = answer.items ?? [];
+          const total = answer.total ?? 0;
+          const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+          this.items.set(pageItems);
+          this.total.set(total);
+          this.selectedIds.update(
+            (current) =>
+              new Set([...current].filter((id) => pageItems.some((item) => item.id === id))),
+          );
           this.loading.set(false);
           this.error.set(null);
+
+          if (this.state().page > totalPages) {
+            this.writeState({ ...this.state(), page: totalPages });
+          }
         },
         error: () => {
           this.loading.set(false);
@@ -196,6 +218,140 @@ export class ChatList {
     }
     this.searchText = '';
     this.writeState(CHAT_DEFAULT_STATE);
+  }
+
+  isSelected(id: string): boolean {
+    return this.selectedIds().has(id);
+  }
+
+  toggleSelected(id: string, checked: boolean): void {
+    this.selectedIds.update((current) => {
+      const next = new Set(current);
+
+      if (checked) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+
+      return next;
+    });
+  }
+
+  toggleSelectAll(checked: boolean): void {
+    const visibleIds = this.items().map((item) => item.id);
+
+    this.selectedIds.update((current) => {
+      const next = new Set(current);
+
+      for (const id of visibleIds) {
+        if (checked) {
+          next.add(id);
+        } else {
+          next.delete(id);
+        }
+      }
+
+      return next;
+    });
+  }
+
+  async deleteOne(item: ChatConversationListItem): Promise<void> {
+    if (this.deleting()) {
+      return;
+    }
+
+    const confirmed = await this.confirm.confirm({
+      message: `گفتگوی «${item.customerName}» با همهٔ پیام‌ها و پیوست‌ها برای همیشه حذف شود؟`,
+      header: 'حذف گفتگو',
+      acceptLabel: 'حذف گفتگو',
+      danger: true,
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.deleting.set(true);
+    this.chat.remove(item.id).subscribe({
+      next: () => {
+        this.deleting.set(false);
+        this.selectedIds.update((current) => {
+          const next = new Set(current);
+          next.delete(item.id);
+          return next;
+        });
+        this.toast.success('گفتگو حذف شد.');
+        this.realtime.refreshUnread();
+        this.load();
+      },
+      error: () => {
+        this.deleting.set(false);
+      },
+    });
+  }
+
+  async deleteSelected(): Promise<void> {
+    if (this.deleting() || this.selectedCount() === 0) {
+      return;
+    }
+
+    const ids = [...this.selectedIds()];
+    const confirmed = await this.confirm.confirm({
+      message: `${ids.length} گفتگوی انتخاب‌شده با همهٔ پیام‌ها و پیوست‌ها برای همیشه حذف شوند؟`,
+      header: 'حذف گفتگوهای انتخاب‌شده',
+      acceptLabel: 'حذف انتخاب‌شده‌ها',
+      danger: true,
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.deleting.set(true);
+    this.chat.removeMany(ids).subscribe({
+      next: () => {
+        this.deleting.set(false);
+        this.selectedIds.set(new Set());
+        this.toast.success('گفتگوهای انتخاب‌شده حذف شدند.');
+        this.realtime.refreshUnread();
+        this.load();
+      },
+      error: () => {
+        this.deleting.set(false);
+      },
+    });
+  }
+
+  async deleteAll(): Promise<void> {
+    if (this.deleting()) {
+      return;
+    }
+
+    const confirmed = await this.confirm.confirm({
+      message: 'همهٔ گفتگوهای چت آنلاین با پیام‌ها و پیوست‌هایشان برای همیشه حذف شوند؟',
+      header: 'حذف همهٔ گفتگوها',
+      acceptLabel: 'حذف همه',
+      danger: true,
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.deleting.set(true);
+    this.chat.removeAll().subscribe({
+      next: () => {
+        this.deleting.set(false);
+        this.selectedIds.set(new Set());
+        this.toast.success('همهٔ گفتگوها حذف شدند.');
+        this.realtime.refreshUnread();
+        this.load();
+      },
+      error: () => {
+        this.deleting.set(false);
+      },
+    });
   }
 
   time(value: string): string {

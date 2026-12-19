@@ -71,6 +71,18 @@ class ChatServiceStub {
   removeIcon() {
     return of(undefined);
   }
+
+  remove() {
+    return of(undefined);
+  }
+
+  removeMany() {
+    return of({ deleted: 1 });
+  }
+
+  removeAll() {
+    return of({ deleted: 2 });
+  }
 }
 
 class RealtimeStub {
@@ -113,9 +125,9 @@ const meta: Meta<ChatList> = {
     docs: {
       description: {
         component: [
-          'The live chat inbox: online/offline toggle, search, unread filter, URL-backed paging',
-          'and the widget settings dialog for the teaser prompt text and launcher icon. Rows show',
-          'guest/customer identity and the last message.',
+          'The live chat inbox: online/offline toggle, search, unread filter, URL-backed paging,',
+          'single/bulk/all conversation deletion and the widget settings dialog for the teaser',
+          'prompt text and launcher icon. Rows show guest/customer identity and the last message.',
         ].join('\n'),
       },
     },

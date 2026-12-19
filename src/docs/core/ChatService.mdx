@@ -40,6 +40,7 @@ this.chat.upload(id, file, caption).subscribe((message) => this.append(message))
 - `get(id, before?, limit?)` - یک گفتگو با صفحهٔ پیام‌ها و نشانگر پیام‌های قدیمی‌تر.
 - `send(id, body)` و `upload(id, file, caption?)` - ارسال پاسخ متنی یا پیوست.
 - `markRead(id)` - خوانده‌شدن گفتگو توسط ادمین.
+- `remove(id)` / `removeMany(ids)` / `removeAll()` - حذف تکی، گروهی یا همهٔ گفتگوها؛ پاسخ حذف گروهی و همه تعداد حذف‌شده‌ها (`{ deleted }`) است.
 - `widgetConfig()` / `updatePrompt(promptText)` / `uploadIcon(file)` / `removeIcon()` - خواندن تنظیمات ویجت و تغییر متن پیام یا آیکون آن؛ متن خالی پیام پیش‌فرض را برمی‌گرداند.
 
 ---

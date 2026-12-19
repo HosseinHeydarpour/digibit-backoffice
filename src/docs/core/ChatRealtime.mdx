@@ -44,7 +44,7 @@ effect(() => {
 - `unread` - تعداد گفتگوهای خوانده‌نشده که در سایدبار نمایش داده می‌شود.
 - `selfOnline` / `storefrontOnline` - وضعیت کلید ادمین و آنچه مشتری می‌بیند.
 - `presencePending` - تا وقتی درخواست تغییر وضعیت در جریان است، کلیک دوباره را قفل می‌کند.
-- `conversationsVersion` - با هر پیام یا تغییر گفتگو زیاد می‌شود تا لیست تازه‌سازی شود.
+- `conversationsVersion` - با هر پیام، تغییر یا حذف گفتگو (`conversations.deleted`) زیاد می‌شود تا لیست تازه‌سازی شود و شمارندهٔ خوانده‌نشده هم به‌روز می‌شود.
 - `lastMessage` - آخرین پیام رسیده؛ صفحهٔ گفتگو فقط پیام‌های مکالمهٔ باز را از آن برمی‌دارد.
 - `refreshUnread()` / `refreshPresence()` / `bumpConversations()` - هم‌گام‌سازی دستی پس از خواندن یا بازگشت اتصال.
 
@@ -54,6 +54,7 @@ effect(() => {
 
 - **یک اتصال برای کل پنل.** سرویس root است و با `withAutomaticReconnect` وصل می‌شود؛ بعد از وصل دوباره شمارنده و حضور را می‌خواند و لیست را تازه می‌کند. اگر توکن منقضی شده باشد، یک بار `auth.refresh()` را صدا می‌زند و دوباره وصل می‌شود.
 - **دسترسی از مجوزها می‌آید.** اتصال فقط وقتی برقرار می‌شود که کاربر وارد شده باشد و `chat.view`، `chat.manage` یا `*` داشته باشد؛ خروج یا حذف مجوز اتصال را می‌بندد.
+- **حذف گفتگو هم زنده است.** رویداد `conversations.deleted` لیست را در تب‌های دیگر تازه و شمارندهٔ خوانده‌نشده را هم‌گام می‌کند.
 - **صدای اعلان فقط برای پیام مشتری.** هر پیام مشتری یک بار (با شناسهٔ پیام) زنگ می‌زند تا پیام تکراری پس از وصل دوباره دو صدا ندهد.
 - **ضربان حضور هر ۶۰ ثانیه.** وقتی کلید آنلاین روشن است، ضربان ارسال می‌شود تا سرور حضور را زنده نگه دارد؛ اگر مرورگر بیش از پنج دقیقه خواب باشد، سرور ادمین را آفلاین می‌کند و باید دوباره کلید را روشن کرد.
 - **خطای شبکه پنل را نمی‌شکند.** خطای اتصال یا ضربان فقط ثبت می‌شود و تلاش بعدی ادامه دارد.
@@ -62,6 +63,7 @@ effect(() => {
 
 - **One connection for the whole panel.** The root service uses automatic reconnect; after reconnecting it refreshes unread, presence and the list version. On a 401 it asks `auth.refresh()` once and retries.
 - **Access follows permissions.** It connects only for a signed-in user with `chat.view`, `chat.manage` or `*`, and disconnects on logout or permission removal.
+- **Conversation deletion is live too.** `conversations.deleted` refreshes the inbox in other tabs and resyncs the unread badge.
 - **The chime is for customer messages only.** Each message id rings once so a reconnect replay does not double-ring.
 - **Presence heartbeat every 60 seconds.** While the admin is online the service posts a heartbeat; after five silent minutes the server expires presence and the admin must toggle online again.
 - **Network failures never break the shell.** Failed connects and heartbeats are ignored and retried on the next tick.

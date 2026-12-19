@@ -42,6 +42,25 @@ class ChatServiceStub {
 
   removeIcon = vi.fn(() => of(undefined));
 
+  remove = vi.fn((id: string) => {
+    this.items = this.items.filter((item) => item.id !== id);
+    this.total = this.items.length;
+    return of(undefined);
+  });
+
+  removeMany = vi.fn((ids: readonly string[]) => {
+    this.items = this.items.filter((item) => !ids.includes(item.id));
+    this.total = this.items.length;
+    return of({ deleted: ids.length });
+  });
+
+  removeAll = vi.fn(() => {
+    const deleted = this.total;
+    this.items = [];
+    this.total = 0;
+    return of({ deleted });
+  });
+
   list(query: string, unreadOnly: boolean, page: number, pageSize: number) {
     this.queries.push([query, unreadOnly, page, pageSize]);
 
@@ -238,6 +257,66 @@ describe('ChatList', () => {
     expect(component.promptText()).toBeNull();
     expect(component.promptDraft()).toBe('');
     expect(toast.success).toHaveBeenLastCalledWith('پیام پیش‌فرض چت برگشت.');
+  });
+
+  it('selects visible conversations and deletes the selected batch after confirmation', async () => {
+    service.items = [
+      ITEM,
+      {
+        ...ITEM,
+        id: 'c2',
+        customerName: 'علی رضایی',
+        isGuest: false,
+      },
+    ];
+    service.total = 2;
+    await mount();
+
+    component.toggleSelected('c1', true);
+    expect(component.selectedCount()).toBe(1);
+    expect(component.allVisibleSelected()).toBe(false);
+    component.toggleSelectAll(true);
+    expect(component.allVisibleSelected()).toBe(true);
+    expect(component.selectedCount()).toBe(2);
+
+    confirm.confirm.mockResolvedValueOnce(false);
+    await component.deleteSelected();
+    expect(service.removeMany).not.toHaveBeenCalled();
+
+    confirm.confirm.mockResolvedValueOnce(true);
+    await component.deleteSelected();
+    await settle(fixture);
+
+    expect(confirm.confirm).toHaveBeenLastCalledWith(
+      expect.objectContaining({ acceptLabel: 'حذف انتخاب‌شده‌ها', danger: true }),
+    );
+    expect(service.removeMany).toHaveBeenCalledWith(['c1', 'c2']);
+    expect(component.selectedCount()).toBe(0);
+    expect(toast.success).toHaveBeenLastCalledWith('گفتگوهای انتخاب‌شده حذف شدند.');
+    expect(realtime.refreshUnread).toHaveBeenCalled();
+  });
+
+  it('deletes one conversation and all conversations after confirmation', async () => {
+    await mount();
+
+    confirm.confirm.mockResolvedValueOnce(false);
+    await component.deleteOne(ITEM);
+    expect(service.remove).not.toHaveBeenCalled();
+
+    confirm.confirm.mockResolvedValueOnce(true);
+    await component.deleteOne(ITEM);
+    await settle(fixture);
+    expect(service.remove).toHaveBeenCalledWith('c1');
+    expect(toast.success).toHaveBeenLastCalledWith('گفتگو حذف شد.');
+
+    service.items = [ITEM];
+    service.total = 1;
+    await settle(fixture);
+    confirm.confirm.mockResolvedValueOnce(true);
+    await component.deleteAll();
+    await settle(fixture);
+    expect(service.removeAll).toHaveBeenCalledTimes(1);
+    expect(toast.success).toHaveBeenLastCalledWith('همهٔ گفتگوها حذف شدند.');
   });
 
   it('asks for confirmation before removing the custom icon', async () => {
