@@ -65,4 +65,5 @@ export interface ChatPresenceState {
 export interface ChatWidgetConfig {
   readonly isOnline: boolean;
   readonly iconUrl: string | null;
+  readonly promptText: string | null;
 }

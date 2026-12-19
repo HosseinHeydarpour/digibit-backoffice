@@ -53,7 +53,15 @@ class ChatServiceStub {
   }
 
   widgetConfig() {
-    return of({ isOnline: true, iconUrl: '/media/chat-icon.webp' });
+    return of({
+      isOnline: true,
+      iconUrl: '/media/chat-icon.webp',
+      promptText: 'سلام! سوالی دارید؟ همین‌جا پیام بدهید',
+    });
+  }
+
+  updatePrompt(promptText: string) {
+    return of({ promptText: promptText.trim() || null });
   }
 
   uploadIcon() {
@@ -106,7 +114,8 @@ const meta: Meta<ChatList> = {
       description: {
         component: [
           'The live chat inbox: online/offline toggle, search, unread filter, URL-backed paging',
-          'and the widget icon settings dialog. Rows show guest/customer identity and the last message.',
+          'and the widget settings dialog for the teaser prompt text and launcher icon. Rows show',
+          'guest/customer identity and the last message.',
         ].join('\n'),
       },
     },

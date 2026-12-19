@@ -188,49 +188,96 @@
   header="تنظیمات ویجت چت"
 >
   <p class="mb-4 text-sm leading-7 text-gray-600 dark:text-gray-300">
-    تصویر دکمه چت در سایت. تصویر مربعی (مثلاً ۲۵۶×۲۵۶) با فرمت PNG، JPG یا WebP تا ۵ مگابایت.
+    پیام بالای آیکون چت و تصویر آیکون را از اینجا تنظیم کنید.
   </p>
-  <div class="mb-4 flex items-center gap-4">
-    <div
-      class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-orange-50 dark:border-gray-600 dark:bg-gray-700"
+  <div class="mb-4">
+    <label
+      for="chat-prompt-textarea"
+      class="mb-1 block text-sm font-medium text-gray-800 dark:text-gray-100"
+      >متن پیام بالای آیکون چت</label
     >
-      @if (iconPreview(); as preview) {
-        <img [src]="preview" alt="آیکون فعلی چت" class="h-full w-full object-cover" />
-      } @else {
-        <i class="pi pi-comments text-2xl text-gray-700 dark:text-gray-200" aria-hidden="true"></i>
-      }
-    </div>
-    <div class="flex min-w-0 flex-1 flex-col gap-2">
-      <label
-        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-600"
-      >
-        <i class="pi pi-upload" aria-hidden="true"></i>
-        <span class="truncate">{{ selectedIconName() || 'انتخاب تصویر' }}</span>
-        <input
-          type="file"
-          class="hidden"
-          accept="image/png,image/jpeg,image/webp"
-          (change)="onIconSelected($event)"
-        />
-      </label>
+    <textarea
+      pTextarea
+      id="chat-prompt-textarea"
+      class="w-full"
+      rows="2"
+      maxlength="160"
+      placeholder="مثلاً: سلام! سوالی دارید؟ همین‌جا پیام بدهید"
+      [ngModel]="promptDraft()"
+      (ngModelChange)="onPromptChange($event)"
+    ></textarea>
+    <p class="mt-1 text-xs leading-6 text-gray-500 dark:text-gray-400">
+      این پیام برای مشتری بالای آیکون چت نمایش داده می‌شود. اگر خالی بگذارید، پیام پیش‌فرض بر اساس
+      آنلاین یا آفلاین بودن پشتیبانی نشان داده می‌شود. حداکثر ۱۶۰ کاراکتر.
+    </p>
+    <div class="mt-2 flex flex-wrap gap-2">
       <button
         type="button"
         class="min-h-11 rounded-lg bg-primary px-4 text-sm font-bold text-white disabled:opacity-50"
-        [disabled]="!selectedIconFile || iconUploading()"
-        (click)="uploadIcon()"
+        [disabled]="promptSaving() || !promptDirty()"
+        (click)="savePrompt()"
       >
-        {{ iconUploading() ? 'در حال ذخیره...' : 'ذخیره تصویر' }}
+        {{ promptSaving() ? 'در حال ذخیره...' : 'ذخیره پیام' }}
+      </button>
+      <button
+        type="button"
+        class="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 disabled:opacity-50 dark:border-gray-600 dark:text-gray-200"
+        [disabled]="promptSaving() || !promptText()"
+        (click)="resetPrompt()"
+      >
+        بازگردانی پیام پیش‌فرض
       </button>
     </div>
   </div>
-  <div class="flex flex-wrap gap-2">
-    <button
-      type="button"
-      class="min-h-11 rounded-lg border border-red-200 px-4 text-sm font-medium text-red-700 disabled:opacity-50 dark:border-red-800 dark:text-red-300"
-      [disabled]="!iconUrl() || iconUploading()"
-      (click)="removeIcon()"
-    >
-      بازگردانی آیکون پیش‌فرض
-    </button>
+  <div class="border-t border-gray-200 pt-4 dark:border-gray-700">
+    <p class="mb-3 text-sm leading-7 text-gray-600 dark:text-gray-300">
+      تصویر دکمه چت در سایت. تصویر مربعی (مثلاً ۲۵۶×۲۵۶) با فرمت PNG، JPG یا WebP تا ۵ مگابایت.
+    </p>
+    <div class="mb-4 flex items-center gap-4">
+      <div
+        class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-orange-50 dark:border-gray-600 dark:bg-gray-700"
+      >
+        @if (iconPreview(); as preview) {
+          <img [src]="preview" alt="آیکون فعلی چت" class="h-full w-full object-cover" />
+        } @else {
+          <i
+            class="pi pi-comments text-2xl text-gray-700 dark:text-gray-200"
+            aria-hidden="true"
+          ></i>
+        }
+      </div>
+      <div class="flex min-w-0 flex-1 flex-col gap-2">
+        <label
+          class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-600"
+        >
+          <i class="pi pi-upload" aria-hidden="true"></i>
+          <span class="truncate">{{ selectedIconName() || 'انتخاب تصویر' }}</span>
+          <input
+            type="file"
+            class="hidden"
+            accept="image/png,image/jpeg,image/webp"
+            (change)="onIconSelected($event)"
+          />
+        </label>
+        <button
+          type="button"
+          class="min-h-11 rounded-lg bg-primary px-4 text-sm font-bold text-white disabled:opacity-50"
+          [disabled]="!selectedIconFile || iconUploading()"
+          (click)="uploadIcon()"
+        >
+          {{ iconUploading() ? 'در حال ذخیره...' : 'ذخیره تصویر' }}
+        </button>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        class="min-h-11 rounded-lg border border-red-200 px-4 text-sm font-medium text-red-700 disabled:opacity-50 dark:border-red-800 dark:text-red-300"
+        [disabled]="!iconUrl() || iconUploading()"
+        (click)="removeIcon()"
+      >
+        بازگردانی آیکون پیش‌فرض
+      </button>
+    </div>
   </div>
 </p-dialog>

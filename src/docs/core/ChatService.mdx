@@ -14,11 +14,11 @@ One gateway for every live-chat REST call; pages never build URLs or decode raw 
 
 ## کاربرد / Use case
 
-**چه وقت استفاده کنیم:** در لیست گفتگوها، صفحهٔ گفتگو و دیالوگ تنظیمات آیکون ویجت. هر عملیات یک متد دارد.
+**چه وقت استفاده کنیم:** در لیست گفتگوها، صفحهٔ گفتگو و دیالوگ تنظیمات ویجت. هر عملیات یک متد دارد.
 
 **چه وقت استفاده نکنیم:** برای اتصال زنده یا صدای اعلان؛ آن‌ها در `ChatRealtime` هستند. برای ویجت استورفرانت هم این سرویس در پنل است و کاربری ندارد.
 
-**Reach for it when** the inbox, a thread or the widget settings dialog needs conversations, messages, read flags, attachments or the launcher icon.
+**Reach for it when** the inbox, a thread or the widget settings dialog needs conversations, messages, read flags, attachments, the teaser prompt text or the launcher icon.
 
 **Do not use it for** realtime events or notification sound; those belong to `ChatRealtime`. The storefront widget talks to the backend through Razor handlers, not this service.
 
@@ -40,7 +40,7 @@ this.chat.upload(id, file, caption).subscribe((message) => this.append(message))
 - `get(id, before?, limit?)` - یک گفتگو با صفحهٔ پیام‌ها و نشانگر پیام‌های قدیمی‌تر.
 - `send(id, body)` و `upload(id, file, caption?)` - ارسال پاسخ متنی یا پیوست.
 - `markRead(id)` - خوانده‌شدن گفتگو توسط ادمین.
-- `widgetConfig()` / `uploadIcon(file)` / `removeIcon()` - خواندن و تغییر آیکون ویجت.
+- `widgetConfig()` / `updatePrompt(promptText)` / `uploadIcon(file)` / `removeIcon()` - خواندن تنظیمات ویجت و تغییر متن پیام یا آیکون آن؛ متن خالی پیام پیش‌فرض را برمی‌گرداند.
 
 ---
 

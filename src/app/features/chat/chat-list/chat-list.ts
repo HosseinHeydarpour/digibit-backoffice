@@ -24,6 +24,7 @@ import { PageHeader } from '@shared/components/page-header/page-header';
 import type { ChatConversationListItem } from '@shared/models/chat.model';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
+import { Textarea } from 'primeng/textarea';
 
 import {
   CHAT_DEFAULT_STATE,
@@ -38,7 +39,16 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-chat-list',
-  imports: [FormsModule, RouterLink, PageHeader, EmptyState, ErrorState, Dialog, InputText],
+  imports: [
+    FormsModule,
+    RouterLink,
+    PageHeader,
+    EmptyState,
+    ErrorState,
+    Dialog,
+    InputText,
+    Textarea,
+  ],
   templateUrl: './chat-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -83,6 +93,10 @@ export class ChatList {
   });
   readonly iconUploading = signal(false);
   readonly selectedIconName = signal('');
+  readonly promptText = signal<string | null>(null);
+  readonly promptDraft = signal('');
+  readonly promptSaving = signal(false);
+  readonly promptDirty = computed(() => this.promptDraft().trim() !== (this.promptText() ?? ''));
   selectedIconFile: File | null = null;
 
   searchText = '';
@@ -201,10 +215,44 @@ export class ChatList {
     this.settingsOpen.set(true);
     this.selectedIconFile = null;
     this.selectedIconName.set('');
+    this.promptText.set(null);
+    this.promptDraft.set('');
+    this.promptSaving.set(false);
     this.chat.widgetConfig().subscribe({
-      next: (config) => this.iconUrl.set(config.iconUrl),
+      next: (config) => {
+        this.iconUrl.set(config.iconUrl);
+        this.promptText.set(config.promptText ?? null);
+        this.promptDraft.set(config.promptText ?? '');
+      },
       error: () => undefined,
     });
+  }
+
+  onPromptChange(value: string): void {
+    this.promptDraft.set(value);
+  }
+
+  savePrompt(): void {
+    if (this.promptSaving()) {
+      return;
+    }
+
+    const text = this.promptDraft().trim();
+
+    if (text.length > 160) {
+      this.toast.error('متن پیام حداکثر ۱۶۰ کاراکتر است.');
+      return;
+    }
+
+    this.persistPrompt(text, 'متن پیام چت ذخیره شد.');
+  }
+
+  resetPrompt(): void {
+    if (this.promptSaving() || !this.promptText()) {
+      return;
+    }
+
+    this.persistPrompt('', 'پیام پیش‌فرض چت برگشت.');
   }
 
   @HostListener('document:keydown.escape')
@@ -310,6 +358,21 @@ export class ChatList {
       },
       error: () => {
         this.iconUploading.set(false);
+      },
+    });
+  }
+
+  private persistPrompt(text: string, successMessage: string): void {
+    this.promptSaving.set(true);
+    this.chat.updatePrompt(text).subscribe({
+      next: (answer) => {
+        this.promptText.set(answer.promptText);
+        this.promptDraft.set(answer.promptText ?? '');
+        this.promptSaving.set(false);
+        this.toast.success(successMessage);
+      },
+      error: () => {
+        this.promptSaving.set(false);
       },
     });
   }

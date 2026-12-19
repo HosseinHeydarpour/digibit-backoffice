@@ -32,7 +32,11 @@ class ChatServiceStub {
 
   total = 1;
 
-  widgetConfig = vi.fn(() => of({ isOnline: false, iconUrl: '/media/icon.webp' }));
+  widgetConfig = vi.fn(() =>
+    of({ isOnline: false, iconUrl: '/media/icon.webp', promptText: 'سلام! پیام بدهید' }),
+  );
+
+  updatePrompt = vi.fn((promptText: string) => of({ promptText: promptText.trim() || null }));
 
   uploadIcon = vi.fn(() => of({ iconUrl: '/media/new.webp' }));
 
@@ -208,6 +212,32 @@ describe('ChatList', () => {
 
     expect(component.settingsOpen()).toBe(false);
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('loads, saves and resets the widget prompt text', async () => {
+    await mount();
+    component.openSettings();
+    await settle(fixture);
+    expect(component.promptText()).toBe('سلام! پیام بدهید');
+    expect(component.promptDraft()).toBe('سلام! پیام بدهید');
+    expect(component.promptDirty()).toBe(false);
+
+    component.onPromptChange('  سلام! سوال دارید؟  ');
+    expect(component.promptDirty()).toBe(true);
+    component.savePrompt();
+    expect(service.updatePrompt).toHaveBeenCalledWith('سلام! سوال دارید؟');
+    await settle(fixture);
+    expect(component.promptText()).toBe('سلام! سوال دارید؟');
+    expect(component.promptDraft()).toBe('سلام! سوال دارید؟');
+    expect(component.promptSaving()).toBe(false);
+    expect(toast.success).toHaveBeenLastCalledWith('متن پیام چت ذخیره شد.');
+
+    component.resetPrompt();
+    expect(service.updatePrompt).toHaveBeenLastCalledWith('');
+    await settle(fixture);
+    expect(component.promptText()).toBeNull();
+    expect(component.promptDraft()).toBe('');
+    expect(toast.success).toHaveBeenLastCalledWith('پیام پیش‌فرض چت برگشت.');
   });
 
   it('asks for confirmation before removing the custom icon', async () => {

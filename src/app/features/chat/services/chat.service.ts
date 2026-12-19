@@ -70,4 +70,10 @@ export class ChatService {
   removeIcon(): Observable<void> {
     return this.api.delete<void>('/admin/settings/chat-icon');
   }
+
+  updatePrompt(promptText: string): Observable<{ promptText: string | null }> {
+    return this.api.put<{ promptText: string | null }>('/admin/settings/chat-prompt', {
+      promptText: promptText.trim() || null,
+    });
+  }
 }

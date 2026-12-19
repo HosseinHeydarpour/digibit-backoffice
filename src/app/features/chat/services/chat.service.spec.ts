@@ -112,11 +112,23 @@ describe('ChatService', () => {
     request.flush(MESSAGE);
   });
 
-  it('reads widget config and uploads or removes the icon', () => {
+  it('reads widget config, updates the prompt and manages the icon', () => {
     service.widgetConfig().subscribe();
     const config = http.expectOne(`${environment.API_BASE_URL}/chat/widget`);
     expect(config.request.method).toBe('GET');
-    config.flush({ isOnline: true, iconUrl: null });
+    config.flush({ isOnline: true, iconUrl: null, promptText: null });
+
+    service.updatePrompt('  سلام! پیام بدهید  ').subscribe();
+    const prompt = http.expectOne(`${environment.API_BASE_URL}/admin/settings/chat-prompt`);
+    expect(prompt.request.method).toBe('PUT');
+    expect(prompt.request.body).toEqual({ promptText: 'سلام! پیام بدهید' });
+    prompt.flush({ promptText: 'سلام! پیام بدهید' });
+
+    service.updatePrompt('   ').subscribe();
+    const clear = http.expectOne(`${environment.API_BASE_URL}/admin/settings/chat-prompt`);
+    expect(clear.request.method).toBe('PUT');
+    expect(clear.request.body).toEqual({ promptText: null });
+    clear.flush({ promptText: null });
 
     const file = new File(['x'], 'icon.png', { type: 'image/png' });
     service.uploadIcon(file).subscribe();
