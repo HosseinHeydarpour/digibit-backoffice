@@ -494,7 +494,7 @@ export class AccessPage {
   }
 
   toggleStatus(user: AdminUser, isActive: boolean): void {
-    if (!this.canManage()) {
+    if (!this.canManage() || this.isSuperAdmin(user)) {
       return;
     }
 

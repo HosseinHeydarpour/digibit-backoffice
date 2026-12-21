@@ -170,7 +170,16 @@
                     />
                   </td>
                   <td class="px-4 py-3">
-                    @if (canManage()) {
+                    @if (isSuperAdmin(user)) {
+                      <span
+                        class="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"
+                        title="وضعیت سوپرادمین قابل تغییر نیست"
+                        [attr.data-superadmin-status]="user.id"
+                      >
+                        <i class="pi pi-lock text-[10px]" aria-hidden="true"></i>
+                        {{ user.isActive ? 'فعال' : 'غیرفعال' }}
+                      </span>
+                    } @else if (canManage()) {
                       <p-toggleswitch
                         #statusToggle
                         [inputId]="'admin-status-' + user.id"

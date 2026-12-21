@@ -92,9 +92,10 @@ const meta: Meta<AccessPage> = {
         component: [
           'Admins and roles (UI-007): who can sign in, which role each account has, and the',
           'grant set a role or an admin carries. An admin name can be edited. The system',
-          'SuperAdmin role and SuperAdmin accounts keep their permissions and role locked; the',
-          'API refuses those changes as well. A custom role can be removed from an admin or',
-          'deleted, which detaches it from its members without changing their permissions.',
+          'SuperAdmin role and SuperAdmin accounts keep their permissions, role and active',
+          'status locked; the API refuses those changes as well. A custom role can be removed',
+          'from an admin or deleted, which detaches it from its members without changing their',
+          'permissions.',
         ].join('\n'),
       },
     },

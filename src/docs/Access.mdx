@@ -45,8 +45,8 @@ error is mapped from `fields` onto the same field.
 بداند کدام شرط کم است؛ فهرست رمزهای رایج فقط روی سرور است و خطایش زیر فیلد رمز برمی‌گردد.
 مجوزها از `/admin/permissions` خوانده می‌شوند، پس یک رشتهٔ ساختگی در مرورگر به وجود نمی‌آید. نقش
 سیستمی (مدیر کل) نمایش داده می‌شود ولی دکمه ندارد؛ سرور هم ویرایش و حذفش را رد می‌کند. حساب
-سوپرادمین (دارندهٔ مجوز `*`) هم در جدول ادمین‌ها قفل است: نه نقشش قابل تغییر است و نه دیالوگ
-دسترسی‌هایش باز می‌شود؛ سرور هم تغییر مجوز یا نقش سوپرادمین را رد می‌کند تا امکان قفل‌شدن مدیر کل
+سوپرادمین (دارندهٔ مجوز `*`) هم در جدول ادمین‌ها قفل است: نه نقشش قابل تغییر است، نه دیالوگ
+دسترسی‌هایش باز می‌شود و نه وضعیت فعال/غیرفعالش کلید دارد؛ سرور هم تغییر مجوز یا نقش سوپرادمین را رد می‌کند تا امکان قفل‌شدن مدیر کل
 خارج از پنل از بین برود. فقط یک مدیر کل مجاز است: سرور ساخت مدیر کل دوم، ارتقای حساب دیگر به `*`،
 ساخت نقش با `*` و انتساب نقش سیستمی به حساب دیگر را رد می‌کند. نام ادمین‌ها، از جمله مدیر کل،
 قابل ویرایش است. انتخاب «بدون نقش» نقش را از ادمین جدا می‌کند و حذف نقش غیرسیستمی نقش را از
@@ -58,8 +58,9 @@ is missing before submitting; the common-password list stays server-side and its
 under the password field. Grants come from `/admin/permissions`, so the browser cannot invent a
 permission string. The system role is shown without buttons; the server also refuses to edit or
 delete it. A SuperAdmin account (one holding `*`) is locked in the admin table as well: its role
-has no select and its permission dialog never opens, while the server rejects permission or role
-changes for SuperAdmin so the key account cannot lock itself out. Only one super admin is allowed:
+has no select, its permission dialog never opens and its active status has no toggle, while the
+server rejects permission, role or status changes for the last active SuperAdmin so the key
+account cannot lock itself out. Only one super admin is allowed:
 the server rejects creating a second super admin, promoting another account to `*`, creating a
 role with `*` and assigning the system role to another account. Any admin's display name,
 including the super admin's, is editable. Choosing "no role" detaches the role from the admin, and

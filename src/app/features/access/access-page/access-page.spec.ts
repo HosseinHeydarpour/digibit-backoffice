@@ -131,13 +131,17 @@ describe('AccessPage (UI-007)', () => {
     expect(component.passwordError()).toBe('رمز عبور باید حداقل ۱۲ کاراکتر باشد.');
   });
 
-  it('locks SuperAdmin permissions and role in the UI', () => {
+  it('locks SuperAdmin permissions, role and status in the UI', () => {
     expect(fixture.nativeElement.querySelector('[data-edit-permissions="u1"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('#admin-role-u1')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#admin-status-u1')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-superadmin-locked]')).toBeTruthy();
     expect(
       fixture.nativeElement.querySelector('[data-superadmin-role="u1"]')?.textContent,
     ).toContain('SuperAdmin');
+    expect(
+      fixture.nativeElement.querySelector('[data-superadmin-status="u1"]')?.textContent,
+    ).toContain('فعال');
 
     component.openName(USERS[0]);
     expect(component.nameUser()?.id).toBe('u1');
@@ -145,9 +149,11 @@ describe('AccessPage (UI-007)', () => {
 
     component.openPermissions(USERS[0]);
     component.assignRole(USERS[0], 'r1');
+    component.toggleStatus(USERS[0], false);
 
     expect(component.permissionsUser()).toBeNull();
     expect(service.assignRole).not.toHaveBeenCalled();
+    expect(service.setStatus).not.toHaveBeenCalled();
   });
 
   it('edits an admin name and rejects a blank name', async () => {
