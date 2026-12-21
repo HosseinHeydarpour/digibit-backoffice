@@ -8,8 +8,9 @@ import type { MenuGroup } from './menu.model';
  * one user's access into the next render — the classic symptom is a menu that
  * only breaks after switching accounts.
  *
- * Two rules:
+ * Three rules:
  * - An item with no `permission` is public to any signed-in user.
+ * - An item whose `feature` is not server-enabled stays hidden.
  * - A group whose items all disappear is dropped too, so no heading renders
  *   above an empty list.
  *
@@ -21,14 +22,18 @@ import type { MenuGroup } from './menu.model';
 export function filterMenu(
   groups: readonly MenuGroup[],
   permissions: readonly string[],
+  features: readonly string[] = [],
 ): MenuGroup[] {
   const granted = new Set(permissions);
+  const enabled = new Set(features);
 
   return groups
     .map((group) => ({
       label: group.label,
       items: group.items.filter(
-        (item) => item.permission === undefined || granted.has(item.permission),
+        (item) =>
+          (item.permission === undefined || granted.has(item.permission)) &&
+          (item.feature === undefined || enabled.has(item.feature)),
       ),
     }))
     .filter((group) => group.items.length > 0);

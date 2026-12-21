@@ -1,0 +1,47 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as AnalyticsStories from '../app/features/analytics/analytics-page/analytics-page.stories';
+
+<Meta title="Features/Analytics" />
+
+# آمار بازدید / Website analytics
+
+آمار دقیق بازدید سایت از گوگل آنالیتیکس ۴: کاربران آنلاین، بازدید بازه‌های زمانی، منابع ورودی، صفحه‌های پربازدید، کشورها و دستگاه‌ها.
+
+Exact site traffic from Google Analytics 4: active users, visits per range, traffic sources, top pages, countries and devices.
+
+## کاربرد / Use case
+
+وقتی می‌خواهی بدون باز کردن داشبورد گوگل ببینی الان چند نفر در سایت هستند، در بازهٔ امروز، ۷ روز یا ۳۰ روز چند کاربر و جلسه داشته‌ای، ترافیک از کدام منبع آمده و کدام صفحه‌ها و کشورها بیشترین بازدید را دارند.
+**این صفحه را روی staging استفاده نکن.** آنجا پراپرتی GA4 و کلید سرویس تنظیم نیست؛ سرور ویژگی `analytics` را روشن نمی‌کند، منو دیده نمی‌شود و درخواست مستقیم هم با پیام «آمار بازدید در این محیط فعال نیست» رد می‌شود.
+
+Use it when you want to see, inside the panel, how many people are on the site now, how many users and sessions a day, 7 days or 30 days brought, where the traffic came from, and which pages and countries lead.
+**Do not use it on staging.** GA4 credentials are absent there; the server leaves the `analytics` feature off, hides the menu item and rejects a direct request with "analytics is not enabled in this environment".
+
+## نحوهٔ استفاده / How to use
+
+منوی «آمار بازدید» زیر گروه «فروشگاه» فقط برای کسی نمایش داده می‌شود که مجوز `reports.view` داشته باشد و سرور ویژگی `analytics` را برگردانده باشد. انتخاب «امروز»، «۷ روز اخیر» یا «۳۰ روز اخیر» داده را از نو می‌خواند و دکمهٔ «به‌روزرسانی» عدد «آنلاین الان» را تازه می‌کند.
+کارت‌ها: «آنلاین الان» (کاربران فعال ۳۰ دقیقهٔ اخیر)، «کاربران»، «جلسات» با نرخ تعامل، و «بازدید صفحه». جدول‌ها منابع ورودی، صفحه‌های پربازدید، کشورها و دستگاه‌ها را نشان می‌دهند.
+
+The "Website analytics" menu item under the Shop group appears only when the user has `reports.view` and the server reports the `analytics` feature. Choosing today, last 7 days or last 30 days reloads the report, and Refresh updates the live count.
+Cards show active now (last 30 minutes), users, sessions with engagement rate, and page views. Tables show traffic sources, top pages, countries and devices.
+
+## منطق / Logic
+
+سرور کلید سرویس گوگل را روی دیسک می‌خواند، توکن OAuth را با امضای RS256 محلی می‌سازد و در حافظه کش می‌کند؛ سپس در یک درخواست، پنج گزارش GA4 Data API (خلاصه، منابع، صفحه‌ها، کشورها، دستگاه‌ها) و گزارش Realtime را موازی می‌گیرد. کلید سرویس و توکن هرگز به مرورگر نمی‌روند.
+ویژگی `analytics` فقط وقتی روشن است که هم `Analytics:PropertyId` و هم فایل `Analytics:ServiceAccountFile` قابل خواندن باشند؛ به همین دلیل staging به‌طور پیش‌فرض خاموش است. منوی سمت کلاینت با `FEATURES` فیلتر می‌شود و مرز واقعی همچنان سرور و مجوز `reports.view` است.
+اگر GA4 خطا بدهد یا کلید نامعتبر باشد، پیام قابل فهم برمی‌گردد و جزئیات فنی فقط در لاگ سرور می‌ماند. برچسب‌های انگلیسی رایج GA4 (مثل `google / organic`) و کد کشورها در نمایش به فارسی ترجمه می‌شوند و مقدار ناشناس دست‌نخورده می‌ماند.
+
+The server reads the Google service-account key from disk, signs the OAuth assertion locally with RS256 and caches the access token. It then calls the GA4 Data API in parallel for five reports (totals, sources, pages, countries, devices) plus the realtime report. Neither the key nor the token ever reaches the browser.
+The `analytics` feature is on only when both `Analytics:PropertyId` and a readable `Analytics:ServiceAccountFile` exist, which keeps staging off by default. The client menu filters through `FEATURES`, while `reports.view` and the server remain the real access boundary.
+When GA4 fails or the key is invalid, the panel gets a readable Persian error and details stay in the server log. Common English GA4 labels and country codes are translated for display, and unknown values pass through unchanged.
+
+## پیش‌نمایش / Preview
+
+<Canvas of={AnalyticsStories.Default} />
+
+<Canvas of={AnalyticsStories.Loading} />
+
+<Canvas of={AnalyticsStories.Empty} />
+
+<Canvas of={AnalyticsStories.LoadError} />

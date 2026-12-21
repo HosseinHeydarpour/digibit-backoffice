@@ -100,28 +100,31 @@ changes.
 ```ts
 // src/app/layout/sidebar/sidebar.ts
 private readonly permissions = inject(PERMISSIONS);
-protected readonly menu = computed(() => filterMenu(MENU, this.permissions()));
+private readonly features = inject(FEATURES);
+protected readonly menu = computed(() =>
+  filterMenu(MENU, this.permissions(), this.features()),
+);
 ```
 
-| خروجی                             | از                     | کاربرد                                                  |
-| --------------------------------- | ---------------------- | ------------------------------------------------------- |
-| `PERMISSIONS`                     | `permissions.token.ts` | `InjectionToken<Signal<readonly string[]>>`             |
-| `Permission`                      | `menu.model.ts`        | union بستهٔ هر permissionی که منو استفاده می‌کند        |
-| `MenuItem`                        | `menu.model.ts`        | `{ label, icon, routerLink, permission? }`              |
-| `MenuGroup`                       | `menu.model.ts`        | `{ label, items }`                                      |
-| `MENU`                            | `menu.ts`              | منوی کامل، فیلترنشده                                    |
-| `MENU_PERMISSIONS`                | `menu.ts`              | هر permissionی که `MENU` ارجاع می‌دهد — برای تست و seed |
-| `filterMenu(groups, permissions)` | `menu-filter.ts`       | خالص. منوی قابل‌دیدن را برمی‌گرداند.                    |
+| خروجی                                        | از                     | کاربرد                                                  |
+| -------------------------------------------- | ---------------------- | ------------------------------------------------------- |
+| `PERMISSIONS`                                | `permissions.token.ts` | `InjectionToken<Signal<readonly string[]>>`             |
+| `Permission`                                 | `menu.model.ts`        | union بستهٔ هر permissionی که منو استفاده می‌کند        |
+| `MenuItem`                                   | `menu.model.ts`        | `{ label, icon, routerLink, permission?, feature? }`    |
+| `MenuGroup`                                  | `menu.model.ts`        | `{ label, items }`                                      |
+| `MENU`                                       | `menu.ts`              | منوی کامل، فیلترنشده                                    |
+| `MENU_PERMISSIONS`                           | `menu.ts`              | هر permissionی که `MENU` ارجاع می‌دهد — برای تست و seed |
+| `filterMenu(groups, permissions, features?)` | `menu-filter.ts`       | خالص. منوی قابل‌دیدن را برمی‌گرداند.                    |
 
-| Export                            | From                   | Purpose                                                    |
-| --------------------------------- | ---------------------- | ---------------------------------------------------------- |
-| `PERMISSIONS`                     | `permissions.token.ts` | `InjectionToken<Signal<readonly string[]>>`                |
-| `Permission`                      | `menu.model.ts`        | The closed union of every permission the menu uses         |
-| `MenuItem`                        | `menu.model.ts`        | `{ label, icon, routerLink, permission? }`                 |
-| `MenuGroup`                       | `menu.model.ts`        | `{ label, items }`                                         |
-| `MENU`                            | `menu.ts`              | The complete menu, unfiltered                              |
-| `MENU_PERMISSIONS`                | `menu.ts`              | Every permission `MENU` references — for tests and seeding |
-| `filterMenu(groups, permissions)` | `menu-filter.ts`       | Pure. Returns the visible menu.                            |
+| Export                                       | From                   | Purpose                                                    |
+| -------------------------------------------- | ---------------------- | ---------------------------------------------------------- |
+| `PERMISSIONS`                                | `permissions.token.ts` | `InjectionToken<Signal<readonly string[]>>`                |
+| `Permission`                                 | `menu.model.ts`        | The closed union of every permission the menu uses         |
+| `MenuItem`                                   | `menu.model.ts`        | `{ label, icon, routerLink, permission?, feature? }`       |
+| `MenuGroup`                                  | `menu.model.ts`        | `{ label, items }`                                         |
+| `MENU`                                       | `menu.ts`              | The complete menu, unfiltered                              |
+| `MENU_PERMISSIONS`                           | `menu.ts`              | Every permission `MENU` references — for tests and seeding |
+| `filterMenu(groups, permissions, features?)` | `menu-filter.ts`       | Pure. Returns the visible menu.                            |
 
 ---
 
@@ -149,9 +152,10 @@ protected readonly menu = computed(() => filterMenu(MENU, this.permissions()));
 
 `MENU` یک **ثابت سطح ماژول** است که کل برنامه آن را به اشتراک می‌گذارد. فیلتر کردن درجای آن، همان یک نسخه‌ای را که هر کاربر می‌خواند تغییر می‌داد — و نشانهٔ کلاسیکش منویی است که فقط بعد از عوض کردن حساب خراب می‌شود: نمای محدود کاربر A به نشست کاربر B ادامه پیدا می‌کند. پس این تابع به آرایه‌های جدید map و filter می‌کند و هیچ‌وقت به ورودی دست نمی‌زند.
 
-دو قاعده:
+سه قاعده:
 
 - آیتمی که **هیچ `permission`ای ندارد** برای هر کاربر واردشده عمومی است.
+- آیتمی که `feature` دارد فقط وقتی دیده می‌شود که سرور آن قابلیت را برای این محیط روشن کرده باشد (مثل «آمار بازدید» در production و نه staging).
 - گروهی که آیتم‌هایش **همه** ناپدید می‌شوند هم حذف می‌شود، تا هیچ سرصفحه‌ای بالای یک فهرست خالی رندر نشود.
 
 ### چرا یک سرویس و نه یک signal روی `Sidebar`
@@ -207,9 +211,10 @@ mutate the one copy every user reads — and the classic symptom is a menu that 
 after switching accounts: user A's restricted view persists into user B's session. So the
 function maps and filters into new arrays and never touches the input.
 
-Two rules:
+Three rules:
 
 - An item with **no `permission`** is public to any signed-in user.
+- An item with a `feature` renders only when the server enables that feature for this environment (for example «آمار بازدید» on production, not staging).
 - A group whose items **all** disappear is dropped too, so no heading renders above an
   empty list.
 

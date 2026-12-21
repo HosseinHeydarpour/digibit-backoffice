@@ -5,6 +5,7 @@ import type { WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { CURRENT_USER } from '@core/auth/current-user.token';
+import { FEATURES } from '@core/auth/features.token';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { clearSessionHint, hasSessionHint, markSessionHint } from '@core/auth/session-hint';
 import { ToastService } from '@core/services/toast';
@@ -19,6 +20,7 @@ describe('AuthService', () => {
   let http: HttpTestingController;
   let user: WritableSignal<SessionUser | null>;
   let permissions: WritableSignal<readonly string[]>;
+  let features: WritableSignal<readonly string[]>;
   let toast: { warning: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
@@ -26,6 +28,7 @@ describe('AuthService', () => {
     clearSessionHint();
     user = signal<SessionUser | null>(null);
     permissions = signal<readonly string[]>([]);
+    features = signal<readonly string[]>([]);
     toast = { warning: vi.fn(), success: vi.fn() };
 
     TestBed.configureTestingModule({
@@ -35,6 +38,7 @@ describe('AuthService', () => {
         provideRouter([]),
         { provide: CURRENT_USER, useValue: user },
         { provide: PERMISSIONS, useValue: permissions },
+        { provide: FEATURES, useValue: features },
         { provide: ToastService, useValue: toast },
       ],
     });
@@ -52,6 +56,7 @@ describe('AuthService', () => {
   it('exposes anonymous session signals before login', () => {
     expect(service.user()).toBeNull();
     expect(service.permissions()).toEqual([]);
+    expect(service.features()).toEqual([]);
     expect(service.isAuthenticated()).toBe(false);
     expect(service.pending()).toBe(false);
   });
@@ -112,11 +117,13 @@ describe('AuthService', () => {
       fullName: 'Admin User',
       role: 'Admin',
       permissions: ['*'],
+      features: ['analytics'],
     });
 
     expect((await promise).fullName).toBe('Admin User');
     expect(user()).toMatchObject({ id: '1', fullName: 'Admin User' });
     expect(permissions()).toContain('products.view');
+    expect(features()).toEqual(['analytics']);
     expect(hasSessionHint()).toBe(true);
     expect(localStorage.getItem('digibit.office.token')).toBeNull();
     expect(localStorage.getItem('digibit.office.token.refresh')).toBeNull();
@@ -137,6 +144,7 @@ describe('AuthService', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     markSessionHint();
     user.set({ id: '1', fullName: 'Admin User', email: null, avatarUrl: null });
+    features.set(['analytics']);
     expect(service.isAuthenticated()).toBe(true);
 
     service.logout();
@@ -147,6 +155,7 @@ describe('AuthService', () => {
 
     expect(user()).toBeNull();
     expect(permissions()).toEqual([]);
+    expect(features()).toEqual([]);
     expect(service.isAuthenticated()).toBe(false);
     expect(hasSessionHint()).toBe(false);
     expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true });

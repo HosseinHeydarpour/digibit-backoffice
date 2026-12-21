@@ -2,6 +2,7 @@ import type { Signal, WritableSignal } from '@angular/core';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CURRENT_USER } from '@core/auth/current-user.token';
+import { FEATURES } from '@core/auth/features.token';
 import { PermissionsService } from '@core/auth/permissions.service';
 import {
   clearLegacyTokens,
@@ -29,6 +30,7 @@ interface MeResponse {
   readonly fullName: string;
   readonly role: string;
   readonly permissions: readonly string[];
+  readonly features?: readonly string[];
 }
 
 export interface PasswordResetRequest {
@@ -50,6 +52,7 @@ export class AuthService {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly currentUser: WritableSignal<SessionUser | null> = inject(CURRENT_USER);
+  private readonly featureSignal: WritableSignal<readonly string[]> = inject(FEATURES);
   private readonly permissionsService = inject(PermissionsService);
   private readonly toast = inject(ToastService);
 
@@ -58,6 +61,9 @@ export class AuthService {
 
   /** The expanded grant list from `/auth/me`; empty fails closed. */
   readonly permissions: Signal<readonly string[]> = this.permissionsService.permissions;
+
+  /** Server-enabled features such as `analytics`; empty fails closed. */
+  readonly features: Signal<readonly string[]> = this.featureSignal.asReadonly();
 
   /** True only once `/auth/me` has supplied an identity. */
   readonly isAuthenticated = computed(() => this.currentUser() !== null);
@@ -98,6 +104,7 @@ export class AuthService {
           };
 
           this.permissionsService.set(me.permissions ?? []);
+          this.featureSignal.set(me.features ?? []);
           this.currentUser.set(user);
           this.expiryNotified = false;
 
@@ -216,6 +223,7 @@ export class AuthService {
     clearSessionHint();
     this.currentUser.set(null);
     this.permissionsService.clear();
+    this.featureSignal.set([]);
   }
 
   /**

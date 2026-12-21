@@ -1,7 +1,8 @@
 import { Component, signal } from '@angular/core';
+import { FEATURES } from '@core/auth/features.token';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { MENU_PERMISSIONS } from '@layout/sidebar/menu';
-import { Meta, StoryObj } from '@storybook/angular';
+import { Meta, StoryObj, moduleMetadata } from '@storybook/angular';
 
 import { Sidebar } from './sidebar';
 
@@ -39,6 +40,11 @@ const meta: Meta<Sidebar> = {
   title: 'Layout/Sidebar',
   component: Sidebar,
   tags: ['autodocs'],
+  decorators: [
+    moduleMetadata({
+      providers: [{ provide: FEATURES, useValue: signal(['analytics']) }],
+    }),
+  ],
   parameters: {
     layout: 'centered',
     docs: {
@@ -52,8 +58,8 @@ const meta: Meta<Sidebar> = {
           'it carries no width of its own: the `w-72` lives on the shell\u2019s `<aside>` and the',
           'drawer lets it fill the panel.',
           '',
-          '**How to use** — it takes no inputs. It injects the `PERMISSIONS` token and derives its',
-          'menu with `filterMenu(MENU, permissions())`. To add an entry, edit `MENU`; to change',
+          '**How to use** — it takes no inputs. It injects the `PERMISSIONS` and `FEATURES` tokens and derives its',
+          'menu with `filterMenu(MENU, permissions(), features())`. To add an entry, edit `MENU`; to change',
           'who sees it, change the item\u2019s `permission`.',
           '',
           '**Logic** — the menu is a `computed`, so a new permission signal (a re-login) rebuilds',

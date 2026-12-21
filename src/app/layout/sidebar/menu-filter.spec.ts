@@ -21,11 +21,22 @@ describe('filterMenu', () => {
     expect(labels(result)).not.toContain('تنظیمات');
   });
 
-  it('shows every item when all permissions are granted (tc 2)', () => {
-    const result = filterMenu(MENU, MENU_PERMISSIONS);
+  it('shows every item when all permissions and features are granted (tc 2)', () => {
+    const result = filterMenu(MENU, MENU_PERMISSIONS, ['analytics']);
 
     expect(result).toHaveLength(MENU.length);
-    expect(labels(result)).toHaveLength(26);
+    expect(labels(result)).toHaveLength(27);
+  });
+
+  it('hides feature items until the server enables them', () => {
+    const withoutFeature = filterMenu(MENU, MENU_PERMISSIONS);
+
+    expect(labels(withoutFeature)).not.toContain('آمار بازدید');
+    expect(labels(filterMenu(MENU, ['reports.view']))).not.toContain('آمار بازدید');
+
+    const withFeature = filterMenu(MENU, ['reports.view'], ['analytics']);
+
+    expect(labels(withFeature)).toContain('آمار بازدید');
   });
 
   it('shows only the permitted parts for a Support role (tc 3)', () => {
@@ -67,7 +78,7 @@ describe('filterMenu', () => {
     filterMenu(MENU, ['products.view']);
 
     expect(JSON.stringify(MENU)).toBe(before);
-    expect(labels(MENU)).toHaveLength(26);
+    expect(labels(MENU)).toHaveLength(27);
   });
 
   it('returns new objects rather than the input references', () => {
@@ -82,11 +93,11 @@ describe('filterMenu', () => {
     // Simulates switching accounts: a narrow result must not widen the next
     // one, which is what a mutation bug looks like in practice.
     const first = filterMenu(MENU, []);
-    const second = filterMenu(MENU, MENU_PERMISSIONS);
+    const second = filterMenu(MENU, MENU_PERMISSIONS, ['analytics']);
     const third = filterMenu(MENU, []);
 
     expect(first).toEqual(third);
-    expect(labels(second)).toHaveLength(26);
+    expect(labels(second)).toHaveLength(27);
   });
 
   it('shows the financial group per item grant (UI-005)', () => {

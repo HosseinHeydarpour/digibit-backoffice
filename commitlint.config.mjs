@@ -51,6 +51,7 @@ export default {
         'media',
         'system',
         'access',
+        'analytics',
         'core',
         'shared',
         'layout',

@@ -1,0 +1,41 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/Features" />
+
+# FEATURES
+
+`src/app/core/auth/features.token.ts`
+
+سیگنالی از قابلیت‌هایی که سرور در این محیط روشن کرده است؛ فعلاً فقط `analytics`.
+A signal of features the server enables in this environment; currently only `analytics`.
+
+## کاربرد / Use case
+
+**این را بخوان وقتی** یک آیتم منو یا صفحه را به قابلیتی وابسته می‌کنی که ممکن است در staging خاموش باشد (مثل آمار بازدید).
+**این را برای کنترل دسترسی کاربر به کار نبر.** دسترسی با `PERMISSIONS` و مجوزهای سرور است؛ `FEATURES` فقط تفاوت محیط‌ها (production در برابر staging) را نشان می‌دهد.
+
+**Read this when** you tie a menu item or page to a capability that may be off on staging, such as website analytics.
+**Do not use it for user authorisation.** That belongs to `PERMISSIONS` and server checks; `FEATURES` only reflects environment differences such as production versus staging.
+
+## نحوهٔ استفاده / How to use
+
+```ts
+const features = inject(FEATURES);
+const enabled = computed(() => features().includes('analytics'));
+```
+
+- `AuthService` تنها نویسندهٔ این سیگنال است: مقدار را از `features` پاسخ `/auth/me` می‌گذارد و هنگام خروج یا انقضای نشست پاکش می‌کند.
+- مقدار پیش‌فرض `[]` است، پس نبود provider یا پاسخ سرور هیچ قابلیتی را باز نمی‌کند.
+- `filterMenu(MENU, permissions, features)` آیتمی را که `feature` دارد و در این لیست نیست حذف می‌کند.
+
+## منطق پشت طراحی / Logic
+
+- **پیش‌فرض بسته.** مثل `PERMISSIONS` مقدار اولیه خالی است تا staging یا یک پاسخ ناقص به‌اشتباه منوی production را نشان ندهد.
+- **مرز واقعی سرور است.** حتی اگر کسی آدرس `/analytics` را مستقیم باز کند، endpoint سرور بدون تنظیمات GA4 خطای ۵۰۳ می‌دهد؛ مخفی‌بودن منو فقط تجربهٔ کاربری است.
+- **یک منبع برای هر دو سمت.** سرور بر اساس خوانا بودن `Analytics:PropertyId` و فایل کلید سرویس تصمیم می‌گیرد؛ فرانت قاعدهٔ جداگانه‌ای برای production یا staging ندارد.
+
+**English**
+
+- **Closed by default.** Like `PERMISSIONS`, the initial value is empty so staging or a partial response never accidentally shows production-only navigation.
+- **The server stays the boundary.** Opening `/analytics` directly still returns 503 without GA4 configuration; hiding the menu item is only presentation.
+- **One source for both sides.** The server decides from `Analytics:PropertyId` and the readable service-account file; the frontend has no separate production/staging rule.

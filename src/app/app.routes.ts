@@ -82,6 +82,16 @@ export const routes: Routes = [
           import('@features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
       },
 
+      // Website traffic and acquisition from GA4; reports.view gates the data
+      // and the server's `analytics` feature flag hides it on staging.
+      {
+        path: 'analytics',
+        canMatch: [authGuard, permissionMatchGuard],
+        data: { permission: 'reports.view' },
+        loadChildren: () =>
+          import('@features/analytics/analytics.routes').then((m) => m.ANALYTICS_ROUTES),
+      },
+
       // Products is the second module to own its routes this way (BO-F01). Same
       // contract as the dashboard — the route here is a single pointer, and the
       // pages (list / new / :id / :id/edit) plus their `data` live in

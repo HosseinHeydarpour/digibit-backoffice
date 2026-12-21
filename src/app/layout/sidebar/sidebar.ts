@@ -1,5 +1,6 @@
 import { Component, computed, inject, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { FEATURES } from '@core/auth/features.token';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { BlogPending } from '@core/services/blog-pending';
 import { ChatRealtime } from '@core/services/chat-realtime';
@@ -19,6 +20,8 @@ import { filterMenu } from './menu-filter';
 export class Sidebar {
   private readonly permissions = inject(PERMISSIONS);
 
+  private readonly features = inject(FEATURES);
+
   /** One shared poller; the desktop sidebar and the mobile drawer render it twice. */
   protected readonly unread = inject(TicketUnread);
 
@@ -35,7 +38,7 @@ export class Sidebar {
    * Recomputed whenever the permission signal changes, which is what makes the
    * menu rebuild after a re-login (BO-B03 test case 4).
    */
-  protected readonly menu = computed(() => filterMenu(MENU, this.permissions()));
+  protected readonly menu = computed(() => filterMenu(MENU, this.permissions(), this.features()));
 
   /**
    * Fired when the user picks a menu item.

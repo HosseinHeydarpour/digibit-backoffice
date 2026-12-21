@@ -1,0 +1,42 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/AnalyticsService" />
+
+# AnalyticsService
+
+`src/app/features/analytics/services/analytics.service.ts`
+
+دروازهٔ واحد صفحهٔ «آمار بازدید» به endpoint آمار گوگل آنالیتیکس ۴ در سرور.
+
+One gateway from the Website analytics page to the server's GA4 overview endpoint.
+
+## کاربرد / Use case
+
+**این را بخوان وقتی** بازه‌های گزارش، شکل پاسخ آمار یا صفحهٔ «آمار بازدید» را تغییر می‌دهی.
+**این را برای گوگل آنالیتیکس سمت فروشگاه به کار نبر.** تگ `gtag` در `_Layout.cshtml` بک‌اند است و این سرویس فقط آمار خوانده‌شده از سرور را می‌گیرد.
+
+**Read this when** you change report ranges, the analytics response shape or the Analytics page.
+**Do not use it for storefront Google Analytics tracking.** The `gtag` tag lives in the backend `_Layout.cshtml`; this service only reads the statistics proxied by the server.
+
+## نحوهٔ استفاده / How to use
+
+```ts
+this.analytics.overview('7d').subscribe((data) => console.log(data.realtimeActiveUsers));
+```
+
+- `overview(range)` — یک درخواست `GET /analytics/overview?range=...` با مقدار `today`، `7d` یا `30d`؛ پاسخ شامل کاربران آنلاین، جمع‌ها، منابع، صفحه‌ها، کشورها و دستگاه‌هاست.
+- سرویس `providedIn: 'root'` است و وضعیت محلی ندارد؛ هر بار که صفحه باز یا بازه عوض شود، درخواست تازه فرستاده می‌شود.
+
+## منطق پشت طراحی / Logic
+
+- **پروکسی سرور، نه تماس مستقیم مرورگر با گوگل.** کلید سرویس و توکن OAuth فقط روی سرور می‌مانند؛ مرورگر دادهٔ آمادهٔ JSON می‌گیرد.
+- **بازه در سرور اعتبارسنجی می‌شود.** فقط سه مقدار `today`، `7d` و `30d` پذیرفته می‌شوند و مقدار دیگر خطای ۴۰۰ می‌گیرد؛ سرویس هیچ رشتهٔ آزادی نمی‌سازد.
+- **خاموش‌بودن staging یک خطای معمولی است.** وقتی ویژگی `analytics` روشن نباشد سرور ۵۰۳ با پیام فارسی برمی‌گرداند و صفحه همان را در حالت خطا نشان می‌دهد.
+- **در این فایل چه چیزی عمداً نیست:** ترجمهٔ برچسب‌ها، قالب اعداد و حالت‌های صفحه؛ این‌ها در `analytics-display.ts` و `AnalyticsPage` هستند.
+
+**English**
+
+- **Server proxy, not a direct browser call to Google.** The service key and OAuth token stay on the server; the browser receives ready JSON.
+- **The range is validated by the server.** Only `today`, `7d` and `30d` are accepted and anything else returns 400, so the service never builds a free-form query.
+- **Staging being off is a normal error.** With the `analytics` feature off the server returns 503 with a Persian message and the page renders that message in its error state.
+- **Deliberately absent:** label translation, number formatting and page state. Those live in `analytics-display.ts` and `AnalyticsPage`.

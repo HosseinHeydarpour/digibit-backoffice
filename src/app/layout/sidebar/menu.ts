@@ -18,6 +18,13 @@ export const MENU: readonly MenuGroup[] = [
       // user, including one whose grants are empty.
       { label: 'پیشخوان', icon: 'pi pi-home', routerLink: '/dashboard' },
       {
+        label: 'آمار بازدید',
+        icon: 'pi pi-chart-line',
+        routerLink: '/analytics',
+        permission: 'reports.view',
+        feature: 'analytics',
+      },
+      {
         label: 'محصولات',
         icon: 'pi pi-box',
         routerLink: '/products',

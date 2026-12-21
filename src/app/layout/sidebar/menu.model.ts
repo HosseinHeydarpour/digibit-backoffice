@@ -32,7 +32,11 @@ export type Permission =
   | 'contacts.manage'
   | 'admins.manage'
   | 'media.manage'
+  | 'reports.view'
   | 'settings.write';
+
+/** Server-enabled features a menu item can require (see `FEATURES`). */
+export type Feature = 'analytics';
 
 export interface MenuItem {
   readonly label: string;
@@ -43,6 +47,9 @@ export interface MenuItem {
    * how «پیشخوان» stays reachable for a role with no grants at all.
    */
   readonly permission?: Permission;
+
+  /** Server-enabled feature required before this item renders. */
+  readonly feature?: Feature;
 }
 
 export interface MenuGroup {

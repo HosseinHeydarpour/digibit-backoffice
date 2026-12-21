@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { FEATURES } from '@core/auth/features.token';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { MENU_PERMISSIONS } from '@layout/sidebar/menu';
 import { SidebarDrawerState } from '@layout/sidebar-drawer/sidebar-drawer.state';
@@ -94,7 +95,12 @@ const meta: Meta<SidebarDrawer> = {
   },
   globals: { viewport: { value: 'iphone6' } },
   decorators: [
-    moduleMetadata({ providers: [{ provide: PERMISSIONS, useValue: signal(MENU_PERMISSIONS) }] }),
+    moduleMetadata({
+      providers: [
+        { provide: PERMISSIONS, useValue: signal(MENU_PERMISSIONS) },
+        { provide: FEATURES, useValue: signal(['analytics']) },
+      ],
+    }),
   ],
 };
 export default meta;

@@ -1,0 +1,251 @@
+<app-page-header title="آمار بازدید" description="بازدیدکنندگان سایت از گوگل آنالیتیکس ۴">
+  <button
+    type="button"
+    pButton
+    [outlined]="true"
+    (click)="load()"
+    [disabled]="loading()"
+    pLoading
+    [loading]="loading()"
+    class="min-h-10 max-sm:min-h-11"
+    page-header-actions
+    data-refresh-analytics
+  >
+    <i class="pi pi-refresh text-xs" aria-hidden="true"></i>
+    به‌روزرسانی
+  </button>
+</app-page-header>
+
+<section class="mb-6 flex flex-wrap items-end gap-3" aria-label="بازهٔ گزارش">
+  <div class="w-full max-w-xs">
+    <label
+      for="analytics-range"
+      class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300"
+    >
+      بازهٔ زمانی
+    </label>
+    <p-select
+      inputId="analytics-range"
+      [ngModel]="range()"
+      (onChange)="setRange($event.value)"
+      [options]="rangeOptions"
+      optionLabel="label"
+      optionValue="value"
+      appendTo="body"
+      [disabled]="loading()"
+      class="w-full"
+      styleClass="w-full"
+    />
+  </div>
+
+  @if (updatedAtLabel(); as updated) {
+    <p class="text-xs text-gray-500 dark:text-gray-400">آخرین به‌روزرسانی: {{ updated }}</p>
+  }
+</section>
+
+@if (loading()) {
+  <app-loading-block [loading]="true" variant="cards" [columns]="4" />
+  <div
+    class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2"
+    role="status"
+    aria-busy="true"
+    aria-label="در حال بارگذاری جزئیات آمار بازدید"
+  >
+    <div class="h-56 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-700"></div>
+    <div class="h-56 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-700"></div>
+  </div>
+} @else if (error(); as message) {
+  <div
+    class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+  >
+    <app-error-state [title]="message" (retry)="load()" />
+  </div>
+} @else if (overview(); as data) {
+  <div class="grid grid-cols-1 gap-6 min-[360px]:grid-cols-2 xl:grid-cols-4">
+    <app-stat-card
+      data-realtime-users
+      [value]="data.realtimeActiveUsers | persianDigits"
+      unit="نفر"
+      label="آنلاین الان"
+      icon="pi pi-clock"
+      tone="positive"
+      footerText="۳۰ دقیقهٔ اخیر"
+    />
+    <app-stat-card
+      [value]="data.totals.activeUsers | persianDigits"
+      unit="نفر"
+      label="کاربران"
+      icon="pi pi-users"
+      tone="neutral"
+      [footerText]="'بازهٔ ' + rangeLabel()"
+    />
+    <app-stat-card
+      [value]="data.totals.sessions | persianDigits"
+      unit="جلسه"
+      label="جلسات"
+      icon="pi pi-chart-bar"
+      tone="neutral"
+      [footerText]="'نرخ تعامل ' + (engagementPercent() | persianDigits) + '٪'"
+    />
+    <app-stat-card
+      [value]="data.totals.pageViews | persianDigits"
+      unit="بازدید"
+      label="بازدید صفحه"
+      icon="pi pi-eye"
+      tone="neutral"
+    />
+  </div>
+
+  <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <section
+      class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+      aria-labelledby="analytics-sources-title"
+    >
+      <h2 id="analytics-sources-title" class="mb-3 text-sm font-bold text-gray-900 dark:text-white">
+        منابع ورودی
+      </h2>
+      @if (data.sources.length === 0) {
+        <p class="text-sm text-gray-500 dark:text-gray-400">در این بازه ورودی ثبت نشده است.</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
+            <thead>
+              <tr class="text-xs text-gray-500 dark:text-gray-400">
+                <th scope="col" class="px-2 py-2 text-start font-medium">منبع</th>
+                <th scope="col" class="px-2 py-2 text-start font-medium">جلسات</th>
+                <th scope="col" class="px-2 py-2 text-start font-medium">کاربران</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+              @for (item of data.sources; track item.source) {
+                <tr>
+                  <td class="px-2 py-2 text-gray-900 dark:text-white">
+                    {{ sourceLabel(item.source) }}
+                  </td>
+                  <td class="px-2 py-2 text-gray-600 dark:text-gray-300">
+                    {{ item.sessions | persianDigits }}
+                  </td>
+                  <td class="px-2 py-2 text-gray-600 dark:text-gray-300">
+                    {{ item.users | persianDigits }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section
+      class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+      aria-labelledby="analytics-pages-title"
+    >
+      <h2 id="analytics-pages-title" class="mb-3 text-sm font-bold text-gray-900 dark:text-white">
+        صفحه‌های پربازدید
+      </h2>
+      @if (data.pages.length === 0) {
+        <p class="text-sm text-gray-500 dark:text-gray-400">در این بازه بازدیدی ثبت نشده است.</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
+            <thead>
+              <tr class="text-xs text-gray-500 dark:text-gray-400">
+                <th scope="col" class="px-2 py-2 text-start font-medium">صفحه</th>
+                <th scope="col" class="px-2 py-2 text-start font-medium">بازدید</th>
+                <th scope="col" class="px-2 py-2 text-start font-medium">کاربران</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+              @for (item of data.pages; track item.path) {
+                <tr>
+                  <td class="px-2 py-2 text-gray-900 dark:text-white" dir="ltr">
+                    {{ item.path }}
+                  </td>
+                  <td class="px-2 py-2 text-gray-600 dark:text-gray-300">
+                    {{ item.pageViews | persianDigits }}
+                  </td>
+                  <td class="px-2 py-2 text-gray-600 dark:text-gray-300">
+                    {{ item.users | persianDigits }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section
+      class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+      aria-labelledby="analytics-countries-title"
+    >
+      <h2
+        id="analytics-countries-title"
+        class="mb-3 text-sm font-bold text-gray-900 dark:text-white"
+      >
+        کشورها
+      </h2>
+      @if (data.countries.length === 0) {
+        <p class="text-sm text-gray-500 dark:text-gray-400">در این بازه کشوری ثبت نشده است.</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
+            <thead>
+              <tr class="text-xs text-gray-500 dark:text-gray-400">
+                <th scope="col" class="px-2 py-2 text-start font-medium">کشور</th>
+                <th scope="col" class="px-2 py-2 text-start font-medium">کاربران</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+              @for (item of data.countries; track item.country) {
+                <tr>
+                  <td class="px-2 py-2 text-gray-900 dark:text-white">
+                    {{ countryLabel(item.country) }}
+                  </td>
+                  <td class="px-2 py-2 text-gray-600 dark:text-gray-300">
+                    {{ item.users | persianDigits }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section
+      class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+      aria-labelledby="analytics-devices-title"
+    >
+      <h2 id="analytics-devices-title" class="mb-3 text-sm font-bold text-gray-900 dark:text-white">
+        دستگاه‌ها
+      </h2>
+      @if (data.devices.length === 0) {
+        <p class="text-sm text-gray-500 dark:text-gray-400">در این بازه دستگاهی ثبت نشده است.</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
+            <thead>
+              <tr class="text-xs text-gray-500 dark:text-gray-400">
+                <th scope="col" class="px-2 py-2 text-start font-medium">دستگاه</th>
+                <th scope="col" class="px-2 py-2 text-start font-medium">کاربران</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+              @for (item of data.devices; track item.device) {
+                <tr>
+                  <td class="px-2 py-2 text-gray-900 dark:text-white">
+                    {{ deviceLabel(item.device) }}
+                  </td>
+                  <td class="px-2 py-2 text-gray-600 dark:text-gray-300">
+                    {{ item.users | persianDigits }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </div>
+}

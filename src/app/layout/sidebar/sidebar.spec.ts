@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { FEATURES } from '@core/auth/features.token';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { BlogPending } from '@core/services/blog-pending';
 import { ChatRealtime } from '@core/services/chat-realtime';
@@ -42,18 +43,24 @@ function renderedLabels(fixture: ComponentFixture<Sidebar>): string[] {
   return links.map((a) => a.textContent?.trim() ?? '');
 }
 
-/** Boot the sidebar with a mutable permission signal so re-login can be simulated. */
-function createSidebar(initial: readonly Permission[] = MENU_PERMISSIONS): {
+/** Boot the sidebar with mutable permission and feature signals. */
+function createSidebar(
+  initial: readonly Permission[] = MENU_PERMISSIONS,
+  initialFeatures: readonly string[] = ['analytics'],
+): {
   fixture: ComponentFixture<Sidebar>;
   permissions: ReturnType<typeof signal<readonly string[]>>;
+  features: ReturnType<typeof signal<readonly string[]>>;
 } {
   const permissions = signal<readonly string[]>(initial);
+  const features = signal<readonly string[]>(initialFeatures);
 
   TestBed.configureTestingModule({
     imports: [Sidebar],
     providers: [
       provideRouter(ROUTES_FOR_TEST),
       { provide: PERMISSIONS, useValue: permissions },
+      { provide: FEATURES, useValue: features },
       { provide: TicketUnread, useValue: { count: signal(0) } },
       { provide: ContactUnread, useValue: { count: signal(0) } },
       { provide: BlogPending, useValue: { count: signal(0) } },
@@ -64,7 +71,7 @@ function createSidebar(initial: readonly Permission[] = MENU_PERMISSIONS): {
   const fixture = TestBed.createComponent(Sidebar);
   fixture.detectChanges();
 
-  return { fixture, permissions };
+  return { fixture, permissions, features };
 }
 
 describe('Sidebar', () => {
@@ -125,6 +132,15 @@ describe('Sidebar', () => {
 
     // And the group heading must be gone too.
     expect(fixture.nativeElement.textContent).not.toContain('سیستم');
+  });
+
+  it('hides featured items until the server enables the feature', () => {
+    const { fixture, features } = createSidebar(MENU_PERMISSIONS, []);
+    expect(renderedLabels(fixture)).not.toContain('آمار بازدید');
+
+    features.set(['analytics']);
+    fixture.detectChanges();
+    expect(renderedLabels(fixture)).toContain('آمار بازدید');
   });
 
   it('renders only the dashboard for a user with no permissions', () => {
