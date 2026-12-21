@@ -37,6 +37,9 @@ const LAYOUT: MenuLayout = {
           { label: 'شیوه های پرداخت', href: '/faq' },
           { label: 'رویه های بازگرداندن کالا', href: '/page/return-procedure' },
         ],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
       },
       {
         title: 'قوانین و پرسش‌ها',
@@ -45,6 +48,9 @@ const LAYOUT: MenuLayout = {
           { label: 'شرایط استفاده', href: '/page/terms' },
           { label: 'پاسخ به پرسش های متداول', href: '/faq' },
         ],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
       },
       {
         title: 'درباره ما',
@@ -55,6 +61,9 @@ const LAYOUT: MenuLayout = {
           { label: 'فرصت های شغلی', href: '/page/about' },
           { label: 'تماس با ما', href: '/contact' },
         ],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
       },
       {
         title: 'حساب کاربری',
@@ -63,6 +72,16 @@ const LAYOUT: MenuLayout = {
           { label: 'پیگیری سفارش', href: '/profile/orders' },
           { label: 'سبد خرید', href: '/cart' },
         ],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
+      },
+      {
+        title: 'رسانه های خبری ما',
+        links: [],
+        isEnabled: true,
+        kind: 'social',
+        social: [{ network: 'instagram', href: 'https://instagram.com/digibit' }],
       },
     ],
     texts: TEXTS,
@@ -175,9 +194,11 @@ const meta: Meta<MenuManager> = {
         component: [
           'Shared header/footer menu editor used by the /menus page and the site-layout',
           'editor drawer. Header items drag to reorder by a stable row key, choose a live',
-          'page and show each icon shape in the picker; footer columns hold ordered menu',
-          'links and editable static footer texts, and Save sends both in one PUT /admin/menus',
-          'request while the draft lives in MenusDraft so the inline preview shares it.',
+          'page and show each icon shape in the picker; footer columns drag, enable, delete',
+          'or add (including the social column with six network link fields), hold ordered',
+          'menu links and editable static footer texts, and Save sends both in one PUT',
+          '/admin/menus request while the draft lives in MenusDraft so the inline preview',
+          'shares it.',
         ].join(' '),
       },
     },
@@ -211,7 +232,7 @@ export const Default: Story = {
   render: withService(new StaticMenusService(), ['content.view', 'content.manage']),
 };
 
-/** The four footer columns when opening on the footer tab. */
+/** The footer columns, including the social column, when opening on the footer tab. */
 export const FooterTab: Story = {
   render: withService(new StaticMenusService(), ['content.view', 'content.manage'], 'footer'),
 };

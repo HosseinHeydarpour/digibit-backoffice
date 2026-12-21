@@ -8,16 +8,22 @@ import * as MenuManagerStories from '../app/shared/components/menu-manager/menu-
 # مدیریت منوها / Menu management
 
 صفحهٔ «مدیریت منوها» در مسیر `/menus` زیر منوی «محتوا» دو بخش دارد: منوی هدر و منوی فوتر.
-منوی هدر فهرست مرتبی از آیتم‌هاست که هر کدام عنوان، صفحهٔ مقصد و آیکون دارند. فوتر چهار ستون
-دارد و هر ستون یک تیتر و فهرست مرتبی از منوها دارد؛ متن‌های ثابت فوتر (ساعت پاسخگویی، معرفی
-فروشگاه، کپی‌رایت و طراحی) هم از همین بخش ویرایش می‌شوند. مسیر قدیمی `/footer` به `/menus`
-هدایت می‌شود.
+منوی هدر فهرست مرتبی از آیتم‌هاست که هر کدام عنوان، صفحهٔ مقصد و آیکون دارند. فوتر تا شش
+ستون دارد: ستون‌های منویی با تیتر و فهرست مرتب لینک‌ها و حداکثر یک ستون «رسانه های خبری ما» با
+آیکون شبکه‌های اجتماعی (اینستاگرام، بله، واتس‌اپ، آپارات، تلگرام و لینکدین). هر ستون را
+می‌توان موقتاً غیرفعال یا حذف کرد و ترتیب ستون‌ها را با کشیدن عوض کرد؛ آیکون هر شبکه فقط وقتی
+در سایت نمایش داده می‌شود که لینکش پر باشد. متن‌های ثابت فوتر (ساعت پاسخگویی، معرفی فروشگاه،
+کپی‌رایت و طراحی) هم از همین بخش ویرایش می‌شوند. مسیر قدیمی `/footer` به `/menus` هدایت
+می‌شود.
 
 The menu management page lives at `/menus` under the Content menu and has two parts: the header
 menu and the footer menu. The header menu is an ordered list of items with a label, a destination
-page and an icon. The footer has four columns, each with a heading and an ordered list of menu
-links, plus editable static footer texts (hours, about, copyright and credit). The old
-`/footer` path redirects to `/menus`.
+page and an icon. The footer holds up to six columns: menu columns with a heading and ordered
+links, and at most one «رسانه های خبری ما» social column with icons for Instagram, Bale, WhatsApp,
+Aparat, Telegram and LinkedIn. A column can be temporarily disabled or deleted, columns drag to
+reorder, and a network icon appears on the storefront only when its link is filled. Static footer
+texts (hours, about, copyright and credit) are edited here too. The old `/footer` path redirects
+to `/menus`.
 
 ## کاربرد / Use case
 
@@ -40,9 +46,12 @@ Blog.
   را کنار نامش نشان می‌دهد. با «افزودن آیتم» تا ۱۰ آیتم اضافه می‌شود و سطل زباله آیتم را از
   پیش‌نویس حذف می‌کند.
 - **منوی فوتر:** در تب «منوی فوتر» متن‌های ثابت فوتر (ساعت پاسخگویی، عنوان و متن معرفی فروشگاه،
-  کپی‌رایت و طراحی و توسعه) را ویرایش کنید و پایین‌تر تیتر چهار ستون و عنوان و صفحهٔ مقصد هر منو
-  را عوض کنید. هر ستون حداکثر ۱۲ منو دارد. متن‌های ثابت فوتر را در پیش‌نمایش «چیدمان سایت» هم
-  می‌توان با کلیک مستقیم روی خود متن ویرایش کرد.
+  کپی‌رایت و طراحی و توسعه) را ویرایش کنید و پایین‌تر ستون‌ها را مدیریت کنید: با دکمه‌های
+  «افزودن ستون» و «افزودن ستون رسانه‌ها» ستون اضافه کنید (حداکثر شش ستون و فقط یک ستون رسانه‌ها).
+  با دستگیرهٔ کنار هر ستون ترتیب را با کشیدن عوض کنید، با کلید «نمایش این ستون در سایت» موقتاً
+  غیرفعالش کنید و با سطل زباله حذفش کنید. هر ستون منویی حداکثر ۱۲ منو دارد؛ در ستون رسانه‌ها برای
+  شش شبکه لینک وارد کنید و هر شبکه‌ای که لینکش خالی باشد در سایت نمایش داده نمی‌شود. متن‌های ثابت
+  فوتر را در پیش‌نمایش «چیدمان سایت» هم می‌توان با کلیک مستقیم روی خود متن ویرایش کرد.
 - **گزینه‌های مقصد:** هر انتخابگر فقط صفحه‌های زندهٔ سایت را نشان می‌دهد: مسیرهای ثابت (شامل
   سبد خرید، ورود، ثبت‌نام و صفحه‌های پروفایل)، صفحه‌های محتوایی، دسته‌ها، محصولات، دسته‌های
   وبلاگ و مقاله‌ها. اگر فهرست دریافت نشود، مسیرهای اصلی و آدرس فعلی هر آیتم باقی می‌مانند.
@@ -57,9 +66,12 @@ Blog.
   shape next to its label. «افزودن آیتم» adds an item up to 10 and the trash button removes one
   from the draft.
 - **Footer menu:** on the «منوی فوتر» tab edit the static footer texts (hours, about title and
-  body, copyright and credit) and then the four column headings plus every menu label and
-  destination. Each column holds at most 12 links. The static footer texts are also editable by
-  clicking them directly inside the Site Layout preview.
+  body, copyright and credit) and manage the columns below: «افزودن ستون» and «افزودن ستون
+  رسانه‌ها» add a column (up to six columns and one social column), each column's handle drags to
+  reorder it, «نمایش این ستون در سایت» disables it temporarily and the trash button deletes it.
+  Each menu column holds at most 12 links; the social column has one URL field per network
+  (Instagram, Bale, WhatsApp, Aparat, Telegram, LinkedIn) and an empty URL hides that icon. The
+  static footer texts are also editable by clicking them directly inside the Site Layout preview.
 - **Destination options:** each picker lists live storefront pages only: fixed routes (including
   cart, login, register and profile pages), content pages, categories, products, blog categories
   and posts. If the list fails to load, the main routes and each current href stay selectable.
@@ -77,21 +89,28 @@ Blog.
   خودشان را فراهم می‌کنند؛ برای همین ویرایش داخل پیش‌نمایش و drawer روی یک پیش‌نویس کار می‌کند و
   قواعد اعتبارسنجی و نمایش خطاها در هر دو جا یکی است.
 - **ذخیرهٔ اتمیک.** `GET/PUT /api/v1/admin/menus` هر دو بخش را با هم برمی‌گرداند و ذخیره
-  می‌کند. خطاها با کلیدهای `header.items[i].field`، `footer.columns[i].links[j].field` و
-  `footer.texts.field` برمی‌گردند تا مستقیم به همان کنترل نگاشت شوند. ذخیره در
-  `StoreSettings.HeaderJson` و `StoreSettings.FooterJson` می‌نشیند و نبود یا خرابی هر کدام به
-  پیش‌فرض خودش برمی‌گردد؛ متن‌های پیش‌فرض فوتر نام فروشگاه را در خود دارند.
+  می‌کند. خطاها با کلیدهای `header.items[i].field`، `footer.columns[i].links[j].field`،
+  `footer.columns[i].social.network.href` و `footer.texts.field` برمی‌گردند تا مستقیم به همان
+  کنترل نگاشت شوند. ذخیره در `StoreSettings.HeaderJson` و `StoreSettings.FooterJson` می‌نشیند و
+  نبود یا خرابی هر کدام به پیش‌فرض خودش برمی‌گردد؛ متن‌های پیش‌فرض فوتر نام فروشگاه را در خود
+  دارند. نسخهٔ ۲ ذخیره‌سازی ستون‌ها را با `kind`، `isEnabled` و `social` نگه می‌دارد و اگر
+  `FooterJson` قدیمی نسخه نداشته باشد، ستون پیش‌فرض «رسانه های خبری ما» هنگام خواندن به آن اضافه
+  می‌شود؛ حذف آگاهانهٔ این ستون در نسخهٔ ۲ دیگر آن را برنمی‌گرداند.
 - **اعتبارسنجی دو لایه.** `menu-layout.ts` همان قواعد ساختاری سرور را در مرورگر تکرار می‌کند:
-  عنوان و لینک ۱ تا ۸۰ کاراکتر، حداکثر ۱۰ آیتم هدر، چهار ستون فوتر، حداکثر ۱۲ منو در هر ستون،
-  سقف متن‌های فوتر (ساعت و عنوان و طراحی ۲۰۰، معرفی ۱۰۰۰ و کپی‌رایت ۵۰۰ کاراکتر) و آدرس داخلی
-  شروع‌شده با `/`. سرور علاوه بر این زنده‌بودن هر مقصد را با همان `BannerLinkTarget` بررسی
-  می‌کند.
+  عنوان و لینک ۱ تا ۸۰ کاراکتر، حداکثر ۱۰ آیتم هدر، حداکثر شش ستون فوتر و فقط یک ستون
+  شبکه‌های اجتماعی، حداکثر ۱۲ منو در هر ستون منویی، آدرس شبکه‌های اجتماعی مطلق با `http://` یا
+  `https://` تا ۵۰۰ کاراکتر، سقف متن‌های فوتر (ساعت و عنوان و طراحی ۲۰۰، معرفی ۱۰۰۰ و
+  کپی‌رایت ۵۰۰ کاراکتر) و آدرس داخلی شروع‌شده با `/`. سرور علاوه بر این زنده‌بودن هر مقصد
+  داخلی را با همان `BannerLinkTarget` بررسی می‌کند.
 - **رندر استورفرانت.** `_HeaderArino` و `_MobileMenu` آیتم‌های هدر را با آیکون‌های مجاز و
   نشان تیکت رندر می‌کنند و `_FooterArino` ستون‌ها، لینک‌ها و متن‌های ثابت فوتر را از
-  `StorefrontInfo` می‌خواند؛ متن‌های ثابت نشان `data-footer-text` و `data-footer-default` دارند
-  تا `editor-bridge.js` بتواند آن‌ها را درجا با کلیک ویرایش کند. ترتیب هدر در `MenuManager`
-  با `cdkDropList` و کلید پایدار هر ردیف جابه‌جا می‌شود و انتخابگر آیکون همان مسیرهای SVG
-  استورفرانت را نشان می‌دهد.
+  `StorefrontInfo` می‌خواند. ستون غیرفعال رندر نمی‌شود، ترتیب رندر همان ترتیب آرایه است و شبکهٔ
+  گرید در دسکتاپ به تعداد ستون‌های فعال باز می‌شود. ستون اجتماعی فقط شبکه‌هایی را که لینک دارند
+  با آیکون‌های ۴۲ پیکسلی و کلاس `size-7` قالب نشان می‌دهد و لینک خالی آیکونش را پنهان می‌کند.
+  متن‌های ثابت نشان `data-footer-text` و `data-footer-default` دارند تا `editor-bridge.js`
+  بتواند آن‌ها را درجا با کلیک ویرایش کند. ترتیب هدر و ستون‌های فوتر در `MenuManager` با
+  `cdkDropList` و دستگیره جابه‌جا می‌شود و انتخابگر آیکون همان مسیرهای SVG استورفرانت را نشان
+  می‌دهد.
 
 - **One shared editor.** `MenuManager` in `shared/components/menu-manager` is written once and
   mounted by both the `/menus` page and the editor drawer. The draft and save live in
@@ -99,19 +118,27 @@ Blog.
   Site Layout, so preview edits and the drawer share one draft while validation and error mapping
   stay identical everywhere.
 - **Atomic save.** `GET/PUT /api/v1/admin/menus` returns and saves both parts together. Errors
-  carry `header.items[i].field`, `footer.columns[i].links[j].field` and `footer.texts.field` keys
-  so they map straight to the matching control. The data lives in `StoreSettings.HeaderJson` and
-  `StoreSettings.FooterJson`; missing or corrupt values fall back to their own defaults, and
-  default footer texts interpolate the shop name.
+  carry `header.items[i].field`, `footer.columns[i].links[j].field`,
+  `footer.columns[i].social.network.href` and `footer.texts.field` keys so they map straight to the
+  matching control. The data lives in `StoreSettings.HeaderJson` and `StoreSettings.FooterJson`;
+  missing or corrupt values fall back to their own defaults, and default footer texts interpolate
+  the shop name. Version 2 stores each column's `kind`, `isEnabled` and `social` fields; reading a
+  versionless `FooterJson` appends the default «رسانه های خبری ما» social column once, and an
+  explicit deletion in version 2 is not undone.
 - **Two validation layers.** `menu-layout.ts` mirrors the server shape rules: 1..80 characters
-  for labels and links, up to 10 header items, four footer columns, at most 12 links per column,
-  footer text limits (hours/title/credit 200, about body 1000, copyright 500) and `/` paths. The
-  server additionally checks every destination is live through `BannerLinkTarget`.
+  for labels and links, up to 10 header items, up to six footer columns with at most one social
+  column, at most 12 links per menu column, absolute `http://` or `https://` social URLs up to 500
+  characters, footer text limits (hours/title/credit 200, about body 1000, copyright 500) and `/`
+  paths. The server additionally checks every internal destination is live through
+  `BannerLinkTarget`.
 - **Storefront rendering.** `_HeaderArino` and `_MobileMenu` render header items with their
   allowed icons and the ticket badge, while `_FooterArino` reads columns, links and static texts
-  from `StorefrontInfo`. Static footer texts carry `data-footer-text` and `data-footer-default`
-  so `editor-bridge.js` can edit them in place. The header order drags through `cdkDropList` with
-  a stable row key, and the icon picker mirrors the storefront SVG paths.
+  from `StorefrontInfo`. Disabled columns are skipped, the array order is the render order, and
+  the desktop grid widens to the number of enabled columns. The social column renders only
+  networks with links using the template's 42px icons at `size-7`, and an empty link hides its
+  icon. Static footer texts carry `data-footer-text` and `data-footer-default` so
+  `editor-bridge.js` can edit them in place. Header order and footer columns drag through
+  `cdkDropList` with handles, and the icon picker mirrors the storefront SVG paths.
 
 ## پیش‌نمایش / Preview
 

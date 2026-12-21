@@ -23,10 +23,26 @@ export interface FooterLink {
   readonly href: string;
 }
 
-/** One footer column with its heading and ordered links. */
+/** How a footer column renders: an ordered menu or the social-media icon row. */
+export type FooterColumnKind = 'links' | 'social';
+
+/** The social networks the footer social column supports. */
+export type FooterSocialNetwork =
+  'instagram' | 'bale' | 'whatsapp' | 'aparat' | 'telegram' | 'linkedin';
+
+/** One filled social shortcut of the social column; an empty link is not stored. */
+export interface FooterSocialLink {
+  readonly network: FooterSocialNetwork;
+  readonly href: string;
+}
+
+/** One footer column with its heading, links and enabled flag. */
 export interface FooterColumn {
   readonly title: string;
   readonly links: readonly FooterLink[];
+  readonly isEnabled: boolean;
+  readonly kind: FooterColumnKind;
+  readonly social: readonly FooterSocialLink[];
 }
 
 /** The static footer texts the inline preview editor can change. */

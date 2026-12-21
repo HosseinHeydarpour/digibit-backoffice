@@ -29,10 +29,44 @@ const LAYOUT: MenuLayout = {
   },
   footer: {
     columns: [
-      { title: 'راهنمای خرید', links: [{ label: 'نحوه ثبت سفارش', href: '/faq' }] },
-      { title: 'قوانین و پرسش‌ها', links: [{ label: 'حریم خصوصی', href: '/page/privacy' }] },
-      { title: 'درباره ما', links: [{ label: 'وبلاگ', href: '/blog' }] },
-      { title: 'حساب کاربری', links: [{ label: 'سبد خرید', href: '/cart' }] },
+      {
+        title: 'راهنمای خرید',
+        links: [{ label: 'نحوه ثبت سفارش', href: '/faq' }],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
+      },
+      {
+        title: 'قوانین و پرسش‌ها',
+        links: [{ label: 'حریم خصوصی', href: '/page/privacy' }],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
+      },
+      {
+        title: 'درباره ما',
+        links: [{ label: 'وبلاگ', href: '/blog' }],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
+      },
+      {
+        title: 'حساب کاربری',
+        links: [{ label: 'سبد خرید', href: '/cart' }],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
+      },
+      {
+        title: 'رسانه های خبری ما',
+        links: [],
+        isEnabled: true,
+        kind: 'social',
+        social: [
+          { network: 'instagram', href: 'https://instagram.com/digibit' },
+          { network: 'telegram', href: 'https://t.me/digibit' },
+        ],
+      },
     ],
     texts: TEXTS,
   },
@@ -81,8 +115,10 @@ const meta: Meta<FooterPage> = {
       description: {
         component: [
           'Menu management page at /menus: edits the header menu items, static footer',
-          'texts and four footer columns together. The shared editor also opens inside',
-          'the site layout editor, where footer texts can be edited inside the preview.',
+          'texts and footer columns (menu and social) together. Footer columns drag to',
+          'reorder, toggle visibility, delete or add, and each social icon shows only',
+          'when its link is filled. The shared editor also opens inside the site layout',
+          'editor, where footer texts can be edited inside the preview.',
         ].join('\n'),
       },
     },

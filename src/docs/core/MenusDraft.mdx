@@ -35,6 +35,9 @@ for raw HTTP calls or destination lists; those live in
   `ensureTargetsLoaded()` بار اول را کامل می‌کند.
 - **ویرایش داخل پیش‌نمایش:** `BannersPage` پیام `footerText` را می‌گیرد و با
   `applyFooterText(field, value)` در پیش‌نویس می‌نشاند؛ فقط وقتی `ready()` برقرار باشد.
+- **ویرایش ستون‌های فوتر:** `setColumnTitle`، `setColumnEnabled`، `addColumn`، `removeColumn`،
+  `moveColumn` و `setSocialHref` همان پیش‌نویس را تغییرناپذیر به‌روز می‌کنند و خالی‌کردن لینک یک
+  شبکه آن را حذف می‌کند تا آیکونش پنهان بماند.
 - **ذخیره و صفرکردن:** `canSave()` فقط برای تغییر معتبر و مجاز روشن است؛ `save(callback)`
   بعد از موفقیت baseline را عوض می‌کند، پیام «منوها ذخیره شد.» را نشان می‌دهد و callback را
   صدا می‌زند. `discard()` پیش‌نویس را به آخرین baseline برمی‌گرداند.
@@ -44,9 +47,12 @@ for raw HTTP calls or destination lists; those live in
   `load()` at mount and `MenuManager` finishes the first load with `ensureLoaded()` and
   `ensureTargetsLoaded()`.
 - **Inline edits:** `BannersPage` forwards the preview's `footerText` message into
-  `applyFooterText(field, value)` only after `ready()`. **Save and discard:** `canSave()` is on
-  only for a permitted, dirty, valid draft; `save(callback)` moves the baseline on success, shows
-  the Persian success toast and calls the callback; `discard()` restores the baseline.
+  `applyFooterText(field, value)` only after `ready()`. **Footer column editing:** `setColumnTitle`,
+  `setColumnEnabled`, `addColumn`, `removeColumn`, `moveColumn` and `setSocialHref` update the same
+  draft immutably, and clearing a social href removes that entry so its icon stays hidden. **Save
+  and discard:** `canSave()` is on only for a permitted, dirty, valid draft; `save(callback)` moves
+  the baseline on success, shows the Persian success toast and calls the callback; `discard()`
+  restores the baseline.
 
 ## منطق / Logic
 

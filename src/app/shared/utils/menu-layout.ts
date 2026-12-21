@@ -6,7 +6,10 @@
 import type { MenuLinkTargets } from '../models';
 import type {
   FooterColumn,
+  FooterColumnKind,
   FooterLink,
+  FooterSocialLink,
+  FooterSocialNetwork,
   FooterTextField,
   FooterTexts,
   HeaderMenuItem,
@@ -16,10 +19,24 @@ import type {
 
 export const HEADER_ITEMS_MAX = 10;
 export const HEADER_LABEL_MAX = 80;
-export const FOOTER_COLUMN_COUNT = 4;
+export const FOOTER_COLUMNS_MAX = 6;
 export const FOOTER_TITLE_MAX = 80;
 export const FOOTER_LINK_LABEL_MAX = 80;
 export const FOOTER_LINKS_MAX = 12;
+export const FOOTER_SOCIAL_HREF_MAX = 500;
+
+/** The social networks the footer social column supports, in display order. */
+export const FOOTER_SOCIAL_NETWORKS: readonly {
+  readonly network: FooterSocialNetwork;
+  readonly label: string;
+}[] = [
+  { network: 'instagram', label: 'اینستاگرام' },
+  { network: 'bale', label: 'بله' },
+  { network: 'whatsapp', label: 'واتس‌اپ' },
+  { network: 'aparat', label: 'آپارات' },
+  { network: 'telegram', label: 'تلگرام' },
+  { network: 'linkedin', label: 'لینکدین' },
+];
 
 export const MENU_ICON_OPTIONS: readonly { readonly label: string; readonly value: MenuIcon }[] = [
   { label: 'خانه', value: 'home' },
@@ -106,6 +123,12 @@ export function cloneMenus(layout: MenuLayout): MenuLayout {
       columns: layout.footer.columns.map((column) => ({
         title: column.title,
         links: column.links.map((link) => ({ label: link.label, href: link.href })),
+        isEnabled: column.isEnabled !== false,
+        kind: column.kind === 'social' ? 'social' : 'links',
+        social: (column.social ?? []).map((link) => ({
+          network: link.network,
+          href: link.href,
+        })),
       })),
       texts: { ...layout.footer.texts },
     },
@@ -243,6 +266,108 @@ export function removeLink(layout: MenuLayout, columnIndex: number, linkIndex: n
   }));
 }
 
+export function createFooterColumn(): FooterColumn {
+  return { title: '', links: [], isEnabled: true, kind: 'links', social: [] };
+}
+
+export function createFooterSocialColumn(): FooterColumn {
+  return {
+    title: 'رسانه های خبری ما',
+    links: [],
+    isEnabled: true,
+    kind: 'social',
+    social: [],
+  };
+}
+
+/** Appends a column of the given kind, capped by max columns and one social column. */
+export function addFooterColumn(layout: MenuLayout, kind: FooterColumnKind): MenuLayout {
+  const columns = layout.footer.columns;
+
+  if (columns.length >= FOOTER_COLUMNS_MAX) {
+    return layout;
+  }
+
+  if (kind === 'social' && columns.some((column) => column.kind === 'social')) {
+    return layout;
+  }
+
+  return {
+    ...layout,
+    footer: {
+      ...layout.footer,
+      columns: [...columns, kind === 'social' ? createFooterSocialColumn() : createFooterColumn()],
+    },
+  };
+}
+
+export function removeFooterColumn(layout: MenuLayout, columnIndex: number): MenuLayout {
+  if (columnIndex < 0 || columnIndex >= layout.footer.columns.length) {
+    return layout;
+  }
+
+  return {
+    ...layout,
+    footer: {
+      ...layout.footer,
+      columns: layout.footer.columns.filter((_, index) => index !== columnIndex),
+    },
+  };
+}
+
+export function moveFooterColumn(layout: MenuLayout, from: number, to: number): MenuLayout {
+  const columns = layout.footer.columns;
+
+  if (from === to || from < 0 || to < 0 || from >= columns.length || to >= columns.length) {
+    return layout;
+  }
+
+  const next = columns.slice();
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+
+  return { ...layout, footer: { ...layout.footer, columns: next } };
+}
+
+export function setColumnEnabled(
+  layout: MenuLayout,
+  columnIndex: number,
+  isEnabled: boolean,
+): MenuLayout {
+  return mapFooterColumn(layout, columnIndex, (column) => ({ ...column, isEnabled }));
+}
+
+/** The saved href for one network, or an empty string when that icon is hidden. */
+export function socialHref(column: FooterColumn, network: FooterSocialNetwork): string {
+  return column.social.find((link) => link.network === network)?.href ?? '';
+}
+
+/** Sets one network URL; clearing the field removes the entry so its icon hides. */
+export function setSocialHref(
+  layout: MenuLayout,
+  columnIndex: number,
+  network: FooterSocialNetwork,
+  href: string,
+): MenuLayout {
+  return mapFooterColumn(layout, columnIndex, (column) => {
+    const value = href ?? '';
+    const exists = column.social.some((link) => link.network === network);
+    let social: readonly FooterSocialLink[];
+
+    if (value.trim() === '') {
+      social = column.social.filter((link) => link.network !== network);
+    } else if (exists) {
+      social = column.social.map((link) =>
+        link.network === network ? { ...link, href: value } : link,
+      );
+    } else {
+      social = [...column.social, { network, href: value }];
+    }
+
+    return { ...column, social };
+  });
+}
+
 export function setFooterText(
   layout: MenuLayout,
   field: FooterTextField,
@@ -281,8 +406,25 @@ export function footerLinkHrefKey(columnIndex: number, linkIndex: number): strin
   return `footer.columns[${columnIndex}].links[${linkIndex}].href`;
 }
 
+export function footerKindKey(columnIndex: number): string {
+  return `footer.columns[${columnIndex}].kind`;
+}
+
+export function footerSocialHrefKey(columnIndex: number, network: FooterSocialNetwork): string {
+  return `footer.columns[${columnIndex}].social.${network}.href`;
+}
+
 export function footerTextKey(field: FooterTextField): string {
   return `footer.texts.${field}`;
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.host.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 /** Client-side field errors keyed exactly like the unified server `fields`. */
@@ -314,9 +456,11 @@ export function menusErrors(layout: MenuLayout): Readonly<Record<string, string>
     }
   });
 
-  if (layout.footer.columns.length !== FOOTER_COLUMN_COUNT) {
-    errors['footer.columns'] = `فوتر باید دقیقاً ${FOOTER_COLUMN_COUNT} ستون داشته باشد.`;
+  if (layout.footer.columns.length > FOOTER_COLUMNS_MAX) {
+    errors['footer.columns'] = `فوتر حداکثر ${FOOTER_COLUMNS_MAX} ستون داشته باشد.`;
   }
+
+  let seenSocialColumn = false;
 
   layout.footer.columns.forEach((column, columnIndex) => {
     const title = column.title.trim();
@@ -325,6 +469,50 @@ export function menusErrors(layout: MenuLayout): Readonly<Record<string, string>
       errors[footerTitleKey(columnIndex)] = 'تیتر ستون الزامی است.';
     } else if (title.length > FOOTER_TITLE_MAX) {
       errors[footerTitleKey(columnIndex)] = `تیتر ستون حداکثر ${FOOTER_TITLE_MAX} کاراکتر باشد.`;
+    }
+
+    if (column.kind !== 'links' && column.kind !== 'social') {
+      errors[footerKindKey(columnIndex)] = 'نوع ستون فوتر معتبر نیست.';
+      return;
+    }
+
+    if (column.kind === 'social') {
+      if (seenSocialColumn) {
+        errors[footerKindKey(columnIndex)] = 'فقط یک ستون شبکه‌های اجتماعی مجاز است.';
+      }
+      seenSocialColumn = true;
+
+      if (column.links.length > 0) {
+        errors[`footer.columns[${columnIndex}].links`] =
+          'ستون شبکه‌های اجتماعی لینک منو نمی‌پذیرد.';
+      }
+
+      const seenNetworks = new Set<FooterSocialNetwork>();
+
+      for (const link of column.social) {
+        if (seenNetworks.has(link.network)) {
+          errors[footerSocialHrefKey(columnIndex, link.network)] =
+            'هر شبکهٔ اجتماعی فقط یک لینک داشته باشد.';
+          continue;
+        }
+
+        seenNetworks.add(link.network);
+        const href = link.href.trim();
+
+        if (href.length === 0) {
+          continue;
+        }
+
+        if (href.length > FOOTER_SOCIAL_HREF_MAX) {
+          errors[footerSocialHrefKey(columnIndex, link.network)] =
+            `لینک شبکهٔ اجتماعی حداکثر ${FOOTER_SOCIAL_HREF_MAX} کاراکتر باشد.`;
+        } else if (!isHttpUrl(href)) {
+          errors[footerSocialHrefKey(columnIndex, link.network)] =
+            'لینک شبکهٔ اجتماعی باید با http:// یا https:// شروع شود.';
+        }
+      }
+
+      return;
     }
 
     if (column.links.length > FOOTER_LINKS_MAX) {
@@ -371,7 +559,10 @@ export function menusSignature(layout: MenuLayout): string {
     header: layout.header.items.map((item) => [item.label.trim(), item.href.trim(), item.icon]),
     footer: layout.footer.columns.map((column) => [
       column.title.trim(),
+      column.isEnabled !== false,
+      column.kind === 'social' ? 'social' : 'links',
       column.links.map((link) => [link.label.trim(), link.href.trim()]),
+      FOOTER_SOCIAL_NETWORKS.map(({ network }) => [network, socialHref(column, network).trim()]),
     ]),
     texts: FOOTER_TEXT_FIELDS.map((field) => layout.footer.texts[field.key].trim()),
   });
@@ -381,7 +572,7 @@ export function isMenusDirty(baseline: MenuLayout | null, current: MenuLayout): 
   return baseline !== null && menusSignature(baseline) !== menusSignature(current);
 }
 
-/** Trimmed copy the unified PUT endpoint receives. */
+/** Trimmed copy the unified PUT endpoint receives; empty social links are omitted. */
 export function toMenusPayload(layout: MenuLayout): MenuLayout {
   return {
     header: {
@@ -392,13 +583,27 @@ export function toMenusPayload(layout: MenuLayout): MenuLayout {
       })),
     },
     footer: {
-      columns: layout.footer.columns.map((column) => ({
-        title: column.title.trim(),
-        links: column.links.map((link) => ({
-          label: link.label.trim(),
-          href: link.href.trim(),
-        })),
-      })),
+      columns: layout.footer.columns.map((column) => {
+        const isSocial = column.kind === 'social';
+
+        return {
+          title: column.title.trim(),
+          links: isSocial
+            ? []
+            : column.links.map((link) => ({
+                label: link.label.trim(),
+                href: link.href.trim(),
+              })),
+          isEnabled: column.isEnabled !== false,
+          kind: isSocial ? ('social' as const) : ('links' as const),
+          social: isSocial
+            ? FOOTER_SOCIAL_NETWORKS.flatMap(({ network }) => {
+                const href = socialHref(column, network).trim();
+                return href.length === 0 ? [] : [{ network, href }];
+              })
+            : [],
+        };
+      }),
       texts: {
         hours: layout.footer.texts.hours.trim(),
         aboutTitle: layout.footer.texts.aboutTitle.trim(),

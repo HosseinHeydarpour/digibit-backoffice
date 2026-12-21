@@ -98,10 +98,10 @@ const MENUS: MenuLayout = {
   header: { items: [{ label: 'صفحه اصلی', href: '/', icon: 'home' }] },
   footer: {
     columns: [
-      { title: 'راهنما', links: [] },
-      { title: 'قوانین', links: [] },
-      { title: 'درباره', links: [] },
-      { title: 'حساب', links: [] },
+      { title: 'راهنما', links: [], isEnabled: true, kind: 'links', social: [] },
+      { title: 'قوانین', links: [], isEnabled: true, kind: 'links', social: [] },
+      { title: 'درباره', links: [], isEnabled: true, kind: 'links', social: [] },
+      { title: 'حساب', links: [], isEnabled: true, kind: 'links', social: [] },
     ],
     texts: {
       hours: 'هفت روز هفته پاسخگو هستیم.',

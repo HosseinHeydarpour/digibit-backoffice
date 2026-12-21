@@ -21,10 +21,16 @@ const LAYOUT: MenuLayout = {
   header: { items: [{ label: 'صفحه اصلی', href: '/', icon: 'home' }] },
   footer: {
     columns: [
-      { title: 'راهنما', links: [{ label: 'سوالات', href: '/faq' }] },
-      { title: 'قوانین', links: [] },
-      { title: 'درباره', links: [] },
-      { title: 'حساب', links: [] },
+      {
+        title: 'راهنما',
+        links: [{ label: 'سوالات', href: '/faq' }],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
+      },
+      { title: 'قوانین', links: [], isEnabled: true, kind: 'links', social: [] },
+      { title: 'درباره', links: [], isEnabled: true, kind: 'links', social: [] },
+      { title: 'حساب', links: [], isEnabled: true, kind: 'links', social: [] },
     ],
     texts: TEXTS,
   },

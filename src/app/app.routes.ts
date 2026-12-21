@@ -181,7 +181,7 @@ export const routes: Routes = [
           import('@features/banners/banners.routes').then((m) => m.BANNERS_ROUTES),
       },
       { path: 'banners', redirectTo: 'editor', pathMatch: 'full' },
-      // Footer editor: four columns of headings and link targets, saved as a
+      // Footer editor: ordered menu columns plus one social column, saved as a
       // single layout. Viewing needs content.view; saving needs content.manage.
       {
         path: 'menus',

@@ -11,6 +11,8 @@ import { ToastService } from '@core/services/toast';
 import { ApiError } from '@shared/models';
 import type { SelectOption } from '@shared/models';
 import type {
+  FooterColumnKind,
+  FooterSocialNetwork,
   FooterTextField,
   MenuIcon,
   MenuLayout,
@@ -19,11 +21,13 @@ import type {
 import { MenusService } from '@shared/services/menus';
 import {
   EMPTY_FOOTER_TEXTS,
+  addFooterColumn,
   addHeaderItem,
   addLink,
   cloneMenus,
   footerLinkHrefKey,
   footerLinkLabelKey,
+  footerSocialHrefKey,
   footerTextKey,
   footerTitleKey,
   headerHrefKey,
@@ -32,9 +36,12 @@ import {
   isMenusDirty,
   linkTargetOptions,
   menusErrors,
+  moveFooterColumn,
   moveHeaderItem,
+  removeFooterColumn,
   removeHeaderItem,
   removeLink,
+  setColumnEnabled,
   setColumnTitle,
   setFooterText,
   setHeaderHref,
@@ -42,6 +49,7 @@ import {
   setHeaderLabel,
   setLinkHref,
   setLinkLabel,
+  setSocialHref,
   toMenusPayload,
 } from '@shared/utils/menu-layout';
 
@@ -303,6 +311,78 @@ export class MenusDraft {
   setColumnTitle(columnIndex: number, value: string): void {
     this.layout.set(setColumnTitle(this.layout(), columnIndex, value));
     this.clearServerError(footerTitleKey(columnIndex));
+    this.saveError.set(null);
+  }
+
+  setColumnEnabled(columnIndex: number, isEnabled: boolean): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    this.layout.set(setColumnEnabled(this.layout(), columnIndex, isEnabled));
+    this.serverErrors.set({});
+    this.saveError.set(null);
+  }
+
+  addColumn(kind: FooterColumnKind): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    const current = this.layout();
+    const next = addFooterColumn(current, kind);
+
+    if (next === current) {
+      return;
+    }
+
+    this.layout.set(next);
+    this.serverErrors.set({});
+    this.saveError.set(null);
+  }
+
+  removeColumn(columnIndex: number): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    const current = this.layout();
+    const next = removeFooterColumn(current, columnIndex);
+
+    if (next === current) {
+      return;
+    }
+
+    this.layout.set(next);
+    this.serverErrors.set({});
+    this.saveError.set(null);
+  }
+
+  moveColumn(from: number, to: number): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    const current = this.layout();
+    const next = moveFooterColumn(current, from, to);
+
+    if (next === current) {
+      return;
+    }
+
+    this.layout.set(next);
+    this.serverErrors.set({});
+    this.saveError.set(null);
+  }
+
+  setSocialHref(columnIndex: number, network: FooterSocialNetwork, value: string): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    this.layout.set(setSocialHref(this.layout(), columnIndex, network, value ?? ''));
+    this.touch(footerSocialHrefKey(columnIndex, network));
+    this.clearServerError(footerSocialHrefKey(columnIndex, network));
     this.saveError.set(null);
   }
 

@@ -33,13 +33,31 @@ const LAYOUT: MenuLayout = {
           { label: 'نحوه ثبت سفارش', href: '/faq' },
           { label: 'تماس با ما', href: '/contact' },
         ],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
       },
       {
         title: 'قوانین و پرسش‌ها',
         links: [{ label: 'حریم خصوصی', href: '/page/privacy' }],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
       },
-      { title: 'درباره ما', links: [{ label: 'وبلاگ', href: '/blog' }] },
-      { title: 'حساب کاربری', links: [{ label: 'سبد خرید', href: '/cart' }] },
+      {
+        title: 'درباره ما',
+        links: [{ label: 'وبلاگ', href: '/blog' }],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
+      },
+      {
+        title: 'حساب کاربری',
+        links: [{ label: 'سبد خرید', href: '/cart' }],
+        isEnabled: true,
+        kind: 'links',
+        social: [],
+      },
     ],
     texts: TEXTS,
   },
@@ -388,5 +406,133 @@ describe('MenuManager', () => {
     const element = mount();
 
     expect(element.textContent).toContain('منویی ثبت نشده است.');
+  });
+
+  it('adds, edits, disables and removes footer columns including the social column', () => {
+    const element = mount('footer');
+
+    click('[data-footer-add-column]');
+    expect(element.querySelectorAll('[data-footer-column]')).toHaveLength(5);
+    expect(input('[data-footer-title]', 4).value).toBe('');
+    click('[data-footer-remove-column]', 4);
+    expect(element.querySelectorAll('[data-footer-column]')).toHaveLength(4);
+
+    click('[data-footer-add-social]');
+    expect(element.querySelectorAll('[data-footer-column]')).toHaveLength(5);
+    const socialCard = element.querySelector<HTMLElement>('[data-footer-kind="social"]')!;
+    expect(socialCard).not.toBeNull();
+    expect(socialCard.querySelectorAll('[data-footer-social-input]')).toHaveLength(6);
+    expect(socialCard.textContent).toContain('اینستاگرام');
+    expect(element.querySelector<HTMLButtonElement>('[data-footer-add-social]')!.disabled).toBe(
+      true,
+    );
+
+    const instagram = element.querySelector<HTMLInputElement>(
+      '[data-footer-social-input="instagram"]',
+    )!;
+    instagram.value = 'https://instagram.com/digibit';
+    instagram.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const telegram = element.querySelector<HTMLInputElement>(
+      '[data-footer-social-input="telegram"]',
+    )!;
+    telegram.value = 'https://t.me/digibit';
+    telegram.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(component.layout().footer.columns[4].social).toEqual([
+      { network: 'instagram', href: 'https://instagram.com/digibit' },
+      { network: 'telegram', href: 'https://t.me/digibit' },
+    ]);
+
+    const enabledToggle = element.querySelector<HTMLInputElement>(
+      '[data-footer-enabled="4"] input[type="checkbox"]',
+    )!;
+    expect(enabledToggle).not.toBeNull();
+    expect(enabledToggle.disabled).toBe(false);
+    enabledToggle.click();
+    fixture.detectChanges();
+    const disabledCard = element.querySelector<HTMLElement>('[data-footer-column="4"]')!;
+    expect(component.layout().footer.columns[4].isEnabled).toBe(false);
+    expect(disabledCard.classList.contains('opacity-60')).toBe(true);
+    expect(disabledCard.textContent).toContain('غیرفعال');
+
+    element
+      .querySelector<HTMLInputElement>('[data-footer-enabled="4"] input[type="checkbox"]')!
+      .click();
+    fixture.detectChanges();
+    expect(component.layout().footer.columns[4].isEnabled).toBe(true);
+
+    component.save();
+    expect(stub.saveCalls).toHaveLength(1);
+    expect(stub.saveCalls[0].footer.columns[4]).toEqual({
+      title: 'رسانه های خبری ما',
+      links: [],
+      isEnabled: true,
+      kind: 'social',
+      social: [
+        { network: 'instagram', href: 'https://instagram.com/digibit' },
+        { network: 'telegram', href: 'https://t.me/digibit' },
+      ],
+    });
+  });
+
+  it('reorders footer columns by drag and keeps the new order in the payload', () => {
+    const element = mount('footer');
+    expect(element.querySelectorAll('[data-footer-column-drag-handle]')).toHaveLength(4);
+    const titlesBefore = Array.from(
+      element.querySelectorAll<HTMLInputElement>('[data-footer-title]'),
+    ).map((field) => field.value);
+
+    component.onFooterDrop({ previousIndex: 0, currentIndex: 2 } as never);
+    fixture.detectChanges();
+
+    const titlesAfter = Array.from(
+      element.querySelectorAll<HTMLInputElement>('[data-footer-title]'),
+    ).map((field) => field.value);
+    expect(titlesAfter).toEqual([
+      titlesBefore[1],
+      titlesBefore[2],
+      titlesBefore[0],
+      titlesBefore[3],
+    ]);
+    expect(component.dirty()).toBe(true);
+
+    component.save();
+    expect(stub.saveCalls[0].footer.columns.map((column) => column.title)).toEqual(titlesAfter);
+  });
+
+  it('validates social URLs and maps server social errors to the network field', () => {
+    const element = mount('footer');
+    click('[data-footer-add-social]');
+    const instagram = element.querySelector<HTMLInputElement>(
+      '[data-footer-social-input="instagram"]',
+    )!;
+
+    instagram.value = 'instagram.com/digibit';
+    instagram.dispatchEvent(new Event('input'));
+    instagram.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain(
+      'لینک شبکهٔ اجتماعی باید با http:// یا https:// شروع شود.',
+    );
+    component.save();
+    expect(stub.saveCalls).toHaveLength(0);
+    expect(component.saveError()).toBe('خطاهای فرم را برطرف کنید.');
+
+    instagram.value = 'https://instagram.com/digibit';
+    instagram.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(element.textContent).not.toContain(
+      'لینک شبکهٔ اجتماعی باید با http:// یا https:// شروع شود.',
+    );
+
+    stub.saveError = new ApiError('VALIDATION', 'منوها معتبر نیستند.', 422, {
+      'footer.columns[4].social.instagram.href': ['این لینک پذیرفته نشد.'],
+    });
+    component.save();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('این لینک پذیرفته نشد.');
   });
 });

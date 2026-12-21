@@ -50,8 +50,8 @@ this.menus.linkTargets().subscribe((targets) => {
 
 - **یک endpoint برای ذخیره.** هدر، ستون‌های فوتر و متن‌های ثابت فوتر با هم در یک درخواست ذخیره
   می‌شوند تا ذخیرهٔ نیمه‌کاره رخ ندهد؛ اعتبارسنجی ساختاری در سرور و کلاینت یکی است و خطاها با
-  کلیدهای `header.items[i].field`، `footer.columns[i].links[j].field` و `footer.texts.field`
-  برمی‌گردند.
+  کلیدهای `header.items[i].field`، `footer.columns[i].links[j].field`،
+  `footer.columns[i].social.network.href` و `footer.texts.field` برمی‌گردند.
 - **فهرست مقصدها از فروشگاه.** فهرست صفحه‌ها از همان endpoint مشترک بنرها و منوها می‌آید و
   فقط مقصدهای زنده را برمی‌گرداند؛ اگر این درخواست شکست بخورد، ویرایشگر به مسیرهای اصلی و
   آدرس فعلی هر آیتم تکیه می‌کند.
@@ -61,8 +61,8 @@ this.menus.linkTargets().subscribe((targets) => {
 
 - **One endpoint for saving.** Header, footer columns and static footer texts travel in one
   request so a save cannot apply only half the menus; server and client validate the same shape
-  and errors are keyed by `header.items[i].field`, `footer.columns[i].links[j].field` and
-  `footer.texts.field`.
+  and errors are keyed by `header.items[i].field`, `footer.columns[i].links[j].field`,
+  `footer.columns[i].social.network.href` and `footer.texts.field`.
 - **Targets come from the storefront.** The page list is the shared banners/menus target
   endpoint and only contains live destinations; if it fails, the editor falls back to the main
   routes and each item's current href.

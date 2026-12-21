@@ -2,14 +2,18 @@ import type { MenuIcon, MenuLayout } from '../models/menu.model';
 
 import {
   HEADER_ITEMS_MAX,
+  FOOTER_COLUMNS_MAX,
   FOOTER_LINKS_MAX,
   MENU_ICON_OPTIONS,
   MENU_ICON_PATHS,
+  addFooterColumn,
   addHeaderItem,
   addLink,
   cloneMenus,
+  footerKindKey,
   footerLinkHrefKey,
   footerLinkLabelKey,
+  footerSocialHrefKey,
   footerTitleKey,
   headerHrefKey,
   headerIconKey,
@@ -18,9 +22,12 @@ import {
   isMenusDirty,
   linkTargetOptions,
   menusErrors,
+  moveFooterColumn,
   moveHeaderItem,
+  removeFooterColumn,
   removeHeaderItem,
   removeLink,
+  setColumnEnabled,
   setColumnTitle,
   setFooterText,
   setHeaderHref,
@@ -28,6 +35,8 @@ import {
   setHeaderLabel,
   setLinkHref,
   setLinkLabel,
+  setSocialHref,
+  socialHref,
   toMenusPayload,
 } from './menu-layout';
 
@@ -41,10 +50,34 @@ function layout(): MenuLayout {
     },
     footer: {
       columns: [
-        { title: 'راهنما', links: [{ label: 'سوالات', href: '/faq' }] },
-        { title: 'قوانین', links: [{ label: 'حریم خصوصی', href: '/page/privacy' }] },
-        { title: 'درباره', links: [{ label: 'تماس', href: '/contact' }] },
-        { title: 'حساب', links: [{ label: 'سبد خرید', href: '/cart' }] },
+        {
+          title: 'راهنما',
+          links: [{ label: 'سوالات', href: '/faq' }],
+          isEnabled: true,
+          kind: 'links',
+          social: [],
+        },
+        {
+          title: 'قوانین',
+          links: [{ label: 'حریم خصوصی', href: '/page/privacy' }],
+          isEnabled: true,
+          kind: 'links',
+          social: [],
+        },
+        {
+          title: 'درباره',
+          links: [{ label: 'تماس', href: '/contact' }],
+          isEnabled: true,
+          kind: 'links',
+          social: [],
+        },
+        {
+          title: 'حساب',
+          links: [{ label: 'سبد خرید', href: '/cart' }],
+          isEnabled: true,
+          kind: 'links',
+          social: [],
+        },
       ],
       texts: texts(),
     },
@@ -133,10 +166,28 @@ describe('menu-layout', () => {
       },
       footer: {
         columns: [
-          { title: ' ', links: [{ label: '', href: '' }] },
-          { title: 'x'.repeat(81), links: [{ label: 'لینک', href: 'https://example.com' }] },
-          { title: 'درباره', links: [{ label: 'ی'.repeat(81), href: '/about' }] },
-          { title: 'حساب', links: [] },
+          {
+            title: ' ',
+            links: [{ label: '', href: '' }],
+            isEnabled: true,
+            kind: 'links',
+            social: [],
+          },
+          {
+            title: 'x'.repeat(81),
+            links: [{ label: 'لینک', href: 'https://example.com' }],
+            isEnabled: true,
+            kind: 'links',
+            social: [],
+          },
+          {
+            title: 'درباره',
+            links: [{ label: 'ی'.repeat(81), href: '/about' }],
+            isEnabled: true,
+            kind: 'links',
+            social: [],
+          },
+          { title: 'حساب', links: [], isEnabled: true, kind: 'links', social: [] },
         ],
         texts: { ...texts(), credit: ' ' },
       },
@@ -157,14 +208,91 @@ describe('menu-layout', () => {
     expect(menusErrors(layout())).toEqual({});
   });
 
-  it('rejects footer shapes that do not have four columns', () => {
+  it('caps footer columns at six and allows only one social column', () => {
     const source = layout();
-    const errors = menusErrors({
+    const tooMany: MenuLayout = {
       ...source,
-      footer: { columns: source.footer.columns.slice(0, 3), texts: source.footer.texts },
+      footer: {
+        ...source.footer,
+        columns: [
+          ...source.footer.columns,
+          { title: 'الف', links: [], isEnabled: true, kind: 'links', social: [] },
+          { title: 'ب', links: [], isEnabled: true, kind: 'links', social: [] },
+          { title: 'ج', links: [], isEnabled: true, kind: 'links', social: [] },
+        ],
+      },
+    };
+
+    expect(menusErrors(tooMany)['footer.columns']).toContain(String(FOOTER_COLUMNS_MAX));
+
+    const duplicateSocial: MenuLayout = {
+      ...source,
+      footer: {
+        ...source.footer,
+        columns: [
+          ...source.footer.columns,
+          { title: 'رسانه', links: [], isEnabled: true, kind: 'social', social: [] },
+          { title: 'رسانه دوم', links: [], isEnabled: true, kind: 'social', social: [] },
+        ],
+      },
+    };
+
+    expect(menusErrors(duplicateSocial)[footerKindKey(5)]).toBeTruthy();
+  });
+
+  it('adds, disables, moves and removes footer columns', () => {
+    const source = layout();
+    const withSocial = addFooterColumn(source, 'social');
+
+    expect(withSocial.footer.columns).toHaveLength(5);
+    expect(withSocial.footer.columns[4].kind).toBe('social');
+    expect(withSocial.footer.columns[4].title).toBe('رسانه های خبری ما');
+    expect(addFooterColumn(withSocial, 'social')).toBe(withSocial);
+
+    const disabled = setColumnEnabled(withSocial, 1, false);
+    expect(disabled.footer.columns[1].isEnabled).toBe(false);
+    expect(source.footer.columns[1].isEnabled).toBe(true);
+
+    const moved = moveFooterColumn(disabled, 4, 0);
+    expect(moved.footer.columns[0].kind).toBe('social');
+    expect(removeFooterColumn(moved, 0).footer.columns).toHaveLength(4);
+
+    let full = layout();
+    for (let index = 0; index < FOOTER_COLUMNS_MAX + 2; index++) {
+      full = addFooterColumn(full, 'links');
+    }
+    expect(full.footer.columns).toHaveLength(FOOTER_COLUMNS_MAX);
+    expect(addFooterColumn(full, 'links')).toBe(full);
+    expect(moveFooterColumn(source, 0, 9)).toBe(source);
+    expect(removeFooterColumn(source, 9)).toBe(source);
+  });
+
+  it('sets and clears social hrefs and omits empty links from the payload', () => {
+    let current = addFooterColumn(layout(), 'social');
+    current = setSocialHref(current, 4, 'telegram', ' https://t.me/digibit ');
+    current = setSocialHref(current, 4, 'instagram', 'https://instagram.com/digibit');
+
+    expect(socialHref(current.footer.columns[4], 'telegram')).toBe(' https://t.me/digibit ');
+    expect(menusErrors(current)).toEqual({});
+
+    const payload = toMenusPayload(current);
+    expect(payload.footer.columns[4]).toEqual({
+      title: 'رسانه های خبری ما',
+      links: [],
+      isEnabled: true,
+      kind: 'social',
+      social: [
+        { network: 'instagram', href: 'https://instagram.com/digibit' },
+        { network: 'telegram', href: 'https://t.me/digibit' },
+      ],
     });
 
-    expect(errors['footer.columns']).toContain('4');
+    const cleared = setSocialHref(current, 4, 'telegram', '');
+    expect(socialHref(cleared.footer.columns[4], 'telegram')).toBe('');
+
+    const invalid = setSocialHref(current, 4, 'bale', 'javascript:alert(1)');
+    expect(menusErrors(invalid)[footerSocialHrefKey(4, 'bale')]).toBeTruthy();
+    expect(isMenusDirty(current, cleared)).toBe(true);
   });
 
   it('compares trimmed signatures for dirty state', () => {
@@ -185,7 +313,11 @@ describe('menu-layout', () => {
       footer: {
         columns: layout().footer.columns.map((column, index) =>
           index === 0
-            ? { title: ' راهنما ', links: [{ label: ' سوالات ', href: ' /faq ' }] }
+            ? {
+                ...column,
+                title: ' راهنما ',
+                links: [{ label: ' سوالات ', href: ' /faq ' }],
+              }
             : column,
         ),
         texts: { ...texts(), credit: ' طراحی و توسعه ' },
@@ -196,6 +328,9 @@ describe('menu-layout', () => {
     expect(payload.footer.columns[0]).toEqual({
       title: 'راهنما',
       links: [{ label: 'سوالات', href: '/faq' }],
+      isEnabled: true,
+      kind: 'links',
+      social: [],
     });
     expect(payload.footer.texts.credit).toBe('طراحی و توسعه');
   });

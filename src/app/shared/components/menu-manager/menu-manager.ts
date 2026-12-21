@@ -13,12 +13,20 @@ import { FormsModule } from '@angular/forms';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import type { SelectOption } from '@shared/models';
-import type { FooterTextField, MenuIcon } from '@shared/models/menu.model';
+import type {
+  FooterColumn,
+  FooterColumnKind,
+  FooterSocialNetwork,
+  FooterTextField,
+  MenuIcon,
+} from '@shared/models/menu.model';
 import { MenusDraft } from '@shared/services/menus-draft';
 import {
-  FOOTER_COLUMN_COUNT,
+  FOOTER_COLUMNS_MAX,
   FOOTER_LINKS_MAX,
   FOOTER_LINK_LABEL_MAX,
+  FOOTER_SOCIAL_HREF_MAX,
+  FOOTER_SOCIAL_NETWORKS,
   FOOTER_TEXT_FIELDS,
   FOOTER_TEXT_LIMITS,
   FOOTER_TITLE_MAX,
@@ -26,19 +34,23 @@ import {
   HEADER_LABEL_MAX,
   MENU_ICON_OPTIONS,
   MENU_ICON_PATHS,
+  footerKindKey,
   footerLinkHrefKey,
   footerLinkLabelKey,
+  footerSocialHrefKey,
   footerTextKey,
   footerTitleKey,
   headerHrefKey,
   headerIconKey,
   headerLabelKey,
+  socialHref as socialHrefFor,
 } from '@shared/utils/menu-layout';
 import { PrimeTemplate } from 'primeng/api';
 import { ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 
 export type MenuTab = 'header' | 'footer';
 
@@ -62,6 +74,7 @@ export type MenuTab = 'header' | 'footer';
     PrimeTemplate,
     Select,
     Textarea,
+    ToggleSwitch,
   ],
   templateUrl: './menu-manager.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,16 +90,20 @@ export class MenuManager implements OnInit {
 
   readonly headerItemsMax = HEADER_ITEMS_MAX;
   readonly headerLabelMax = HEADER_LABEL_MAX;
-  readonly columnCount = FOOTER_COLUMN_COUNT;
+  readonly columnsMax = FOOTER_COLUMNS_MAX;
   readonly titleMax = FOOTER_TITLE_MAX;
   readonly linkLabelMax = FOOTER_LINK_LABEL_MAX;
   readonly linksMax = FOOTER_LINKS_MAX;
+  readonly socialHrefMax = FOOTER_SOCIAL_HREF_MAX;
+  readonly socialNetworks = FOOTER_SOCIAL_NETWORKS;
   readonly headerLabelKey = headerLabelKey;
   readonly headerHrefKey = headerHrefKey;
   readonly headerIconKey = headerIconKey;
   readonly footerTitleKey = footerTitleKey;
+  readonly footerKindKey = footerKindKey;
   readonly footerLinkLabelKey = footerLinkLabelKey;
   readonly footerLinkHrefKey = footerLinkHrefKey;
+  readonly footerSocialHrefKey = footerSocialHrefKey;
   readonly footerTextKey = footerTextKey;
 
   readonly iconOptions: SelectOption<MenuIcon>[] = MENU_ICON_OPTIONS.map((option) => ({
@@ -200,6 +217,34 @@ export class MenuManager implements OnInit {
 
   onFooterTitle(columnIndex: number, value: string): void {
     this.draft.setColumnTitle(columnIndex, value);
+  }
+
+  onFooterEnabled(columnIndex: number, isEnabled: boolean): void {
+    this.draft.setColumnEnabled(columnIndex, isEnabled);
+  }
+
+  onAddFooterColumn(kind: FooterColumnKind): void {
+    this.draft.addColumn(kind);
+  }
+
+  onRemoveFooterColumn(columnIndex: number): void {
+    this.draft.removeColumn(columnIndex);
+  }
+
+  onFooterDrop(event: CdkDragDrop<unknown>): void {
+    this.draft.moveColumn(event.previousIndex, event.currentIndex);
+  }
+
+  hasSocialColumn(): boolean {
+    return this.layout().footer.columns.some((column) => column.kind === 'social');
+  }
+
+  socialHref(column: FooterColumn, network: FooterSocialNetwork): string {
+    return socialHrefFor(column, network);
+  }
+
+  onSocialHref(columnIndex: number, network: FooterSocialNetwork, value: string): void {
+    this.draft.setSocialHref(columnIndex, network, value);
   }
 
   onFooterLabel(columnIndex: number, linkIndex: number, value: string): void {

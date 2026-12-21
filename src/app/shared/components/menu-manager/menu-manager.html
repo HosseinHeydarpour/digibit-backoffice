@@ -443,183 +443,368 @@
           </div>
         </section>
 
-        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          @for (column of layout().footer.columns; track $index; let ci = $index) {
-            <section
-              class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
-              [attr.data-footer-column]="ci"
-              [attr.aria-label]="'ستون ' + (ci + 1) + ' فوتر'"
-            >
-              <div class="mb-4">
-                <label
-                  [attr.for]="'footer-column-' + ci + '-title'"
-                  class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
-                >
-                  تیتر ستون
-                </label>
-                <input
-                  pInputText
-                  [id]="'footer-column-' + ci + '-title'"
-                  type="text"
-                  class="w-full"
-                  [value]="column.title"
-                  [attr.maxlength]="titleMax"
-                  [disabled]="!canManage()"
-                  (input)="onFooterTitle(ci, $any($event.target).value)"
-                  (blur)="touch(footerTitleKey(ci))"
-                  [attr.aria-invalid]="issue(footerTitleKey(ci)) !== null"
-                  [attr.aria-describedby]="
-                    issue(footerTitleKey(ci)) !== null ? 'footer-title-error-' + ci : null
-                  "
-                  placeholder="تیتر ستون"
-                  data-footer-title
-                />
-                @if (issue(footerTitleKey(ci)); as message) {
-                  <p
-                    [id]="'footer-title-error-' + ci"
-                    role="alert"
-                    class="mt-1 text-xs text-red-600 dark:text-red-400"
-                  >
-                    {{ message }}
-                  </p>
-                }
-              </div>
+        <div class="flex flex-wrap items-center justify-between gap-2" data-footer-columns-toolbar>
+          <div>
+            <h2 class="text-sm font-bold text-gray-900 dark:text-white">ستون‌های فوتر</h2>
+            <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+              ترتیب ستون‌ها را با دستگیره تغییر دهید؛ ستون‌ها را می‌توانید موقتاً غیرفعال یا حذف
+              کنید.
+            </p>
+          </div>
+          @if (canManage()) {
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                pButton
+                type="button"
+                [text]="true"
+                size="small"
+                [disabled]="layout().footer.columns.length >= columnsMax"
+                (click)="onAddFooterColumn('links')"
+                class="min-h-9 max-sm:min-h-11"
+                data-footer-add-column
+              >
+                <i class="pi pi-plus text-xs" aria-hidden="true"></i>
+                افزودن ستون
+              </button>
+              <button
+                pButton
+                type="button"
+                [text]="true"
+                size="small"
+                [disabled]="layout().footer.columns.length >= columnsMax || hasSocialColumn()"
+                (click)="onAddFooterColumn('social')"
+                class="min-h-9 max-sm:min-h-11"
+                data-footer-add-social
+              >
+                <i class="pi pi-share-alt text-xs" aria-hidden="true"></i>
+                افزودن ستون رسانه‌ها
+              </button>
+            </div>
+          }
+        </div>
 
-              <div class="space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-medium text-gray-700 dark:text-gray-300">
-                    منوهای این ستون
-                  </span>
+        @if (layout().footer.columns.length === 0) {
+          <p
+            class="rounded-xl border border-dashed border-gray-300 p-4 text-xs text-gray-500 dark:border-gray-600 dark:text-gray-400"
+          >
+            هنوز ستونی برای فوتر تعریف نشده است.
+          </p>
+        } @else {
+          <div
+            cdkDropList
+            [cdkDropListDisabled]="!canManage()"
+            (cdkDropListDropped)="onFooterDrop($event)"
+            class="grid grid-cols-1 gap-4 xl:grid-cols-2"
+            data-footer-column-list
+          >
+            @for (column of layout().footer.columns; track $index; let ci = $index) {
+              <section
+                cdkDrag
+                [cdkDragDisabled]="!canManage()"
+                class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-opacity dark:border-gray-700 dark:bg-gray-800"
+                [class.opacity-60]="!column.isEnabled"
+                [attr.data-footer-column]="ci"
+                [attr.data-footer-kind]="column.kind"
+                [attr.aria-label]="'ستون ' + (ci + 1) + ' فوتر'"
+              >
+                <div class="mb-3 flex items-center justify-between gap-2">
+                  <div class="flex min-w-0 flex-wrap items-center gap-1">
+                    @if (canManage()) {
+                      <button
+                        cdkDragHandle
+                        type="button"
+                        class="flex h-9 w-9 shrink-0 cursor-grab items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary max-sm:h-11 max-sm:w-11 dark:hover:bg-gray-700"
+                        [attr.aria-label]="
+                          'جابه‌جایی ستون ' + (column.title || 'شماره ' + (ci + 1))
+                        "
+                        data-footer-column-drag-handle
+                      >
+                        <i class="pi pi-bars text-xs" aria-hidden="true"></i>
+                      </button>
+                    }
+                    <span
+                      class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                      [class]="
+                        column.kind === 'social'
+                          ? 'bg-primary/10 text-primary'
+                          : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
+                      "
+                    >
+                      {{ column.kind === 'social' ? 'شبکه‌های اجتماعی' : 'منوی لینک‌ها' }}
+                    </span>
+                    @if (!column.isEnabled) {
+                      <span
+                        class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                      >
+                        غیرفعال
+                      </span>
+                    }
+                  </div>
                   @if (canManage()) {
                     <button
                       pButton
                       type="button"
+                      severity="danger"
                       [text]="true"
                       size="small"
-                      [disabled]="column.links.length >= linksMax"
-                      (click)="onAddFooterLink(ci)"
-                      [attr.aria-label]="'افزودن منو به ستون ' + ci"
+                      (click)="onRemoveFooterColumn(ci)"
+                      [attr.aria-label]="'حذف ستون ' + (column.title || 'شماره ' + (ci + 1))"
                       class="min-h-9 max-sm:min-h-11"
-                      [attr.data-footer-add]="ci"
+                      data-footer-remove-column
                     >
-                      <i class="pi pi-plus text-xs" aria-hidden="true"></i>
-                      افزودن منو
+                      <i class="pi pi-trash text-xs" aria-hidden="true"></i>
                     </button>
                   }
                 </div>
 
-                @if (column.links.length === 0) {
-                  <p
-                    class="rounded-lg border border-dashed border-gray-300 p-3 text-xs text-gray-500 dark:border-gray-600 dark:text-gray-400"
+                <div
+                  class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2 dark:border-gray-700"
+                >
+                  <label
+                    [attr.for]="'footer-column-' + ci + '-enabled'"
+                    class="text-xs font-medium text-gray-700 dark:text-gray-300"
                   >
-                    هنوز منویی در این ستون نیست.
+                    نمایش این ستون در سایت
+                  </label>
+                  <p-toggleswitch
+                    [inputId]="'footer-column-' + ci + '-enabled'"
+                    [ngModel]="column.isEnabled"
+                    (onChange)="onFooterEnabled(ci, $event.checked)"
+                    [disabled]="!canManage()"
+                    [attr.data-footer-enabled]="ci"
+                  />
+                </div>
+
+                @if (issue(footerKindKey(ci)); as message) {
+                  <p role="alert" class="mb-3 text-xs text-red-600 dark:text-red-400">
+                    {{ message }}
                   </p>
-                } @else {
-                  @for (link of column.links; track $index; let li = $index) {
-                    <div
-                      class="grid grid-cols-1 gap-2 rounded-lg border border-gray-200 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start dark:border-gray-700"
-                      [attr.data-footer-link]="ci + '-' + li"
+                }
+
+                <div class="mb-4">
+                  <label
+                    [attr.for]="'footer-column-' + ci + '-title'"
+                    class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
+                  >
+                    تیتر ستون
+                  </label>
+                  <input
+                    pInputText
+                    [id]="'footer-column-' + ci + '-title'"
+                    type="text"
+                    class="w-full"
+                    [value]="column.title"
+                    [attr.maxlength]="titleMax"
+                    [disabled]="!canManage()"
+                    (input)="onFooterTitle(ci, $any($event.target).value)"
+                    (blur)="touch(footerTitleKey(ci))"
+                    [attr.aria-invalid]="issue(footerTitleKey(ci)) !== null"
+                    [attr.aria-describedby]="
+                      issue(footerTitleKey(ci)) !== null ? 'footer-title-error-' + ci : null
+                    "
+                    placeholder="تیتر ستون"
+                    data-footer-title
+                  />
+                  @if (issue(footerTitleKey(ci)); as message) {
+                    <p
+                      [id]="'footer-title-error-' + ci"
+                      role="alert"
+                      class="mt-1 text-xs text-red-600 dark:text-red-400"
                     >
-                      <div class="min-w-0">
-                        <label
-                          [attr.for]="'footer-link-' + ci + '-' + li + '-label'"
-                          class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
-                        >
-                          عنوان منو
-                        </label>
-                        <input
-                          pInputText
-                          [id]="'footer-link-' + ci + '-' + li + '-label'"
-                          type="text"
-                          class="w-full"
-                          [value]="link.label"
-                          [attr.maxlength]="linkLabelMax"
-                          [disabled]="!canManage()"
-                          (input)="onFooterLabel(ci, li, $any($event.target).value)"
-                          (blur)="touch(footerLinkLabelKey(ci, li))"
-                          [attr.aria-invalid]="issue(footerLinkLabelKey(ci, li)) !== null"
-                          [attr.aria-describedby]="
-                            issue(footerLinkLabelKey(ci, li)) !== null
-                              ? 'footer-link-label-error-' + ci + '-' + li
-                              : null
-                          "
-                          placeholder="عنوان منو"
-                          data-footer-link-label
-                        />
-                        @if (issue(footerLinkLabelKey(ci, li)); as message) {
-                          <p
-                            [id]="'footer-link-label-error-' + ci + '-' + li"
-                            role="alert"
-                            class="mt-1 text-xs text-red-600 dark:text-red-400"
-                          >
-                            {{ message }}
-                          </p>
-                        }
-                      </div>
+                      {{ message }}
+                    </p>
+                  }
+                </div>
 
-                      <div class="min-w-0">
-                        <label
-                          [attr.for]="'footer-link-' + ci + '-' + li + '-href'"
-                          class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
-                        >
-                          صفحه مقصد
-                        </label>
-                        <p-select
-                          [inputId]="'footer-link-' + ci + '-' + li + '-href'"
-                          [options]="optionsFor(link.href)"
-                          optionLabel="label"
-                          optionValue="value"
-                          [ngModel]="link.href || null"
-                          (onChange)="onFooterHref(ci, li, $event.value)"
-                          [filter]="true"
-                          filterBy="label"
-                          [loading]="linkTargetsLoading()"
-                          [disabled]="!canManage()"
-                          placeholder="انتخاب صفحه"
-                          appendTo="body"
-                          class="w-full"
-                          styleClass="w-full"
-                          [attr.aria-invalid]="issue(footerLinkHrefKey(ci, li)) !== null"
-                          [attr.aria-describedby]="
-                            issue(footerLinkHrefKey(ci, li)) !== null
-                              ? 'footer-link-href-error-' + ci + '-' + li
-                              : null
-                          "
-                          [attr.data-footer-link-href]="ci + '-' + li"
-                        />
-                        @if (issue(footerLinkHrefKey(ci, li)); as message) {
-                          <p
-                            [id]="'footer-link-href-error-' + ci + '-' + li"
-                            role="alert"
-                            class="mt-1 text-xs text-red-600 dark:text-red-400"
+                @if (column.kind === 'social') {
+                  <div class="space-y-3" data-footer-social>
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                      لینک هر شبکه را وارد کنید؛ شبکه‌ای که لینکش خالی باشد در سایت نمایش داده
+                      نمی‌شود.
+                    </p>
+                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      @for (network of socialNetworks; track network.network) {
+                        <div class="min-w-0">
+                          <label
+                            [attr.for]="'footer-social-' + ci + '-' + network.network"
+                            class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
                           >
-                            {{ message }}
-                          </p>
-                        }
-                      </div>
-
+                            {{ network.label }}
+                          </label>
+                          <input
+                            pInputText
+                            type="url"
+                            inputmode="url"
+                            dir="ltr"
+                            [id]="'footer-social-' + ci + '-' + network.network"
+                            class="w-full"
+                            [value]="socialHref(column, network.network)"
+                            [attr.maxlength]="socialHrefMax"
+                            [disabled]="!canManage()"
+                            (input)="onSocialHref(ci, network.network, $any($event.target).value)"
+                            (blur)="touch(footerSocialHrefKey(ci, network.network))"
+                            [attr.aria-invalid]="
+                              issue(footerSocialHrefKey(ci, network.network)) !== null
+                            "
+                            [attr.aria-describedby]="
+                              issue(footerSocialHrefKey(ci, network.network)) !== null
+                                ? 'footer-social-error-' + ci + '-' + network.network
+                                : null
+                            "
+                            placeholder="https://..."
+                            [attr.data-footer-social-input]="network.network"
+                          />
+                          @if (issue(footerSocialHrefKey(ci, network.network)); as message) {
+                            <p
+                              [id]="'footer-social-error-' + ci + '-' + network.network"
+                              role="alert"
+                              class="mt-1 text-xs text-red-600 dark:text-red-400"
+                            >
+                              {{ message }}
+                            </p>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </div>
+                } @else {
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-medium text-gray-700 dark:text-gray-300">
+                        منوهای این ستون
+                      </span>
                       @if (canManage()) {
                         <button
                           pButton
                           type="button"
-                          severity="danger"
                           [text]="true"
                           size="small"
-                          (click)="onRemoveFooterLink(ci, li)"
-                          [attr.aria-label]="'حذف منو ' + (link.label || '')"
-                          class="min-h-9 max-sm:min-h-11 sm:mt-5"
-                          data-footer-remove-link
+                          [disabled]="column.links.length >= linksMax"
+                          (click)="onAddFooterLink(ci)"
+                          [attr.aria-label]="'افزودن منو به ستون ' + ci"
+                          class="min-h-9 max-sm:min-h-11"
+                          [attr.data-footer-add]="ci"
                         >
-                          <i class="pi pi-trash text-xs" aria-hidden="true"></i>
+                          <i class="pi pi-plus text-xs" aria-hidden="true"></i>
+                          افزودن منو
                         </button>
                       }
                     </div>
-                  }
+
+                    @if (column.links.length === 0) {
+                      <p
+                        class="rounded-lg border border-dashed border-gray-300 p-3 text-xs text-gray-500 dark:border-gray-600 dark:text-gray-400"
+                      >
+                        هنوز منویی در این ستون نیست.
+                      </p>
+                    } @else {
+                      @for (link of column.links; track $index; let li = $index) {
+                        <div
+                          class="grid grid-cols-1 gap-2 rounded-lg border border-gray-200 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start dark:border-gray-700"
+                          [attr.data-footer-link]="ci + '-' + li"
+                        >
+                          <div class="min-w-0">
+                            <label
+                              [attr.for]="'footer-link-' + ci + '-' + li + '-label'"
+                              class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
+                            >
+                              عنوان منو
+                            </label>
+                            <input
+                              pInputText
+                              [id]="'footer-link-' + ci + '-' + li + '-label'"
+                              type="text"
+                              class="w-full"
+                              [value]="link.label"
+                              [attr.maxlength]="linkLabelMax"
+                              [disabled]="!canManage()"
+                              (input)="onFooterLabel(ci, li, $any($event.target).value)"
+                              (blur)="touch(footerLinkLabelKey(ci, li))"
+                              [attr.aria-invalid]="issue(footerLinkLabelKey(ci, li)) !== null"
+                              [attr.aria-describedby]="
+                                issue(footerLinkLabelKey(ci, li)) !== null
+                                  ? 'footer-link-label-error-' + ci + '-' + li
+                                  : null
+                              "
+                              placeholder="عنوان منو"
+                              data-footer-link-label
+                            />
+                            @if (issue(footerLinkLabelKey(ci, li)); as message) {
+                              <p
+                                [id]="'footer-link-label-error-' + ci + '-' + li"
+                                role="alert"
+                                class="mt-1 text-xs text-red-600 dark:text-red-400"
+                              >
+                                {{ message }}
+                              </p>
+                            }
+                          </div>
+
+                          <div class="min-w-0">
+                            <label
+                              [attr.for]="'footer-link-' + ci + '-' + li + '-href'"
+                              class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
+                            >
+                              صفحه مقصد
+                            </label>
+                            <p-select
+                              [inputId]="'footer-link-' + ci + '-' + li + '-href'"
+                              [options]="optionsFor(link.href)"
+                              optionLabel="label"
+                              optionValue="value"
+                              [ngModel]="link.href || null"
+                              (onChange)="onFooterHref(ci, li, $event.value)"
+                              [filter]="true"
+                              filterBy="label"
+                              [loading]="linkTargetsLoading()"
+                              [disabled]="!canManage()"
+                              placeholder="انتخاب صفحه"
+                              appendTo="body"
+                              class="w-full"
+                              styleClass="w-full"
+                              [attr.aria-invalid]="issue(footerLinkHrefKey(ci, li)) !== null"
+                              [attr.aria-describedby]="
+                                issue(footerLinkHrefKey(ci, li)) !== null
+                                  ? 'footer-link-href-error-' + ci + '-' + li
+                                  : null
+                              "
+                              [attr.data-footer-link-href]="ci + '-' + li"
+                            />
+                            @if (issue(footerLinkHrefKey(ci, li)); as message) {
+                              <p
+                                [id]="'footer-link-href-error-' + ci + '-' + li"
+                                role="alert"
+                                class="mt-1 text-xs text-red-600 dark:text-red-400"
+                              >
+                                {{ message }}
+                              </p>
+                            }
+                          </div>
+
+                          @if (canManage()) {
+                            <button
+                              pButton
+                              type="button"
+                              severity="danger"
+                              [text]="true"
+                              size="small"
+                              (click)="onRemoveFooterLink(ci, li)"
+                              [attr.aria-label]="'حذف منو ' + (link.label || '')"
+                              class="min-h-9 max-sm:min-h-11 sm:mt-5"
+                              data-footer-remove-link
+                            >
+                              <i class="pi pi-trash text-xs" aria-hidden="true"></i>
+                            </button>
+                          }
+                        </div>
+                      }
+                    }
+                  </div>
                 }
-              </div>
-            </section>
-          }
-        </div>
+              </section>
+            }
+          </div>
+        }
       </div>
     }
   }

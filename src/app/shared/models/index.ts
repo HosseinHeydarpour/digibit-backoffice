@@ -24,8 +24,11 @@ export type { SessionUser } from './session.model';
 export { toInitials } from './session.model';
 export type {
   FooterColumn,
+  FooterColumnKind,
   FooterLayout,
   FooterLink,
+  FooterSocialLink,
+  FooterSocialNetwork,
   FooterTextField,
   FooterTexts,
   HeaderLayout,
