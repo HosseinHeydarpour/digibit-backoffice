@@ -142,10 +142,7 @@ export function tomanInWords(amount: number): string {
           <p>
             تلفن: <span dir="ltr">{{ order().address.phone | persianDigits }}</span>
           </p>
-          <p>
-            آدرس: {{ order().address.province }}، {{ order().address.city }}،
-            {{ order().address.address }}
-          </p>
+          <p>آدرس: {{ customerAddress() }}</p>
         </div>
       </section>
 
@@ -294,9 +291,35 @@ export class OrderInvoice {
   }
 
   paymentGateway(): string {
-    return (
-      this.order().payment.gateway ??
-      (this.order().payment.paidAt !== null ? this.order().payment.method : 'پرداخت نشده')
-    );
+    const gateway = this.order().payment.gateway?.trim();
+    switch (gateway?.toLowerCase()) {
+      case 'zarinpal':
+        return 'زرین‌پال';
+      case 'simulator':
+        return 'پرداخت آزمایشی';
+      case 'manual':
+        return 'پرداخت دستی';
+      default:
+        return (
+          gateway ||
+          (this.order().payment.paidAt !== null ? this.order().payment.method : 'پرداخت نشده')
+        );
+    }
+  }
+
+  customerAddress(): string {
+    const { province, city, address } = this.order().address;
+    let line = (address ?? '').trim();
+    const cityName = (city ?? '').trim();
+    const provinceName = (province ?? '').trim();
+
+    if (cityName && !line.includes(cityName)) {
+      line = line ? `${cityName}، ${line}` : cityName;
+    }
+    if (provinceName && !line.includes(provinceName)) {
+      line = line ? `${provinceName}، ${line}` : provinceName;
+    }
+
+    return line || '-';
   }
 }

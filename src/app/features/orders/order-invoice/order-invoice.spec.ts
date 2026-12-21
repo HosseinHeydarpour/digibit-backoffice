@@ -79,6 +79,22 @@ describe('OrderInvoice (BO-H06)', () => {
     expect(element.querySelector('.invoice-qr')).toBeTruthy();
   });
 
+  it('maps the gateway slug and avoids repeating the city in the address', async () => {
+    const element = await render({
+      ...ORDER,
+      payment: { ...ORDER.payment, gateway: 'zarinpal' },
+      address: {
+        ...ORDER.address,
+        province: 'فارس',
+        city: 'شیراز',
+        address: 'شیراز، شهرک گلستان، کوچه ۹',
+      },
+    });
+
+    expect(element.textContent).toContain('زرین‌پال');
+    expect(element.textContent).toContain('آدرس: فارس، شیراز، شهرک گلستان، کوچه ۹');
+  });
+
   it('stamps a cancelled order', async () => {
     const element = await render({ ...ORDER, status: 'cancelled' });
     expect(element.textContent).toContain('لغو شده');
