@@ -33,6 +33,10 @@ export class AccessService {
     return this.api.post<unknown>('/admin/users', input);
   }
 
+  updateName(id: string, fullName: string): Observable<unknown> {
+    return this.api.patch<unknown>(`/admin/users/${encodeURIComponent(id)}/name`, { fullName });
+  }
+
   setPermissions(id: string, permissions: readonly string[]): Observable<unknown> {
     return this.api.patch<unknown>(`/admin/users/${encodeURIComponent(id)}/permissions`, {
       permissions,
@@ -43,7 +47,7 @@ export class AccessService {
     return this.api.patch<unknown>(`/admin/users/${encodeURIComponent(id)}/status`, { isActive });
   }
 
-  assignRole(id: string, roleId: string): Observable<unknown> {
+  assignRole(id: string, roleId: string | null): Observable<unknown> {
     return this.api.patch<unknown>(`/admin/users/${encodeURIComponent(id)}/role`, { roleId });
   }
 

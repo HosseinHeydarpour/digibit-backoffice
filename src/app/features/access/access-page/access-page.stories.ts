@@ -1,10 +1,11 @@
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
+import { AuthService } from '@core/services/auth';
 import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
-import { NEVER, of } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
 import type { AdminRole, AdminUser } from '../models/access.model';
 import { AccessService } from '../services/access.service';
@@ -61,6 +62,14 @@ const SERVICE = {
       'chat.manage',
       'contacts.manage',
     ]),
+  createUser: () => of({}),
+  updateName: () => of({}),
+  setPermissions: () => of({}),
+  setStatus: () => of({}),
+  assignRole: () => of({}),
+  createRole: () => of({}),
+  updateRole: () => of({}),
+  removeRole: () => of(undefined),
 };
 
 const meta: Meta<AccessPage> = {
@@ -72,6 +81,7 @@ const meta: Meta<AccessPage> = {
         provideRouter([]),
         { provide: PERMISSIONS, useValue: signal(['admins.manage']) },
         { provide: ToastService, useValue: { success: () => undefined } },
+        { provide: AuthService, useValue: { user: signal(null), loadMe: () => of(null) } },
         { provide: ConfirmService, useValue: { confirm: async () => true } },
       ],
     }),
@@ -81,8 +91,10 @@ const meta: Meta<AccessPage> = {
       description: {
         component: [
           'Admins and roles (UI-007): who can sign in, which role each account has, and the',
-          'grant set a role or an admin carries. The system SuperAdmin role and SuperAdmin',
-          'accounts are displayed but cannot be edited or reassigned; the API refuses that as well.',
+          'grant set a role or an admin carries. An admin name can be edited. The system',
+          'SuperAdmin role and SuperAdmin accounts keep their permissions and role locked; the',
+          'API refuses those changes as well. A custom role can be removed from an admin or',
+          'deleted, which detaches it from its members without changing their permissions.',
         ].join('\n'),
       },
     },
@@ -111,6 +123,39 @@ export const Loading: Story = {
         {
           provide: AccessService,
           useValue: { users: () => NEVER, roles: () => NEVER, permissionCatalog: () => NEVER },
+        },
+      ],
+    },
+  }),
+};
+
+/** No admins or roles yet. */
+export const Empty: Story = {
+  render: () => ({
+    template: '<app-access-page />',
+    moduleMetadata: {
+      providers: [
+        {
+          provide: AccessService,
+          useValue: { ...SERVICE, users: () => of([]), roles: () => of([]) },
+        },
+      ],
+    },
+  }),
+};
+
+/** The admins list failed to load; the error state offers retry. */
+export const LoadError: Story = {
+  render: () => ({
+    template: '<app-access-page />',
+    moduleMetadata: {
+      providers: [
+        {
+          provide: AccessService,
+          useValue: {
+            ...SERVICE,
+            users: () => throwError(() => new Error('network')),
+          },
         },
       ],
     },

@@ -112,7 +112,23 @@
                   <td
                     class="whitespace-nowrap px-4 py-3 text-sm font-medium text-gray-900 dark:text-white"
                   >
-                    {{ user.fullName }}
+                    <span class="inline-flex items-center gap-1">
+                      <span>{{ user.fullName }}</span>
+                      @if (canManage()) {
+                        <button
+                          type="button"
+                          pButton
+                          [text]="true"
+                          size="small"
+                          (click)="openName(user)"
+                          [attr.aria-label]="'ویرایش نام ' + user.fullName"
+                          [attr.data-edit-name]="user.id"
+                          class="flex h-9 w-9 items-center justify-center max-sm:h-11 max-sm:w-11"
+                        >
+                          <i class="pi pi-pencil text-xs" aria-hidden="true"></i>
+                        </button>
+                      }
+                    </span>
                   </td>
                   <td
                     class="whitespace-nowrap px-4 py-3 text-xs text-gray-500 dark:text-gray-400"
@@ -378,6 +394,56 @@
         class="min-h-10 max-sm:min-h-11"
       >
         ساخت ادمین
+      </button>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Edit an admin's display name -->
+<p-dialog
+  [visible]="nameUser() !== null"
+  (visibleChange)="onNameVisibility($event)"
+  header="ویرایش نام ادمین"
+  [modal]="true"
+  [style]="{ width: '95vw', maxWidth: '32rem' }"
+>
+  <form [formGroup]="nameForm" (ngSubmit)="saveName()" class="space-y-4">
+    <app-form-field
+      controlName="fullName"
+      label="نام و نام خانوادگی"
+      inputId="edit-admin-name"
+      [error]="nameFieldError()"
+    >
+      <input pInputText id="edit-admin-name" formControlName="fullName" class="w-full" />
+    </app-form-field>
+
+    @if (formError(); as message) {
+      <p role="alert" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+    }
+
+    <div
+      class="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end dark:border-gray-700"
+    >
+      <button
+        type="button"
+        pButton
+        [text]="true"
+        (click)="onNameVisibility(false)"
+        [disabled]="saving()"
+        class="min-h-10 max-sm:min-h-11"
+      >
+        انصراف
+      </button>
+      <button
+        type="submit"
+        pButton
+        [disabled]="saving()"
+        pLoading
+        [loading]="saving()"
+        class="min-h-10 max-sm:min-h-11"
+        data-save-name
+      >
+        ذخیرهٔ نام
       </button>
     </div>
   </form>

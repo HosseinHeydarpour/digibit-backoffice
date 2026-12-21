@@ -15,6 +15,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { PERMISSIONS } from '@core/auth/permissions.token';
+import { AuthService } from '@core/services/auth';
 import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
@@ -79,6 +80,8 @@ const PERMISSION_LABELS: Readonly<Record<string, string>> = {
  *
  * A system role (the built-in SuperAdmin) is shown but not editable; the API
  * refuses that too, and the UI hides the buttons rather than showing a dead one.
+ * An admin's display name is editable, a role can be cleared from an admin, and
+ * deleting a custom role detaches it from its members.
  */
 @Component({
   selector: 'app-access-page',
@@ -111,6 +114,8 @@ export class AccessPage {
 
   private readonly permissions = inject(PERMISSIONS);
 
+  private readonly auth = inject(AuthService);
+
   private readonly destroyRef = inject(DestroyRef);
 
   readonly users = signal<readonly AdminUser[] | null>(null);
@@ -135,6 +140,10 @@ export class AccessPage {
   readonly permissionsUser = signal<AdminUser | null>(null);
 
   readonly userDialog = signal(false);
+
+  readonly nameUser = signal<AdminUser | null>(null);
+
+  readonly nameSubmitted = signal(false);
 
   readonly roleDialog = signal<AdminRole | 'new' | null>(null);
 
@@ -233,6 +242,37 @@ export class AccessPage {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(80)],
     }),
+  });
+
+  readonly nameForm = new FormGroup({
+    fullName: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(150)],
+    }),
+  });
+
+  private readonly nameChanges = toSignal(this.nameForm.valueChanges, {
+    initialValue: this.nameForm.getRawValue(),
+  });
+
+  readonly nameFieldError = computed<string | null>(() => {
+    this.nameChanges();
+
+    if (!this.nameSubmitted()) {
+      return null;
+    }
+
+    const control = this.nameForm.controls.fullName;
+
+    if (control.hasError('required') || control.value.trim().length === 0) {
+      return 'نام و نام خانوادگی را وارد کنید.';
+    }
+
+    if (control.hasError('maxlength')) {
+      return 'نام و نام خانوادگی حداکثر ۱۵۰ کاراکتر است.';
+    }
+
+    return null;
   });
 
   readonly roleOptions = computed(() => [
@@ -347,6 +387,67 @@ export class AccessPage {
       });
   }
 
+  openName(user: AdminUser): void {
+    if (!this.canManage()) {
+      return;
+    }
+
+    this.formError.set(null);
+    this.nameSubmitted.set(false);
+    this.nameForm.reset({ fullName: user.fullName });
+    this.nameUser.set(user);
+  }
+
+  onNameVisibility(open: boolean): void {
+    if (!open && !this.saving()) {
+      this.nameUser.set(null);
+    }
+  }
+
+  saveName(): void {
+    const user = this.nameUser();
+
+    if (!user || this.saving() || !this.canManage()) {
+      return;
+    }
+
+    this.formError.set(null);
+    this.nameSubmitted.set(true);
+    this.nameForm.markAllAsTouched();
+
+    const fullName = this.nameForm.controls.fullName.value.trim();
+
+    if (this.nameForm.invalid || fullName.length === 0) {
+      return;
+    }
+
+    this.saving.set(true);
+
+    this.access
+      .updateName(user.id, fullName)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.nameUser.set(null);
+          this.toast.success('نام ادمین تغییر کرد.');
+
+          if (this.auth.user()?.id === user.id) {
+            this.auth
+              .loadMe()
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({ next: () => this.load(), error: () => this.load() });
+          } else {
+            this.load();
+          }
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.formError.set(error instanceof ApiError ? error.message : 'ذخیرهٔ نام ناموفق بود.');
+        },
+      });
+  }
+
   openPermissions(user: AdminUser): void {
     if (!this.canManage() || this.isSuperAdmin(user)) {
       return;
@@ -410,17 +511,19 @@ export class AccessPage {
   }
 
   assignRole(user: AdminUser, roleId: string): void {
-    if (!this.canManage() || roleId === '' || this.isSuperAdmin(user)) {
+    if (!this.canManage() || this.isSuperAdmin(user)) {
       return;
     }
 
-    this.access.assignRole(user.id, roleId).subscribe({
+    const nextRoleId = roleId === '' ? null : roleId;
+
+    this.access.assignRole(user.id, nextRoleId).subscribe({
       next: () => {
-        this.toast.success('نقش ادمین تغییر کرد.');
+        this.toast.success(nextRoleId === null ? 'نقش ادمین حذف شد.' : 'نقش ادمین تغییر کرد.');
         this.load();
       },
       error: (error: unknown) =>
-        this.loadError.set(error instanceof ApiError ? error.message : 'تخصیص نقش ناموفق بود.'),
+        this.loadError.set(error instanceof ApiError ? error.message : 'تغییر نقش ناموفق بود.'),
     });
   }
 
@@ -485,7 +588,7 @@ export class AccessPage {
     }
 
     const confirmed = await this.confirm.confirm({
-      message: `نقش «${role.name}» حذف شود؟ نقشِ متصل به ادمین حذف نمی‌شود.`,
+      message: `نقش «${role.name}» حذف شود؟ از حساب‌های متصل برداشته می‌شود.`,
       header: 'حذف نقش',
       acceptLabel: 'حذف',
       rejectLabel: 'انصراف',

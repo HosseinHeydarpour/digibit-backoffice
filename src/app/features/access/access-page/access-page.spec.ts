@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PERMISSIONS } from '@core/auth/permissions.token';
+import { AuthService } from '@core/services/auth';
 import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
 import { of } from 'rxjs';
@@ -48,6 +49,7 @@ class ServiceStub {
   roles = vi.fn(() => of([...ROLES]));
   permissionCatalog = vi.fn(() => of(CATALOG));
   createUser = vi.fn(() => of({}));
+  updateName = vi.fn(() => of({}));
   setPermissions = vi.fn(() => of({}));
   setStatus = vi.fn(() => of({}));
   assignRole = vi.fn(() => of({}));
@@ -76,6 +78,7 @@ describe('AccessPage (UI-007)', () => {
       providers: [
         { provide: AccessService, useValue: service },
         { provide: ToastService, useValue: toast },
+        { provide: AuthService, useValue: { user: signal(null), loadMe: () => of(null) } },
         { provide: ConfirmService, useValue: { confirm: vi.fn().mockResolvedValue(true) } },
         { provide: PERMISSIONS, useValue: signal(['admins.manage']) },
       ],
@@ -136,11 +139,52 @@ describe('AccessPage (UI-007)', () => {
       fixture.nativeElement.querySelector('[data-superadmin-role="u1"]')?.textContent,
     ).toContain('SuperAdmin');
 
+    component.openName(USERS[0]);
+    expect(component.nameUser()?.id).toBe('u1');
+    component.onNameVisibility(false);
+
     component.openPermissions(USERS[0]);
     component.assignRole(USERS[0], 'r1');
 
     expect(component.permissionsUser()).toBeNull();
     expect(service.assignRole).not.toHaveBeenCalled();
+  });
+
+  it('edits an admin name and rejects a blank name', async () => {
+    component.openName(USERS[1]);
+    component.nameForm.setValue({ fullName: 'مریم کریمی' });
+    component.saveName();
+
+    expect(service.updateName).toHaveBeenCalledWith('u2', 'مریم کریمی');
+    expect(toast.success).toHaveBeenCalledWith('نام ادمین تغییر کرد.');
+    await settle(fixture);
+
+    service.updateName.mockClear();
+    component.openName(USERS[1]);
+    component.nameForm.setValue({ fullName: '   ' });
+    component.saveName();
+    await settle(fixture);
+
+    expect(service.updateName).not.toHaveBeenCalled();
+    expect(component.nameFieldError()).toBe('نام و نام خانوادگی را وارد کنید.');
+  });
+
+  it('clears an admin role by selecting without role', () => {
+    component.assignRole(USERS[1], '');
+
+    expect(service.assignRole).toHaveBeenCalledWith('u2', null);
+    expect(toast.success).toHaveBeenCalledWith('نقش ادمین حذف شد.');
+  });
+
+  it('deletes a custom role and refuses to delete a system role', async () => {
+    const confirm = TestBed.inject(ConfirmService);
+
+    await component.removeRole(ROLES[1]);
+    await component.removeRole(ROLES[0]);
+
+    expect(confirm.confirm).toHaveBeenCalledTimes(1);
+    expect(service.removeRole).toHaveBeenCalledWith('r1');
+    expect(toast.success).toHaveBeenCalledWith('نقش حذف شد.');
   });
 
   it('saves one admin permissions from the dialog', () => {
@@ -188,6 +232,7 @@ describe('AccessPage (UI-007)', () => {
       providers: [
         { provide: AccessService, useValue: service },
         { provide: ToastService, useValue: toast },
+        { provide: AuthService, useValue: { user: signal(null), loadMe: () => of(null) } },
         { provide: ConfirmService, useValue: { confirm: vi.fn() } },
         { provide: PERMISSIONS, useValue: signal([]) },
       ],
@@ -197,6 +242,7 @@ describe('AccessPage (UI-007)', () => {
     await settle(fixture);
 
     expect(fixture.nativeElement.querySelector('[data-create-admin]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-edit-name]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-edit-permissions]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-edit-role]')).toBeNull();
   });

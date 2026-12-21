@@ -1,0 +1,59 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/AccessService" />
+
+# AccessService
+
+`src/app/features/access/services/access.service.ts`
+
+دروازهٔ واحد صفحهٔ «ادمین‌ها و نقش‌ها» به API مدیریت حساب‌های پنل و نقش‌ها.
+
+One gateway for the Admins and roles page to the panel accounts and roles API.
+
+## کاربرد / Use case
+
+**این را بخوان وقتی** ساخت ادمین، ویرایش نام ادمین، تغییر مجوز یا وضعیت، انتساب یا حذف نقش از
+ادمین، یا ساخت، ویرایش و حذف نقش را تغییر می‌دهی.
+**این را برای ویرایش پروفایل خود ادمین در صفحهٔ «پروفایل» به کار نبر.** آن مسیر
+`PUT /profile` و `AuthService` است.
+
+**Read this when** you change admin creation, admin name editing, permission or status updates,
+assigning or clearing an admin's role, or creating, editing and deleting roles.
+**Do not use it for the signed-in admin's own profile page.** That path is `PUT /profile` and
+`AuthService`.
+
+## نحوهٔ استفاده / How to use
+
+```ts
+this.access.updateName(user.id, 'نام تازه').subscribe(() => this.load());
+this.access.assignRole(user.id, null).subscribe(() => this.load());
+```
+
+- `users()` و `roles()` — فهرست ادمین‌ها و نقش‌ها؛ هر دو آرایهٔ ساده برمی‌گردانند.
+- `permissionCatalog()` — کدهای مجوز را از پاسخ `{ items }` سرور بیرون می‌کشد.
+- `createUser(input)` — ساخت ادمین با فیلدهای `fullName`، `email`، `password` و `permissions`.
+- `updateName(id, fullName)` — تغییر نام نمایشی یک ادمین.
+- `setPermissions(id, permissions)` و `setStatus(id, isActive)` — تغییر مجوزها و فعال/غیرفعال‌سازی.
+- `assignRole(id, roleId)` — انتساب نقش؛ `roleId` با مقدار `null` نقش را از ادمین جدا می‌کند.
+- `createRole(input)`، `updateRole(id, input)` و `removeRole(id)` — مدیریت نقش‌های غیرسیستمی.
+
+## منطق پشت طراحی / Logic
+
+- **حذف نقش از ادمین با `null` بیان می‌شود.** انتخاب «بدون نقش» در صفحه مقدار رشته‌ای خالی
+  دارد و سرویس آن را به `null` تبدیل می‌کند تا بدنهٔ درخواست با قرارداد سرور یکی باشد.
+- **حذف نقش تعریف‌شده مجوزها را پاک نمی‌کند.** سرور اعضای نقش را جدا می‌کند و مجوزهای فعلی
+  حساب‌ها دست‌نخورده می‌ماند؛ صفحه هم فقط دوباره فهرست را می‌خواند.
+- **خطاها این‌جا ترجمه نمی‌شوند.** سرویس فقط HTTP را صدا می‌زند؛ متن خطا و toastهای موفقیت در
+  صفحه ساخته می‌شوند و خطای شبکه توسط میان‌افزار خطا یک‌بار نمایش داده می‌شود.
+- **در این فایل چه چیزی عمداً نیست:** هیچ حالت محلی، کش یا اعتبارسنجی فرم؛ این‌ها در
+  `AccessPage` هستند.
+
+**English**
+
+- **Clearing a role is expressed with `null`.** The "no role" select option carries an empty
+  string and the service turns it into `null` so the request body matches the server contract.
+- **Deleting a role definition does not wipe permissions.** The server detaches its members and
+  leaves their current grants untouched; the page simply reloads the list.
+- **Errors are not translated here.** The service only calls HTTP; page messages and success
+  toasts live in the component, and the error interceptor reports a network failure once.
+- **Deliberately absent:** local state, caching and form validation. Those belong to `AccessPage`.

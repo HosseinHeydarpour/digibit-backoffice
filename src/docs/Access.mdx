@@ -23,13 +23,15 @@ defines a role with a known grant set. Before this page those operations were Sw
 
 «ادمین جدید» نام، ایمیل، رمز و مجوزها را می‌گیرد. رمز باید حداقل ۱۲ کاراکتر باشد و حرف بزرگ،
 حرف کوچک، رقم و علامت داشته باشد و با ایمیل یکسان نباشد. کلید مجوزها دیالوگ انتخاب دسترسی همان
-ادمین را باز می‌کند؛ نقش از یک select در همان ردیف انتساب می‌شود. نقش‌ها کارت جدا دارند و فقط نقش
-غیرسیستمی ویرایش یا حذف می‌شود.
+ادمین را باز می‌کند؛ نقش از یک select در همان ردیف انتساب یا حذف می‌شود. دکمهٔ مداد کنار نام،
+دیالوگ ویرایش نام همان ادمین را باز می‌کند. نقش‌ها کارت جدا دارند و فقط نقش غیرسیستمی ویرایش یا
+حذف می‌شود.
 
 New admin takes a name, email, password and grants. The password must be at least 12 characters
 with an uppercase letter, a lowercase letter, a digit, a symbol, and must not equal the email. The
-key button opens that admin's grant dialog; the role is assigned from the row's select. Roles have
-their own cards, and only a non-system role can be edited or deleted.
+key button opens that admin's grant dialog; the role is assigned or cleared from the row's select.
+The pencil button beside the name opens that admin's name dialog. Roles have their own cards, and
+only a non-system role can be edited or deleted.
 
 هر خطای اعتبارسنجی زیر همان فیلد نوشته می‌شود، نه به‌صورت یک پیام کلی بالای فرم؛ خطای سرور هم
 از `fields` روی همان فیلد می‌نشیند.
@@ -45,8 +47,11 @@ error is mapped from `fields` onto the same field.
 سیستمی (مدیر کل) نمایش داده می‌شود ولی دکمه ندارد؛ سرور هم ویرایش و حذفش را رد می‌کند. حساب
 سوپرادمین (دارندهٔ مجوز `*`) هم در جدول ادمین‌ها قفل است: نه نقشش قابل تغییر است و نه دیالوگ
 دسترسی‌هایش باز می‌شود؛ سرور هم تغییر مجوز یا نقش سوپرادمین را رد می‌کند تا امکان قفل‌شدن مدیر کل
-خارج از پنل از بین برود. تغییر نقش یا مجوز بقیهٔ حساب‌ها، توکن‌های آن حساب را باطل می‌کند تا
-دسترسی قدیمی زنده نماند.
+خارج از پنل از بین برود. فقط یک مدیر کل مجاز است: سرور ساخت مدیر کل دوم، ارتقای حساب دیگر به `*`،
+ساخت نقش با `*` و انتساب نقش سیستمی به حساب دیگر را رد می‌کند. نام ادمین‌ها، از جمله مدیر کل،
+قابل ویرایش است. انتخاب «بدون نقش» نقش را از ادمین جدا می‌کند و حذف نقش غیرسیستمی نقش را از
+حساب‌های متصل برمی‌دارد؛ در هر دو حالت مجوزهای فعلی آن حساب دست نمی‌خورد. تغییر نقش یا مجوز
+بقیهٔ حساب‌ها، توکن‌های آن حساب را باطل می‌کند تا دسترسی قدیمی زنده نماند.
 
 The browser checks the same policy as the server (`PasswordPolicy`) so the user knows which rule
 is missing before submitting; the common-password list stays server-side and its error comes back
@@ -54,14 +59,19 @@ under the password field. Grants come from `/admin/permissions`, so the browser 
 permission string. The system role is shown without buttons; the server also refuses to edit or
 delete it. A SuperAdmin account (one holding `*`) is locked in the admin table as well: its role
 has no select and its permission dialog never opens, while the server rejects permission or role
-changes for SuperAdmin so the key account cannot lock itself out. Changing a role or grant set for
-other accounts revokes that account's refresh tokens so an old grant cannot survive.
+changes for SuperAdmin so the key account cannot lock itself out. Only one super admin is allowed:
+the server rejects creating a second super admin, promoting another account to `*`, creating a
+role with `*` and assigning the system role to another account. Any admin's display name,
+including the super admin's, is editable. Choosing "no role" detaches the role from the admin, and
+deleting a custom role detaches it from its assigned accounts; neither changes the account's
+current permissions. Changing a role or grant set for other accounts revokes that account's
+refresh tokens so an old grant cannot survive.
 
 ## دسترسی‌های اپلیکیشن پشتیبانی / Support app permissions
 
 سه مجوز «پاسخ به گفتگوهای آنلاین»، «پاسخ به تیکت‌ها» و «پیام‌های تماس» در این صفحه با برچسب
 «اپلیکیشن پشتیبانی» مشخص می‌شوند. برای ساختن کاربری که فقط با اپلیکیشن اندروید پشتیبانی کار کند،
-همین سه مجوز را انتخاب کنید. حساب دارای مجوز «مدیر کل» («*») به همه بخش‌ها، از جمله تعویض محیط
+همین سه مجوز را انتخاب کنید. حساب دارای مجوز «مدیر کل» («\*») به همه بخش‌ها، از جمله تعویض محیط
 آزمایشی و اصلی در اپلیکیشن، دسترسی دارد. کد مجوزها در سرور تغییری نکرده و فقط برچسب فارسی و متن
 راهنمای آن‌ها روشن‌تر شده است.
 
@@ -76,3 +86,7 @@ only their Persian labels and guidance text are clearer.
 <Canvas of={AccessStories.Default} />
 
 <Canvas of={AccessStories.Loading} />
+
+<Canvas of={AccessStories.Empty} />
+
+<Canvas of={AccessStories.LoadError} />
