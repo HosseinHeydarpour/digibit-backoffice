@@ -110,10 +110,6 @@ interface QuillTableModule {
 interface QuillEditor {
   history?: { undo(): void; redo(): void };
   focus?(): void;
-  on?(
-    event: 'selection-change',
-    handler: (range: { index: number; length: number } | null) => void,
-  ): void;
   getModule(name: 'toolbar'): {
     addHandler(format: string, handler: () => void): void;
     container?: HTMLElement;
@@ -272,8 +268,6 @@ export class BlogForm implements OnChanges {
 
   readonly linkSearch = new FormControl('', { nonNullable: true });
 
-  readonly tableActive = signal(false);
-
   private readonly linkSearch$ = new Subject<string>();
 
   private pendingInlineFile: File | null = null;
@@ -394,6 +388,8 @@ export class BlogForm implements OnChanges {
       minutes: formatDigits(blogReadingMinutes(html)),
     };
   });
+
+  readonly hasTable = computed(() => /<table\b/i.test(this.formValue().contentHtml));
 
   readonly serpPreview = computed(() => {
     const value = this.formValue();
@@ -799,10 +795,6 @@ export class BlogForm implements OnChanges {
     this.quill = editor;
     const toolbar = editor.getModule('toolbar');
     toolbar.addHandler('image', () => this.inlineImage?.nativeElement.click());
-    editor.on?.('selection-change', (range) => {
-      const inTable = range ? editor.getModule('table').getTable(range)[0] !== null : false;
-      this.tableActive.set(inTable);
-    });
 
     // Quill copies the header select's aria-label onto its wrapper span, which
     // has no role, and leaves the role="button" label unnamed (BO-P10).
@@ -855,7 +847,6 @@ export class BlogForm implements OnChanges {
 
   deleteTable(): void {
     this.tableAction((table) => table.deleteTable());
-    this.tableActive.set(false);
   }
 
   private tableAction(action: (table: QuillTableModule) => void): void {

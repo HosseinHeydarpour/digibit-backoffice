@@ -495,10 +495,9 @@ describe('BlogForm (BO-L10/L11)', () => {
     expect(component.linkDialogOpen()).toBe(false);
   });
 
-  it('inserts and edits a table and tracks whether the cursor is inside one', async () => {
+  it('inserts and edits a table', async () => {
     await mount();
 
-    const getTable = vi.fn((): [unknown, unknown, unknown, number] => [null, null, null, -1]);
     const table = {
       insertTable: vi.fn(),
       insertRowBelow: vi.fn(),
@@ -506,21 +505,14 @@ describe('BlogForm (BO-L10/L11)', () => {
       deleteRow: vi.fn(),
       deleteColumn: vi.fn(),
       deleteTable: vi.fn(),
-      getTable,
+      getTable: vi.fn(),
     };
     const setSelection = vi.fn();
-    const selectionHandlers: ((range: { index: number; length: number } | null) => void)[] = [];
 
     component.onEditorInit({
       editor: {
         getModule: ((name: string) =>
           name === 'table' ? table : { addHandler: vi.fn() }) as never,
-        on: ((
-          _event: string,
-          handler: (range: { index: number; length: number } | null) => void,
-        ) => {
-          selectionHandlers.push(handler);
-        }) as never,
         getSelection: () => ({ index: 2, length: 0 }),
         getLength: () => 10,
         insertEmbed: vi.fn(),
@@ -528,13 +520,17 @@ describe('BlogForm (BO-L10/L11)', () => {
       },
     });
 
+    component.form.controls.contentHtml.setValue('<p>متن</p>');
+    expect(component.hasTable()).toBe(false);
+
     component.insertTable();
     expect(setSelection).toHaveBeenCalledWith(2, 0, 'user');
     expect(table.insertTable).toHaveBeenCalledWith(3, 3);
 
-    getTable.mockReturnValue([{}, {}, {}, 0]);
-    selectionHandlers[0]?.({ index: 2, length: 0 });
-    expect(component.tableActive()).toBe(true);
+    component.form.controls.contentHtml.setValue(
+      '<p>متن</p><table><tbody><tr><td>الف</td></tr></tbody></table>',
+    );
+    expect(component.hasTable()).toBe(true);
 
     component.insertRowBelow();
     component.insertColumnRight();
@@ -547,7 +543,6 @@ describe('BlogForm (BO-L10/L11)', () => {
     expect(table.deleteRow).toHaveBeenCalledOnce();
     expect(table.deleteColumn).toHaveBeenCalledOnce();
     expect(table.deleteTable).toHaveBeenCalledOnce();
-    expect(component.tableActive()).toBe(false);
   });
 
   it('P10: moves the header picker name from its wrapper to its button', async () => {
