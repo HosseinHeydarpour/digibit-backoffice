@@ -84,6 +84,11 @@ const DETAIL: BlogPost = {
   readingMinutes: 4,
   rowVersion: '42',
   relatedPosts: [{ id: DRAFT.id, title: DRAFT.title, slug: DRAFT.slug, status: DRAFT.status }],
+  authorBio: 'کارشناس باتری و لوازم جانبی',
+  faqs: [
+    { question: 'باتری CR2016 با CR2025 چه تفاوتی دارد؟', answer: 'ضخامت و ظرفیت متفاوت است.' },
+  ],
+  takeaways: ['ضخامت را قبل از خرید بررسی کنید.', 'ولتاژ هر دو ۳ ولت است.'],
 };
 
 const COMMENT: BlogComment = {
@@ -208,6 +213,16 @@ class BlogServiceStub {
     ]);
   }
 
+  suggestLinkTargets(): Observable<readonly BlogLinkTarget[]> {
+    return of([
+      { id: 'pr1', label: 'باتری سکه‌ای', url: '/product/coin-battery', kind: 'product' },
+    ]);
+  }
+
+  searchProducts(): Observable<readonly { id: string; label: string; slug: string }[]> {
+    return of([{ id: 'pr1', label: 'باتری سکه‌ای CR2016', slug: 'coin-battery' }]);
+  }
+
   siteUrl(slug: string): string {
     return `http://localhost:5072/blog/${slug}`;
   }
@@ -232,6 +247,19 @@ class BlogCategoryDialogHost implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.form?.openCategoryDialog();
+  }
+}
+
+@Component({
+  selector: 'story-blog-product-dialog',
+  imports: [BlogForm],
+  template: '<app-blog-form />',
+})
+class BlogProductDialogHost implements AfterViewInit {
+  @ViewChild(BlogForm) private form?: BlogForm;
+
+  ngAfterViewInit(): void {
+    this.form?.openProductDialog();
   }
 }
 
@@ -315,6 +343,17 @@ export const FormCategoryDialog: Story = {
     template: '<story-blog-category-dialog />',
     moduleMetadata: {
       imports: [BlogCategoryDialogHost],
+      providers: [{ provide: BlogService, useValue: new BlogServiceStub() }],
+    },
+  }),
+};
+
+/** The product-card picker: search a product and insert its live card shortcode. */
+export const FormProductDialog: Story = {
+  render: () => ({
+    template: '<story-blog-product-dialog />',
+    moduleMetadata: {
+      imports: [BlogProductDialogHost],
       providers: [{ provide: BlogService, useValue: new BlogServiceStub() }],
     },
   }),

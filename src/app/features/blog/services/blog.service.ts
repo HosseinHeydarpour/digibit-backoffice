@@ -14,6 +14,7 @@ import type {
   BlogPostInput,
   BlogPostListItem,
   BlogPostQuery,
+  BlogProductOption,
 } from '../models/blog.model';
 
 const POSTS_PATH = '/admin/blog/posts';
@@ -50,6 +51,9 @@ function mapPost(raw: PostRaw): BlogPost {
     seoTitle: raw.seoTitle ?? '',
     seoDescription: raw.seoDescription ?? '',
     relatedPosts: raw.relatedPosts ?? [],
+    authorBio: raw.authorBio ?? '',
+    faqs: raw.faqs ?? [],
+    takeaways: raw.takeaways ?? [],
     publishedAtUtc: optionalMillis(raw.publishedAtUtc),
     createdAt: millis(raw.createdAt),
     updatedAt: optionalMillis(raw.updatedAt),
@@ -270,26 +274,16 @@ export class BlogService {
       return categories$;
     }
 
-    const products$ = this.api
-      .getPage<{ id: string; name: string; slug: string }>('/products', {
-        query: term,
-        includeInactive: 'true',
-        page: 1,
-        pageSize: 8,
-      })
-      .pipe(
-        map((page) =>
-          page.items
-            .filter((item) => item.slug)
-            .map<BlogLinkTarget>((item) => ({
-              id: item.id,
-              label: item.name,
-              url: `/product/${item.slug}`,
-              kind: 'product',
-            })),
-        ),
-        catchError(() => of([])),
-      );
+    const products$ = this.searchProducts(term).pipe(
+      map((items) =>
+        items.map<BlogLinkTarget>((item) => ({
+          id: item.id,
+          label: item.label,
+          url: `/product/${item.slug}`,
+          kind: 'product',
+        })),
+      ),
+    );
 
     const posts$ = this.api
       .getPage<{
@@ -317,4 +311,126 @@ export class BlogService {
       map(([products, categories, posts]) => [...products, ...categories, ...posts]),
     );
   }
+
+  /**
+   * Products for the article's product-card picker. Inactive rows stay
+   * searchable so an existing draft can still be edited, and a failed lookup
+   * returns an empty list instead of breaking the dialog.
+   */
+  searchProducts(query: string): Observable<readonly BlogProductOption[]> {
+    return this.api
+      .getPage<{ id: string; name: string; slug: string }>('/products', {
+        query: query.trim(),
+        includeInactive: 'true',
+        page: 1,
+        pageSize: 10,
+      })
+      .pipe(
+        map((page) =>
+          page.items
+            .filter((item) => item.slug)
+            .map<BlogProductOption>((item) => ({ id: item.id, label: item.name, slug: item.slug })),
+        ),
+        catchError(() => of([])),
+      );
+  }
+
+  /**
+   * Internal-link candidates extracted from the article's own title and
+   * summary. Each keyword asks the same three-source search the link dialog
+   * uses, then URLs already present in the body are dropped.
+   */
+  suggestLinkTargets(
+    seed: string,
+    existingUrls: readonly string[],
+  ): Observable<readonly BlogLinkTarget[]> {
+    const terms = linkSeedTerms(seed);
+
+    if (terms.length === 0) {
+      return of([]);
+    }
+
+    return forkJoin(terms.map((term) => this.searchLinkTargets(term))).pipe(
+      map((groups) => {
+        const seen = new Set(existingUrls);
+        const targets: BlogLinkTarget[] = [];
+
+        for (const target of groups.flat()) {
+          if (seen.has(target.url)) {
+            continue;
+          }
+
+          seen.add(target.url);
+          targets.push(target);
+        }
+
+        return targets.slice(0, 8);
+      }),
+      catchError(() => of([])),
+    );
+  }
+}
+
+const LINK_STOP_WORDS = new Set([
+  'و',
+  'در',
+  'از',
+  'به',
+  'با',
+  'که',
+  'این',
+  'آن',
+  'برای',
+  'یا',
+  'تا',
+  'بر',
+  'را',
+  'می',
+  'نمی',
+  'هر',
+  'چه',
+  'چرا',
+  'چگونه',
+  'چیست',
+  'تفاوت',
+  'مقایسه',
+  'راهنمای',
+  'خرید',
+  'بهترین',
+  'بررسی',
+  'مقاله',
+  'بین',
+  'های',
+  'ها',
+  'یک',
+  'the',
+  'and',
+  'for',
+  'with',
+  'how',
+  'what',
+  'why',
+  'vs',
+  'guide',
+  'best',
+  'buy',
+]);
+
+/** Up to three meaningful keywords from an article title/summary, longest first. */
+export function linkSeedTerms(seed: string): string[] {
+  const seen = new Set<string>();
+  const terms: string[] = [];
+
+  for (const raw of seed.toLowerCase().split(/[^\p{L}\p{N}]+/u)) {
+    const term = raw.trim();
+
+    if (term.length < 3 || LINK_STOP_WORDS.has(term) || seen.has(term)) {
+      continue;
+    }
+
+    seen.add(term);
+    terms.push(term);
+  }
+
+  return terms.sort((left, right) => right.length - left.length).slice(0, 3);
 }

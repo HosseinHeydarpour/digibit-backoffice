@@ -121,6 +121,24 @@ work actually happens.
 - **Model and service.** `BlogPost.relatedPosts` is `{ id, title, slug, status }[]`
   in display order, and `BlogPostInput.relatedPostIds` is always an array. The
   service maps the field in `mapPost`; the form is its only writer.
+- **فهرست مطالب خودکار.** هر H2 در متن مقاله هنگام نمایش شناسه می‌گیرد و فهرست مطالب بالای مقاله از همان تیترها ساخته می‌شود؛ نویسنده لازم نیست فهرست را دستی بنویسد و با تغییر تیترها فهرست هم به‌روز می‌شود.
+- **پرسش‌های متداول ساختاریافته.** در فرم مقاله بخش «پرسش‌های متداول» تا ۸ ردیف سؤال و پاسخ دارد. همین متن‌ها هم در آکاردئون پایان مقاله دیده می‌شوند و هم در دادهٔ ساختاریافتهٔ `FAQPage` گوگل قرار می‌گیرند.
+- **نکات کلیدی.** کادر «نکات کلیدی» هر خط را یک نکته می‌داند (حداکثر ۵ نکته و هر نکته ۲۰۰ کاراکتر) و آن‌ها را بالای مقاله نشان می‌دهد.
+- **کارت محصول زنده.** دکمهٔ «کارت محصول» یک شورت‌کد `[product:slug]` در متن می‌گذارد. سایت هنگام نمایش، کارت واقعی محصول را با تصویر، قیمت و موجودی روز جایگزین می‌کند؛ محصول غیرفعال یا حذف‌شده نمایش داده نمی‌شود.
+- **بلوک‌های نکته و دعوت به اقدام.** دکمه‌های «نکته» و «دعوت به اقدام» شورت‌کدهای `[note]…[/note]` و `[cta]…[/cta]` را درج می‌کنند و سایت آن‌ها را به کادرهای رنگی تبدیل می‌کند.
+- **زیرنویس تصویر و ویرایش alt.** هنگام درج تصویر می‌توان زیرنویس اختیاری نوشت که با نشانگر `[caption]…[/caption]` ذخیره و در سایت به `<figcaption>` تبدیل می‌شود. دکمهٔ «متن جایگزین تصاویر» فهرست تصاویر موجود در متن را نشان می‌دهد و alt آن‌ها را ویرایش می‌کند.
+- **نام و معرفی نویسنده.** نام نویسنده و بایوی کوتاه او در فرم ذخیره می‌شود و در صفحهٔ مقاله کنار نام نویسنده و در کادر معرفی او دیده می‌شود.
+- **پیشنهاد خودکار لینک داخلی.** با باز شدن پنجرهٔ «درج لینک داخلی»، از روی عنوان و خلاصهٔ مقاله محصول، دسته یا مقالهٔ مرتبط پیشنهاد می‌شود و لینک‌هایی که از قبل در متن هستند کنار گذاشته می‌شوند.
+- **سرستون معنایی جدول.** ردیف اول جدول هنگام نمایش در سایت به `<th scope="col">` تبدیل می‌شود تا جدول برای گوگل و صفحه‌خوان‌ها معنادار باشد.
+- **Automatic table of contents.** The storefront adds anchors to every H2 and builds the table of contents above the article from those headings; writers never maintain it by hand.
+- **Structured FAQ.** The article form has a FAQ section with up to eight question/answer rows. The same rows render as the accordion at the end of the article and feed the `FAQPage` JSON-LD, so the visible text and the schema never drift.
+- **Key takeaways.** The takeaways textarea treats each line as one point (max five, 200 characters each) and shows the box above the article.
+- **Live product card.** The product button inserts a `[product:slug]` shortcode. The storefront replaces it with the real product card (image, current price, stock); inactive or deleted products disappear instead of showing stale data.
+- **Note and CTA blocks.** The note and CTA buttons insert `[note]…[/note]` and `[cta]…[/cta]` shortcodes that the storefront renders as styled callouts.
+- **Image captions and alt editing.** The inline-image dialog accepts an optional caption stored as `[caption]…[/caption]` and rendered as a `<figcaption>`. The alt button lists every image already in the body and saves edited alt text back into the HTML with attribute escaping.
+- **Author name and bio.** The form stores the byline name and a short bio; the article shows them in the byline and the author box.
+- **Automatic internal-link suggestions.** Opening the internal-link dialog suggests products, categories and posts derived from the article title and summary, skipping URLs already linked in the body.
+- **Semantic table headers.** The storefront turns the first table row into `<th scope="col">` cells at render time.
 - **ترک فرم می‌پرسد.** `unsavedChangesGuard` هر خروج درون‌برنامه‌ای را می‌گیرد و
   `beforeunload` رفرش/بستن تب را؛ بعد از ذخیرهٔ موفق هیچ‌کدام مزاحم نمی‌شوند.
 - **Leaving asks first.** The route guard covers in-app exits and `beforeunload`
@@ -150,6 +168,8 @@ work actually happens.
 <Canvas of={BlogStories.FormCreate} />
 
 <Canvas of={BlogStories.FormCategoryDialog} />
+
+<Canvas of={BlogStories.FormProductDialog} />
 
 <Canvas of={BlogStories.FormEdit} />
 

@@ -71,6 +71,9 @@ function post(overrides: Partial<BlogPost> = {}): BlogPost {
     readingMinutes: 1,
     rowVersion: '1',
     relatedPosts: [],
+    authorBio: '',
+    faqs: [],
+    takeaways: [],
     ...overrides,
   };
 }
@@ -136,6 +139,16 @@ class BlogServiceStub {
       { id: 'p9', label: 'مقاله نمونه', url: '/blog/sample-post', kind: 'post' },
     ]);
   }
+
+  suggestLinkTargets(): Observable<readonly BlogLinkTarget[]> {
+    return of([
+      { id: 'pr2', label: 'باتری سکه‌ای', url: '/product/coin-battery', kind: 'product' },
+    ]);
+  }
+
+  searchProducts(): Observable<readonly { id: string; label: string; slug: string }[]> {
+    return of([{ id: 'pr1', label: 'باتری سکه‌ای CR2016', slug: 'coin-battery' }]);
+  }
 }
 
 describe('BlogForm (BO-L10/L11)', () => {
@@ -195,6 +208,9 @@ describe('BlogForm (BO-L10/L11)', () => {
       seoDescription: '',
       coverImageAlt: '',
       relatedPostIds: [],
+      authorName: '',
+      authorBio: '',
+      takeaways: '',
     });
 
     expect(component.publishBlockerMessage()).toContain('کاور');
@@ -214,6 +230,9 @@ describe('BlogForm (BO-L10/L11)', () => {
       seoDescription: '',
       coverImageAlt: '',
       relatedPostIds: [],
+      authorName: '',
+      authorBio: '',
+      takeaways: '',
     });
 
     component.saveDraft();
@@ -613,5 +632,216 @@ describe('BlogForm (BO-L10/L11)', () => {
     expect(
       fixture.nativeElement.querySelector('#blog-cover-alt').getAttribute('aria-invalid'),
     ).toBe('true');
+  });
+
+  // ─── content blocks, FAQ, author, image alt ────────────────────────────────
+
+  it('hydrates author, takeaways and FAQs from the saved article', async () => {
+    await mount({
+      post: post({
+        authorName: 'سارا محمدی',
+        authorBio: 'کارشناس محتوا',
+        faqs: [{ question: 'سؤال؟', answer: 'پاسخ.' }],
+        takeaways: ['نکتهٔ اول', 'نکتهٔ دوم'],
+      }),
+    });
+
+    expect(component.form.controls.authorName.value).toBe('سارا محمدی');
+    expect(component.form.controls.authorBio.value).toBe('کارشناس محتوا');
+    expect(component.form.controls.takeaways.value).toBe('نکتهٔ اول\nنکتهٔ دوم');
+    expect(component.faqs()).toEqual([{ question: 'سؤال؟', answer: 'پاسخ.' }]);
+  });
+
+  it('saves trimmed FAQs, key points and author fields with the article', async () => {
+    await mount();
+    component.form.patchValue({
+      title: 'راهنمای خرید باتری',
+      slug: 'battery-guide',
+      contentHtml: '<p>متن کامل مقاله برای انتشار.</p>',
+      categoryId: 'c1',
+      authorName: ' سارا محمدی ',
+      authorBio: ' کارشناس محتوا ',
+      takeaways: ' نکتهٔ اول \n\n نکتهٔ دوم ',
+    });
+    component.addFaq();
+    component.setFaqField(0, 'question', ' سؤال اول؟ ');
+    component.setFaqField(0, 'answer', ' پاسخ اول. ');
+
+    component.saveDraft();
+
+    const input = service.created[0] as {
+      authorName: string;
+      authorBio: string;
+      faqs: unknown;
+      takeaways: unknown;
+    };
+
+    expect(input.authorName).toBe('سارا محمدی');
+    expect(input.authorBio).toBe('کارشناس محتوا');
+    expect(input.faqs).toEqual([{ question: 'سؤال اول؟', answer: 'پاسخ اول.' }]);
+    expect(input.takeaways).toEqual(['نکتهٔ اول', 'نکتهٔ دوم']);
+  });
+
+  it('refuses to save an FAQ row with a question and no answer', async () => {
+    await mount();
+    component.form.patchValue({
+      title: 'راهنمای خرید باتری',
+      slug: 'battery-guide',
+      contentHtml: '<p>متن کامل مقاله برای انتشار.</p>',
+      categoryId: 'c1',
+    });
+    component.addFaq();
+    component.setFaqField(0, 'question', 'بدون پاسخ');
+
+    component.saveDraft();
+
+    expect(service.created).toHaveLength(0);
+    expect(component.faqError()).toContain('هم سؤال و هم پاسخ');
+    expect(component.saveError()).toContain('هم سؤال و هم پاسخ');
+  });
+
+  it('refuses more than five key points', async () => {
+    await mount();
+    component.form.patchValue({
+      title: 'راهنمای خرید باتری',
+      slug: 'battery-guide',
+      contentHtml: '<p>متن کامل مقاله برای انتشار.</p>',
+      categoryId: 'c1',
+      takeaways: 'یک\nدو\nسه\nچهار\nپنج\nشش',
+    });
+
+    component.saveDraft();
+
+    expect(service.created).toHaveLength(0);
+    expect(component.saveError()).toContain('۵');
+  });
+
+  it('inserts note, CTA and product blocks as their own paragraphs', async () => {
+    await mount();
+    const insertText = vi.fn();
+    const setSelection = vi.fn();
+
+    component.onEditorInit({
+      editor: {
+        getModule: () => ({ addHandler: vi.fn() }),
+        getSelection: () => ({ index: 4, length: 0 }),
+        getLength: () => 10,
+        getText: () => 'x',
+        insertEmbed: vi.fn(),
+        insertText,
+        setSelection,
+      },
+    });
+
+    component.insertNote();
+    expect(insertText).toHaveBeenLastCalledWith(
+      4,
+      '\n[note]متن نکته را اینجا بنویسید.[/note]\n',
+      {},
+      'user',
+    );
+
+    component.insertCta();
+    expect(insertText).toHaveBeenLastCalledWith(
+      4,
+      '\n[cta]متن دعوت به اقدام را اینجا بنویسید.[/cta]\n',
+      {},
+      'user',
+    );
+
+    component.openProductDialog();
+    expect(component.productDialogOpen()).toBe(true);
+    expect(component.productResults().length).toBe(1);
+
+    component.insertProduct(component.productResults()[0]);
+    expect(insertText).toHaveBeenLastCalledWith(4, '\n[product:coin-battery]\n', {}, 'user');
+    expect(component.productDialogOpen()).toBe(false);
+  });
+
+  it('lists inline images and saves edited alt text with escaping', async () => {
+    await mount({
+      post: post({
+        contentHtml: '<p><img src="/media/a.jpg" alt="قدیمی"></p><p><img src="/media/b.jpg"></p>',
+      }),
+    });
+
+    component.openImageAltDialog();
+    expect(component.imageAltDialogOpen()).toBe(true);
+    expect(component.imageAltRows()).toEqual([
+      { src: '/media/a.jpg', alt: 'قدیمی' },
+      { src: '/media/b.jpg', alt: '' },
+    ]);
+
+    component.setImageAlt(0, 'متن "جدید" & <تست>');
+    component.setImageAlt(1, 'تصویر دوم');
+    component.saveImageAlts();
+
+    expect(component.form.controls.contentHtml.value).toBe(
+      '<p><img src="/media/a.jpg" alt="متن &quot;جدید&quot; &amp; &lt;تست&gt;"></p><p><img src="/media/b.jpg" alt="تصویر دوم"></p>',
+    );
+    expect(component.imageAltDialogOpen()).toBe(false);
+  });
+
+  it('inserts a caption marker after an inline image when a caption is typed', async () => {
+    await mount();
+    const insertEmbed = vi.fn();
+    const formatText = vi.fn();
+    const insertText = vi.fn();
+    const setSelection = vi.fn();
+
+    component.onEditorInit({
+      editor: {
+        getModule: () => ({ addHandler: vi.fn() }),
+        getSelection: () => ({ index: 2, length: 0 }),
+        getLength: () => 10,
+        insertEmbed,
+        formatText,
+        insertText,
+        setSelection,
+      },
+    });
+
+    const file = new File(['x'], 'x.png', { type: 'image/png' });
+    const input = { files: [file], value: 'x.png' } as unknown as HTMLInputElement;
+    component.uploadInlineImage({ target: input } as unknown as Event);
+    component.inlineAlt.setValue('باتری روی میز');
+    component.inlineCaption.setValue('مقایسهٔ ضخامت');
+    component.confirmInlineImage();
+    await fixture.whenStable();
+
+    const marker = '\n[caption]مقایسهٔ ضخامت[/caption]';
+    expect(insertText).toHaveBeenCalledWith(3, marker, {}, 'user');
+    expect(setSelection).toHaveBeenCalledWith(3 + marker.length, 0, 'user');
+    expect(component.inlineAltOpen()).toBe(false);
+  });
+
+  it('turns block shortcodes into readable preview content', async () => {
+    await mount();
+    component.form.controls.contentHtml.setValue(
+      '<p>[note]متن نکته[/note]</p><p>[cta]متن اقدام[/cta]</p><p>[caption]زیرنویس[/caption]</p><p>[product:coin-battery]</p>',
+    );
+
+    const preview = component.previewHtml();
+    expect(preview).toContain('<strong>نکته:</strong> متن نکته');
+    expect(preview).toContain('<strong>دعوت به اقدام:</strong> متن اقدام');
+    expect(preview).toContain('<em>زیرنویس: زیرنویس</em>');
+    expect(preview).toContain('<strong>کارت محصول:</strong> coin-battery');
+  });
+
+  it('loads automatic internal-link suggestions from the title and body links', async () => {
+    await mount({
+      post: post({
+        title: 'راهنمای باتری CR2016',
+        summary: 'تفاوت باتری‌ها',
+        contentHtml: '<p><a href="/product/coin-battery">قبلی</a></p>',
+      }),
+    });
+    const spy = vi.spyOn(service, 'suggestLinkTargets');
+
+    component.openLinkDialog();
+    await fixture.whenStable();
+
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining('CR2016'), ['/product/coin-battery']);
+    expect(component.linkSuggestions().map((item) => item.url)).toEqual(['/product/coin-battery']);
   });
 });

@@ -56,6 +56,19 @@ export interface BlogPostListItem {
   readonly commentsPending: number;
 }
 
+/** One structured FAQ row; the same text feeds the visible accordion and FAQPage JSON-LD. */
+export interface BlogFaq {
+  readonly question: string;
+  readonly answer: string;
+}
+
+/** A product row offered by the product-card picker. */
+export interface BlogProductOption {
+  readonly id: EntityId;
+  readonly label: string;
+  readonly slug: string;
+}
+
 export interface BlogPost extends BlogPostListItem {
   readonly contentHtml: string;
   readonly coverMediaAssetId: EntityId | null;
@@ -66,6 +79,9 @@ export interface BlogPost extends BlogPostListItem {
   readonly rowVersion: string;
   /** Curated links, already in display order. */
   readonly relatedPosts: readonly BlogRelatedPost[];
+  readonly authorBio: string;
+  readonly faqs: readonly BlogFaq[];
+  readonly takeaways: readonly string[];
 }
 
 export interface BlogPostQuery {
@@ -93,6 +109,13 @@ export interface BlogPostInput {
   readonly rowVersion?: string;
   /** Always sent, even empty, so an edit can clear the links. */
   readonly relatedPostIds: readonly string[];
+  /** Empty lets the API keep the signed-in admin's name on create. */
+  readonly authorName: string;
+  readonly authorBio: string;
+  /** Always sent; an empty array clears the stored FAQ block. */
+  readonly faqs: readonly BlogFaq[];
+  /** Always sent; an empty array clears the stored key-points box. */
+  readonly takeaways: readonly string[];
 }
 
 export interface BlogMediaAsset {

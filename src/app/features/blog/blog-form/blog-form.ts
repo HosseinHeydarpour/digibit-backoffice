@@ -52,10 +52,12 @@ import {
 
 import type {
   BlogCategory,
+  BlogFaq,
   BlogLinkTarget,
   BlogMediaAsset,
   BlogPost,
   BlogPostStatus,
+  BlogProductOption,
   BlogRelatedPost,
 } from '../models/blog.model';
 import { BlogService } from '../services/blog.service';
@@ -79,6 +81,19 @@ import { BlogRelatedPosts } from './blog-related-posts';
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+const FAQ_MAX = 8;
+const FAQ_QUESTION_MAX = 200;
+const FAQ_ANSWER_MAX = 1000;
+const AUTHOR_NAME_MAX = 150;
+const AUTHOR_BIO_MAX = 500;
+const TAKEAWAYS_MAX = 5;
+const TAKEAWAY_MAX = 200;
+const CAPTION_MAX = 200;
+
+interface ImageAltRow {
+  readonly src: string;
+  readonly alt: string;
+}
 
 /** Only the formats the API sanitizer keeps, so no toolbar button lies. */
 const EDITOR_FORMATS = [
@@ -153,6 +168,9 @@ interface BlogFormValue {
   readonly seoDescription: string;
   readonly coverImageAlt: string;
   readonly relatedPostIds: string[];
+  readonly authorName: string;
+  readonly authorBio: string;
+  readonly takeaways: string;
 }
 
 /**
@@ -260,15 +278,42 @@ export class BlogForm implements OnChanges {
     validators: [Validators.required, Validators.pattern(/\S/), seoLengthValidator(IMAGE_ALT_MAX)],
   });
 
+  readonly inlineCaption = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.maxLength(CAPTION_MAX)],
+  });
+
+  readonly imageAltDialogOpen = signal(false);
+
+  readonly imageAltRows = signal<readonly ImageAltRow[]>([]);
+
+  readonly productDialogOpen = signal(false);
+
+  readonly productLoading = signal(false);
+
+  readonly productResults = signal<readonly BlogProductOption[]>([]);
+
+  readonly productSearch = new FormControl('', { nonNullable: true });
+
+  private readonly productSearch$ = new Subject<string>();
+
   readonly linkDialogOpen = signal(false);
 
   readonly linkLoading = signal(false);
 
   readonly linkResults = signal<readonly BlogLinkTarget[]>([]);
 
+  readonly linkSuggestions = signal<readonly BlogLinkTarget[]>([]);
+
+  readonly linkSuggestionsLoading = signal(false);
+
   readonly linkSearch = new FormControl('', { nonNullable: true });
 
   private readonly linkSearch$ = new Subject<string>();
+
+  readonly faqs = signal<readonly BlogFaq[]>([]);
+
+  readonly faqError = signal<string | null>(null);
 
   private pendingInlineFile: File | null = null;
 
@@ -300,6 +345,14 @@ export class BlogForm implements OnChanges {
   protected readonly seoTitleMax = BLOG_SEO_TITLE_MAX;
   protected readonly seoDescriptionMax = BLOG_SEO_DESCRIPTION_MAX;
   protected readonly coverImageAltMax = IMAGE_ALT_MAX;
+  protected readonly faqMax = FAQ_MAX;
+  protected readonly faqQuestionMax = FAQ_QUESTION_MAX;
+  protected readonly faqAnswerMax = FAQ_ANSWER_MAX;
+  protected readonly authorNameMax = AUTHOR_NAME_MAX;
+  protected readonly authorBioMax = AUTHOR_BIO_MAX;
+  protected readonly takeawaysMax = TAKEAWAYS_MAX;
+  protected readonly takeawayMax = TAKEAWAY_MAX;
+  protected readonly captionMax = CAPTION_MAX;
 
   readonly categoryForm = new FormGroup({
     name: new FormControl('', {
@@ -344,6 +397,15 @@ export class BlogForm implements OnChanges {
       validators: [seoLengthValidator(IMAGE_ALT_MAX)],
     }),
     relatedPostIds: new FormControl<string[]>([], { nonNullable: true }),
+    authorName: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(AUTHOR_NAME_MAX)],
+    }),
+    authorBio: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(AUTHOR_BIO_MAX)],
+    }),
+    takeaways: new FormControl('', { nonNullable: true }),
   });
 
   /** One reactive value source so counters and the SEO checklist update while typing. */
@@ -391,6 +453,26 @@ export class BlogForm implements OnChanges {
 
   readonly hasTable = computed(() => /<table\b/i.test(this.formValue().contentHtml));
 
+  /** Readable preview of block shortcodes the storefront renders server-side. */
+  readonly previewHtml = computed(() => {
+    const html = this.formValue().contentHtml;
+
+    return html
+      .replace(
+        /<p>\s*\[note\]([\s\S]*?)\[\/note\]\s*<\/p>/gi,
+        '<blockquote><strong>نکته:</strong> $1</blockquote>',
+      )
+      .replace(
+        /<p>\s*\[cta\]([\s\S]*?)\[\/cta\]\s*<\/p>/gi,
+        '<blockquote><strong>دعوت به اقدام:</strong> $1</blockquote>',
+      )
+      .replace(/<p>\s*\[caption\]([\s\S]*?)\[\/caption\]\s*<\/p>/gi, '<p><em>زیرنویس: $1</em></p>')
+      .replace(
+        /<p>\s*\[product:([a-z0-9-]+)\]\s*<\/p>/gi,
+        '<p><strong>کارت محصول:</strong> $1</p>',
+      );
+  });
+
   readonly serpPreview = computed(() => {
     const value = this.formValue();
     const site = environment.SITE_URL.replace(/^https?:\/\//, '');
@@ -411,6 +493,7 @@ export class BlogForm implements OnChanges {
     const slug = value.slug.trim();
     const slugValid = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
     const audit = auditBlogHtml(value.contentHtml);
+    const faqCount = this.faqs().filter((row) => row.question.trim() !== '').length;
 
     return [
       {
@@ -468,6 +551,12 @@ export class BlogForm implements OnChanges {
           audit.imagesWithoutAlt === 0
             ? 'همهٔ تصاویر متن جایگزین دارند'
             : `${formatDigits(audit.imagesWithoutAlt)} تصویر بدون alt`,
+      },
+      {
+        label: 'پرسش‌های متداول',
+        status: faqCount === 0 ? 'warn' : 'ok',
+        detail:
+          faqCount === 0 ? 'پرسش متداولی ثبت نشده است' : `${formatDigits(faqCount)} پرسش متداول`,
       },
     ];
   });
@@ -572,6 +661,27 @@ export class BlogForm implements OnChanges {
     this.linkSearch.valueChanges
       .pipe(debounceTime(250), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe((query) => this.linkSearch$.next(query));
+
+    this.productSearch.valueChanges
+      .pipe(debounceTime(250), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((query) => this.productSearch$.next(query));
+
+    this.productSearch$
+      .pipe(
+        switchMap((query) => {
+          this.productLoading.set(true);
+
+          return this.blog.searchProducts(query).pipe(
+            catchError(() => of<readonly BlogProductOption[]>([])),
+            finalize(() => this.productLoading.set(false)),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (results) => this.productResults.set(results),
+        error: () => this.productResults.set([]),
+      });
 
     this.linkSearch$
       .pipe(
@@ -860,6 +970,144 @@ export class BlogForm implements OnChanges {
     action(quill.getModule('table'));
   }
 
+  insertNote(): void {
+    this.insertBlock('[note]متن نکته را اینجا بنویسید.[/note]');
+  }
+
+  insertCta(): void {
+    this.insertBlock('[cta]متن دعوت به اقدام را اینجا بنویسید.[/cta]');
+  }
+
+  /**
+   * Inserts a shortcode as its own paragraph so the storefront renderer can
+   * replace the whole block instead of leaving a marker mid-sentence.
+   */
+  private insertBlock(text: string): void {
+    const quill = this.quill;
+
+    if (!quill) {
+      return;
+    }
+
+    const length = quill.getLength();
+    const range = quill.getSelection(true) ?? { index: length, length: 0 };
+    const index = Math.min(Math.max(range.index, 0), length);
+
+    if (range.length > 0) {
+      quill.deleteText(index, range.length, 'user');
+    }
+
+    const previous =
+      index > 0 && typeof quill.getText === 'function' ? quill.getText(index - 1, 1) : '';
+    const prefix = index === 0 || previous === '\n' ? '' : '\n';
+    const block = `${prefix}${text}\n`;
+
+    quill.insertText(index, block, {}, 'user');
+    quill.setSelection(index + block.length, 0, 'user');
+  }
+
+  openProductDialog(): void {
+    this.productSearch.setValue('', { emitEvent: false });
+    this.productResults.set([]);
+    this.productDialogOpen.set(true);
+    this.productSearch$.next('');
+  }
+
+  closeProductDialog(): void {
+    this.productDialogOpen.set(false);
+    this.productResults.set([]);
+  }
+
+  insertProduct(product: BlogProductOption): void {
+    this.insertBlock(`[product:${product.slug}]`);
+    this.closeProductDialog();
+    this.toast.success('کارت محصول در متن درج شد.');
+  }
+
+  openImageAltDialog(): void {
+    const rows = Array.from(
+      this.form.controls.contentHtml.value.matchAll(/<img\b[^>]*>/gi),
+      (match): ImageAltRow => {
+        const tag = match[0];
+
+        return {
+          src: /\bsrc="([^"]*)"/i.exec(tag)?.[1] ?? '',
+          alt: /\balt="([^"]*)"/i.exec(tag)?.[1] ?? '',
+        };
+      },
+    );
+
+    if (rows.length === 0) {
+      this.toast.error('تصویری در متن مقاله وجود ندارد.');
+      return;
+    }
+
+    this.imageAltRows.set(rows);
+    this.imageAltDialogOpen.set(true);
+  }
+
+  closeImageAltDialog(): void {
+    this.imageAltDialogOpen.set(false);
+    this.imageAltRows.set([]);
+  }
+
+  setImageAlt(index: number, alt: string): void {
+    this.imageAltRows.update((rows) =>
+      rows.map((row, rowIndex) => (rowIndex === index ? { ...row, alt } : row)),
+    );
+  }
+
+  saveImageAlts(): void {
+    let index = 0;
+    const rows = this.imageAltRows();
+    const html = this.form.controls.contentHtml.value.replace(/<img\b[^>]*>/gi, (tag) => {
+      const alt = escapeAttribute((rows[index++]?.alt ?? '').trim());
+
+      return /\balt="[^"]*"/i.test(tag)
+        ? tag.replace(/\balt="[^"]*"/i, `alt="${alt}"`)
+        : tag.replace(/\s*\/?>$/, (end) => ` alt="${alt}"${end}`);
+    });
+
+    this.form.controls.contentHtml.setValue(html);
+    this.form.markAsDirty();
+    this.closeImageAltDialog();
+    this.toast.success('متن جایگزین تصاویر به‌روز شد.');
+  }
+
+  addFaq(): void {
+    if (this.faqs().length >= FAQ_MAX) {
+      return;
+    }
+
+    this.faqs.update((rows) => [...rows, { question: '', answer: '' }]);
+    this.form.markAsDirty();
+    this.faqError.set(null);
+  }
+
+  removeFaq(index: number): void {
+    this.faqs.update((rows) => rows.filter((_, rowIndex) => rowIndex !== index));
+    this.form.markAsDirty();
+    this.faqError.set(null);
+  }
+
+  setFaqField(index: number, field: 'question' | 'answer', value: string): void {
+    this.faqs.update((rows) =>
+      rows.map((row, rowIndex) => (rowIndex === index ? { ...row, [field]: value } : row)),
+    );
+    this.form.markAsDirty();
+    this.faqError.set(null);
+  }
+
+  inlineCaptionError(): string | null {
+    return this.inlineCaption.touched && this.inlineCaption.invalid
+      ? `زیرنویس حداکثر ${formatDigits(CAPTION_MAX)} کاراکتر است.`
+      : null;
+  }
+
+  inlineCaptionCount(): string {
+    return formatDigits(seoLength(this.inlineCaption.value));
+  }
+
   inlineAltFieldError(): string | null {
     const control = this.inlineAlt;
 
@@ -907,6 +1155,8 @@ export class BlogForm implements OnChanges {
     this.pendingInlineFile = file;
     this.inlineAlt.reset('');
     this.inlineAlt.markAsUntouched();
+    this.inlineCaption.reset('');
+    this.inlineCaption.markAsUntouched();
     this.inlineAltOpen.set(true);
     input.value = '';
   }
@@ -920,6 +1170,7 @@ export class BlogForm implements OnChanges {
     this.pendingInlineFile = null;
     this.inlineRange = null;
     this.inlineAlt.reset('');
+    this.inlineCaption.reset('');
   }
 
   confirmInlineImage(): void {
@@ -941,6 +1192,13 @@ export class BlogForm implements OnChanges {
     }
 
     const alt = this.inlineAlt.value.trim();
+    this.inlineCaption.markAsTouched();
+
+    if (this.inlineCaption.invalid) {
+      return;
+    }
+
+    const caption = this.inlineCaption.value.trim();
     this.inlineUploading.set(true);
 
     this.blog.uploadMedia(file).subscribe({
@@ -961,13 +1219,21 @@ export class BlogForm implements OnChanges {
             },
             'user',
           );
-          quill.setSelection(index + 1, 0, 'user');
+
+          if (caption !== '' && typeof quill.insertText === 'function') {
+            const marker = `\n[caption]${caption}[/caption]`;
+            quill.insertText(index + 1, marker, {}, 'user');
+            quill.setSelection(index + 1 + marker.length, 0, 'user');
+          } else {
+            quill.setSelection(index + 1, 0, 'user');
+          }
         }
 
         this.inlineAltOpen.set(false);
         this.pendingInlineFile = null;
         this.inlineRange = null;
         this.inlineAlt.reset('');
+        this.inlineCaption.reset('');
         this.toast.success('تصویر در متن درج شد.');
       },
       error: () => {
@@ -984,12 +1250,40 @@ export class BlogForm implements OnChanges {
     this.linkResults.set([]);
     this.linkDialogOpen.set(true);
     this.linkSearch$.next('');
+    this.loadLinkSuggestions();
   }
 
   closeLinkDialog(): void {
     this.linkDialogOpen.set(false);
     this.linkResults.set([]);
+    this.linkSuggestions.set([]);
     this.linkRange = null;
+  }
+
+  private loadLinkSuggestions(): void {
+    const seed = `${this.form.controls.title.value} ${this.form.controls.summary.value}`.trim();
+
+    if (seed === '') {
+      this.linkSuggestions.set([]);
+      return;
+    }
+
+    const existing = Array.from(
+      this.form.controls.contentHtml.value.matchAll(/href="([^"]+)"/gi),
+      (match) => match[1],
+    );
+
+    this.linkSuggestionsLoading.set(true);
+    this.blog
+      .suggestLinkTargets(seed, existing)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.linkSuggestionsLoading.set(false)),
+      )
+      .subscribe({
+        next: (targets) => this.linkSuggestions.set(targets),
+        error: () => this.linkSuggestions.set([]),
+      });
   }
 
   insertLink(target: BlogLinkTarget): void {
@@ -1144,6 +1438,58 @@ export class BlogForm implements OnChanges {
     return !this.isLive() && this.publishBlockerMessage() !== null;
   }
 
+  private normalizedFaqs(): { rows: BlogFaq[]; error: string | null } {
+    const rows: BlogFaq[] = [];
+
+    for (const row of this.faqs()) {
+      const question = row.question.trim();
+      const answer = row.answer.trim();
+
+      if (question === '' && answer === '') {
+        continue;
+      }
+
+      if (question === '' || answer === '') {
+        return { rows: [], error: 'هر پرسش متداول باید هم سؤال و هم پاسخ داشته باشد.' };
+      }
+
+      if (question.length > FAQ_QUESTION_MAX || answer.length > FAQ_ANSWER_MAX) {
+        return {
+          rows: [],
+          error: `سؤال حداکثر ${formatDigits(FAQ_QUESTION_MAX)} و پاسخ حداکثر ${formatDigits(FAQ_ANSWER_MAX)} کاراکتر است.`,
+        };
+      }
+
+      rows.push({ question, answer });
+    }
+
+    if (rows.length > FAQ_MAX) {
+      return { rows: [], error: `حداکثر ${formatDigits(FAQ_MAX)} پرسش متداول مجاز است.` };
+    }
+
+    return { rows, error: null };
+  }
+
+  private normalizedTakeaways(): { rows: string[]; error: string | null } {
+    const rows = this.form.controls.takeaways.value
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line !== '');
+
+    if (rows.length > TAKEAWAYS_MAX) {
+      return { rows: [], error: `حداکثر ${formatDigits(TAKEAWAYS_MAX)} نکتهٔ کلیدی مجاز است.` };
+    }
+
+    if (rows.some((line) => line.length > TAKEAWAY_MAX)) {
+      return {
+        rows: [],
+        error: `هر نکتهٔ کلیدی حداکثر ${formatDigits(TAKEAWAY_MAX)} کاراکتر است.`,
+      };
+    }
+
+    return { rows, error: null };
+  }
+
   private save(status: BlogPostStatus, publishedAtUtc: string | null = null): void {
     if (this.saving()) {
       return;
@@ -1153,6 +1499,7 @@ export class BlogForm implements OnChanges {
     this.form.controls.seoTitle.markAsTouched();
     this.form.controls.seoDescription.markAsTouched();
     this.saveError.set(null);
+    this.faqError.set(null);
     this.clearServerErrors();
 
     if (this.form.invalid) {
@@ -1167,6 +1514,21 @@ export class BlogForm implements OnChanges {
         this.saveError.set(blocker);
         return;
       }
+    }
+
+    const faqs = this.normalizedFaqs();
+
+    if (faqs.error) {
+      this.faqError.set(faqs.error);
+      this.saveError.set(faqs.error);
+      return;
+    }
+
+    const takeaways = this.normalizedTakeaways();
+
+    if (takeaways.error) {
+      this.saveError.set(takeaways.error);
+      return;
     }
 
     const value = this.form.getRawValue();
@@ -1191,6 +1553,10 @@ export class BlogForm implements OnChanges {
             : null,
       rowVersion: current?.rowVersion,
       relatedPostIds: value.relatedPostIds,
+      authorName: value.authorName.trim(),
+      authorBio: value.authorBio.trim(),
+      faqs: faqs.rows,
+      takeaways: takeaways.rows,
     };
 
     this.saving.set(true);
@@ -1278,6 +1644,8 @@ export class BlogForm implements OnChanges {
     this.slugEdited = true;
     this.post.set(post);
     this.relatedPosts.set([...(post.relatedPosts ?? [])]);
+    this.faqs.set([...(post.faqs ?? [])]);
+    this.faqError.set(null);
     this.form.reset({
       title: post.title,
       slug: post.slug,
@@ -1288,6 +1656,9 @@ export class BlogForm implements OnChanges {
       seoDescription: post.seoDescription,
       coverImageAlt: post.coverImageAlt ?? '',
       relatedPostIds: (post.relatedPosts ?? []).map((item) => item.id),
+      authorName: post.authorName ?? '',
+      authorBio: post.authorBio ?? '',
+      takeaways: (post.takeaways ?? []).join('\n'),
     });
     this.coverMediaAssetId.set(post.coverMediaAssetId);
     this.coverImageUrl.set(post.coverImageUrl ?? '');
@@ -1322,4 +1693,12 @@ export class BlogForm implements OnChanges {
         },
       });
   }
+}
+
+function escapeAttribute(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }

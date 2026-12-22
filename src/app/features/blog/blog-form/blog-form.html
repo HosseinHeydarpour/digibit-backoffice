@@ -206,6 +206,50 @@
                   <i class="pi pi-table text-xs" aria-hidden="true"></i>
                   درج جدول
                 </button>
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  (click)="insertNote()"
+                  class="min-h-9"
+                >
+                  <i class="pi pi-info-circle text-xs" aria-hidden="true"></i>
+                  نکته
+                </button>
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  (click)="insertCta()"
+                  class="min-h-9"
+                >
+                  <i class="pi pi-megaphone text-xs" aria-hidden="true"></i>
+                  دعوت به اقدام
+                </button>
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  (click)="openProductDialog()"
+                  class="min-h-9"
+                >
+                  <i class="pi pi-shopping-cart text-xs" aria-hidden="true"></i>
+                  کارت محصول
+                </button>
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  (click)="openImageAltDialog()"
+                  class="min-h-9"
+                >
+                  <i class="pi pi-images text-xs" aria-hidden="true"></i>
+                  متن جایگزین تصاویر
+                </button>
                 @if (hasTable()) {
                   <span
                     class="inline-flex flex-wrap items-center gap-1"
@@ -265,6 +309,43 @@
                   </span>
                 }
               </div>
+            </app-form-field>
+          </div>
+        </div>
+
+        <div
+          class="rounded-xl border border-gray-200 bg-white p-4 shadow-md sm:p-6 dark:border-gray-700 dark:bg-card-dark"
+        >
+          <h2 class="mb-4 text-sm font-bold text-gray-800 dark:text-white">نویسنده</h2>
+          <div class="space-y-4">
+            <app-form-field
+              controlName="authorName"
+              label="نام نویسنده"
+              inputId="blog-author-name"
+              hint="خالی بگذارید تا نام حساب شما ثبت شود"
+              [error]="fieldError('authorName')"
+            >
+              <input pInputText id="blog-author-name" formControlName="authorName" class="w-full" />
+            </app-form-field>
+            <app-form-field
+              controlName="authorBio"
+              label="معرفی کوتاه نویسنده"
+              inputId="blog-author-bio"
+              [hint]="
+                'در کادر معرفی نویسنده زیر مقاله نمایش داده می‌شود · حداکثر ' +
+                authorBioMax +
+                ' کاراکتر'
+              "
+              [error]="fieldError('authorBio')"
+            >
+              <textarea
+                id="blog-author-bio"
+                rows="2"
+                pTextarea
+                formControlName="authorBio"
+                placeholder="مثلاً کارشناس لوازم جانبی و باتری در دیجی‌بیت"
+                class="w-full"
+              ></textarea>
             </app-form-field>
           </div>
         </div>
@@ -365,6 +446,121 @@
                 class="w-full"
               ></textarea>
             </app-form-field>
+          </div>
+        </div>
+
+        <div
+          class="rounded-xl border border-gray-200 bg-white p-4 shadow-md sm:p-6 dark:border-gray-700 dark:bg-card-dark"
+        >
+          <h2 class="mb-1 text-sm font-bold text-gray-800 dark:text-white">
+            نکات کلیدی و پرسش‌های متداول
+          </h2>
+          <p class="mb-4 text-xs leading-6 text-gray-500 dark:text-gray-400">
+            نکات کلیدی بالای مقاله و پرسش‌ها به شکل آکاردئونی در پایان مقاله نمایش داده می‌شوند.
+          </p>
+          <app-form-field
+            controlName="takeaways"
+            label="نکات کلیدی"
+            inputId="blog-takeaways"
+            [hint]="
+              'هر خط یک نکته؛ حداکثر ' +
+              takeawaysMax +
+              ' نکته و هر نکته حداکثر ' +
+              takeawayMax +
+              ' کاراکتر'
+            "
+            [error]="fieldError('takeaways')"
+          >
+            <textarea
+              id="blog-takeaways"
+              rows="4"
+              pTextarea
+              formControlName="takeaways"
+              placeholder="مثلاً باتری CR2016 نازک‌تر است و در برخی ساعت‌ها با CR2025 جایگزین نمی‌شود."
+              class="w-full"
+            ></textarea>
+          </app-form-field>
+
+          <div class="mt-5 border-t border-gray-100 pt-5 dark:border-gray-700">
+            <div class="mb-3 flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-gray-800 dark:text-white">پرسش‌های متداول</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                  حداکثر {{ faqMax }} پرسش؛ همین متن‌ها برای گوگل هم ثبت می‌شوند.
+                </p>
+              </div>
+              <button
+                type="button"
+                pButton
+                severity="secondary"
+                [outlined]="true"
+                (click)="addFaq()"
+                [disabled]="faqs().length >= faqMax"
+                class="min-h-10"
+              >
+                <i class="pi pi-plus text-xs" aria-hidden="true"></i>
+                افزودن پرسش
+              </button>
+            </div>
+
+            @if (faqs().length === 0) {
+              <p
+                class="rounded-lg border border-dashed border-gray-300 p-4 text-center text-xs text-gray-500 dark:border-gray-600 dark:text-gray-400"
+              >
+                هنوز پرسشی اضافه نشده است.
+              </p>
+            } @else {
+              <div class="space-y-3">
+                @for (faq of faqs(); track $index) {
+                  <div
+                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                    data-blog-faq-row
+                  >
+                    <div class="mb-2 flex items-center justify-between gap-2">
+                      <label
+                        [for]="'blog-faq-question-' + $index"
+                        class="text-xs font-bold text-gray-700 dark:text-gray-200"
+                      >
+                        پرسش {{ $index + 1 }}
+                      </label>
+                      <button
+                        type="button"
+                        pButton
+                        severity="danger"
+                        [text]="true"
+                        (click)="removeFaq($index)"
+                        class="min-h-9"
+                        [attr.aria-label]="'حذف پرسش ' + ($index + 1)"
+                      >
+                        <i class="pi pi-trash text-xs" aria-hidden="true"></i>
+                        حذف
+                      </button>
+                    </div>
+                    <input
+                      pInputText
+                      [id]="'blog-faq-question-' + $index"
+                      [value]="faq.question"
+                      (input)="setFaqField($index, 'question', $any($event.target).value)"
+                      [attr.maxlength]="faqQuestionMax"
+                      placeholder="سؤال را بنویسید…"
+                      class="mb-2 w-full"
+                    />
+                    <textarea
+                      pTextarea
+                      rows="2"
+                      [value]="faq.answer"
+                      (input)="setFaqField($index, 'answer', $any($event.target).value)"
+                      [attr.maxlength]="faqAnswerMax"
+                      placeholder="پاسخ کوتاه و دقیق…"
+                      class="w-full"
+                    ></textarea>
+                  </div>
+                }
+              </div>
+            }
+            @if (faqError(); as message) {
+              <p role="alert" class="mt-2 text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+            }
           </div>
         </div>
 
@@ -660,10 +856,39 @@
         {{ form.controls.summary.value }}
       </p>
     }
+    @if (form.controls.takeaways.value.trim()) {
+      <div
+        class="rounded-lg border border-orange-200 bg-orange-50 p-3 dark:border-orange-900/40 dark:bg-orange-900/10"
+      >
+        <p class="mb-1 text-xs font-bold text-orange-800 dark:text-orange-300">نکات کلیدی</p>
+        <ul class="list-disc space-y-1 ps-5 text-sm text-gray-700 dark:text-gray-200">
+          @for (line of form.controls.takeaways.value.split('\n'); track $index) {
+            @if (line.trim()) {
+              <li>{{ line }}</li>
+            }
+          }
+        </ul>
+      </div>
+    }
     <div
       class="blog-preview text-sm leading-7 text-gray-700 dark:text-gray-300"
-      [innerHTML]="form.controls.contentHtml.value"
+      [innerHTML]="previewHtml()"
     ></div>
+    @if (faqs().length > 0) {
+      <div class="space-y-2 border-t border-gray-200 pt-3 dark:border-gray-700">
+        <h4 class="text-base font-bold text-gray-900 dark:text-white">پرسش‌های متداول</h4>
+        @for (faq of faqs(); track $index) {
+          @if (faq.question.trim() || faq.answer.trim()) {
+            <details class="rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-700/40">
+              <summary class="cursor-pointer font-bold">{{ faq.question }}</summary>
+              <p class="mt-2 whitespace-pre-line text-gray-600 dark:text-gray-300">
+                {{ faq.answer }}
+              </p>
+            </details>
+          }
+        }
+      </div>
+    }
   </article>
 </p-dialog>
 
@@ -853,6 +1078,23 @@
         class="w-full"
       />
     </app-form-field>
+    <app-form-field
+      label="زیرنویس تصویر (اختیاری)"
+      inputId="inline-image-caption"
+      [control]="inlineCaption"
+      [hint]="
+        'زیر تصویر نمایش داده می‌شود · ' + inlineCaptionCount() + ' از ' + captionMax + ' کاراکتر'
+      "
+      [error]="inlineCaptionError()"
+    >
+      <input
+        pInputText
+        id="inline-image-caption"
+        [formControl]="inlineCaption"
+        placeholder="مثلاً مقایسهٔ ضخامت باتری‌ها"
+        class="w-full"
+      />
+    </app-form-field>
     <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
       <button
         type="button"
@@ -886,6 +1128,47 @@
   [breakpoints]="{ '640px': '95vw' }"
 >
   <div class="space-y-4">
+    @if (linkSearch.value.trim() === '') {
+      <div
+        class="rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800/40"
+      >
+        <p class="mb-2 text-xs font-bold text-gray-700 dark:text-gray-200">
+          پیشنهاد خودکار برای این مقاله
+        </p>
+        @if (linkSuggestionsLoading()) {
+          <div class="flex justify-center p-3"><p-progressspinner /></div>
+        } @else if (linkSuggestions().length === 0) {
+          <p class="text-xs leading-6 text-gray-500 dark:text-gray-400">
+            برای دیدن پیشنهادها عنوان و خلاصهٔ مقاله را کامل کنید یا عبارت موردنظر را جستجو کنید.
+          </p>
+        } @else {
+          <ul class="max-h-52 space-y-1 overflow-y-auto">
+            @for (target of linkSuggestions(); track target.kind + target.id) {
+              <li>
+                <button
+                  type="button"
+                  (click)="insertLink(target)"
+                  class="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-start text-sm transition hover:bg-white dark:hover:bg-gray-700/40"
+                >
+                  <span
+                    class="mt-0.5 shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                    >{{ linkKindLabel(target.kind) }}</span
+                  >
+                  <span class="min-w-0">
+                    <span class="block truncate text-gray-800 dark:text-gray-100">{{
+                      target.label
+                    }}</span>
+                    <span class="block truncate text-xs text-gray-400" dir="ltr">{{
+                      target.url
+                    }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
     <input
       pInputText
       [formControl]="linkSearch"
@@ -893,40 +1176,156 @@
       aria-label="جستجوی لینک داخلی"
       class="w-full"
     />
-    @if (linkLoading()) {
+    @if (linkSearch.value.trim() !== '') {
+      @if (linkLoading()) {
+        <div class="flex justify-center p-4"><p-progressspinner /></div>
+      } @else if (linkResults().length === 0) {
+        <p class="p-4 text-center text-sm text-gray-500">
+          نتیجه‌ای پیدا نشد. نام محصول، دسته یا مقاله را جستجو کنید.
+        </p>
+      } @else {
+        <ul class="max-h-80 space-y-1 overflow-y-auto">
+          @for (target of linkResults(); track target.kind + target.id) {
+            <li>
+              <button
+                type="button"
+                (click)="insertLink(target)"
+                class="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-start text-sm transition hover:bg-gray-50 dark:hover:bg-gray-700/40"
+              >
+                <span
+                  class="mt-0.5 shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                  >{{ linkKindLabel(target.kind) }}</span
+                >
+                <span class="min-w-0">
+                  <span class="block truncate text-gray-800 dark:text-gray-100">{{
+                    target.label
+                  }}</span>
+                  <span class="block truncate text-xs text-gray-400" dir="ltr">{{
+                    target.url
+                  }}</span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    }
+    <div class="flex justify-end">
+      <button type="button" pButton severity="secondary" [text]="true" (click)="closeLinkDialog()">
+        بستن
+      </button>
+    </div>
+  </div>
+</p-dialog>
+
+<p-dialog
+  header="درج کارت محصول"
+  [visible]="productDialogOpen()"
+  (visibleChange)="productDialogOpen.set($event)"
+  [modal]="true"
+  [style]="{ width: '34rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <div class="space-y-4">
+    <p class="text-xs leading-6 text-gray-500 dark:text-gray-400">
+      محصول را انتخاب کنید؛ کارت آن با تصویر، قیمت روز، موجودی و دکمهٔ مشاهدهٔ محصول در متن مقاله
+      نمایش داده می‌شود.
+    </p>
+    <input
+      pInputText
+      [formControl]="productSearch"
+      placeholder="جستجوی نام محصول…"
+      aria-label="جستجوی محصول برای کارت"
+      class="w-full"
+    />
+    @if (productLoading()) {
       <div class="flex justify-center p-4"><p-progressspinner /></div>
-    } @else if (linkResults().length === 0) {
-      <p class="p-4 text-center text-sm text-gray-500">
-        نتیجه‌ای پیدا نشد. نام محصول، دسته یا مقاله را جستجو کنید.
-      </p>
+    } @else if (productResults().length === 0) {
+      <p class="p-4 text-center text-sm text-gray-500">محصولی پیدا نشد.</p>
     } @else {
       <ul class="max-h-80 space-y-1 overflow-y-auto">
-        @for (target of linkResults(); track target.kind + target.id) {
+        @for (product of productResults(); track product.id) {
           <li>
             <button
               type="button"
-              (click)="insertLink(target)"
-              class="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-start text-sm transition hover:bg-gray-50 dark:hover:bg-gray-700/40"
+              (click)="insertProduct(product)"
+              class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-start text-sm transition hover:bg-gray-50 dark:hover:bg-gray-700/40"
             >
-              <span
-                class="mt-0.5 shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-600 dark:bg-gray-700 dark:text-gray-300"
-                >{{ linkKindLabel(target.kind) }}</span
+              <span class="min-w-0 truncate text-gray-800 dark:text-gray-100">{{
+                product.label
+              }}</span>
+              <span class="shrink-0 text-xs text-gray-400" dir="ltr"
+                >/product/{{ product.slug }}</span
               >
-              <span class="min-w-0">
-                <span class="block truncate text-gray-800 dark:text-gray-100">{{
-                  target.label
-                }}</span>
-                <span class="block truncate text-xs text-gray-400" dir="ltr">{{ target.url }}</span>
-              </span>
             </button>
           </li>
         }
       </ul>
     }
     <div class="flex justify-end">
-      <button type="button" pButton severity="secondary" [text]="true" (click)="closeLinkDialog()">
+      <button
+        type="button"
+        pButton
+        severity="secondary"
+        [text]="true"
+        (click)="closeProductDialog()"
+      >
         بستن
       </button>
+    </div>
+  </div>
+</p-dialog>
+
+<p-dialog
+  header="متن جایگزین تصاویر مقاله"
+  [visible]="imageAltDialogOpen()"
+  (visibleChange)="imageAltDialogOpen.set($event)"
+  [modal]="true"
+  [style]="{ width: '40rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <div class="space-y-4">
+    <p class="text-xs leading-6 text-gray-500 dark:text-gray-400">
+      برای هر تصویر متن جایگزین توصیفی بنویسید؛ این متن برای موتورهای جستجو و در صورت خطای بارگذاری
+      نمایش داده می‌شود.
+    </p>
+    <div class="max-h-96 space-y-3 overflow-y-auto p-1">
+      @for (row of imageAltRows(); track $index) {
+        <div
+          class="flex flex-col gap-2 rounded-lg border border-gray-200 p-3 sm:flex-row sm:items-center dark:border-gray-700"
+        >
+          <img
+            [src]="row.src | assetUrl"
+            alt=""
+            loading="lazy"
+            class="size-16 shrink-0 rounded-lg bg-gray-100 object-cover dark:bg-gray-700"
+          />
+          <div class="min-w-0 flex-1">
+            <p class="mb-1 truncate text-xs text-gray-400" dir="ltr">{{ row.src }}</p>
+            <input
+              pInputText
+              [value]="row.alt"
+              (input)="setImageAlt($index, $any($event.target).value)"
+              [attr.maxlength]="coverImageAltMax"
+              [attr.aria-label]="'متن جایگزین تصویر ' + ($index + 1)"
+              placeholder="متن جایگزین تصویر…"
+              class="w-full"
+            />
+          </div>
+        </div>
+      }
+    </div>
+    <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <button
+        type="button"
+        pButton
+        severity="secondary"
+        [text]="true"
+        (click)="closeImageAltDialog()"
+      >
+        انصراف
+      </button>
+      <button type="button" pButton (click)="saveImageAlts()">ذخیرهٔ متن‌ها</button>
     </div>
   </div>
 </p-dialog>

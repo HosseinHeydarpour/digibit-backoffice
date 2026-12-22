@@ -5,7 +5,7 @@ import { environment } from '@env/environment';
 
 import type { BlogCategory, BlogRelatedPost } from '../models/blog.model';
 
-import { BlogService } from './blog.service';
+import { BlogService, linkSeedTerms } from './blog.service';
 
 const RAW_POST = {
   id: 'p1',
@@ -30,6 +30,9 @@ const RAW_POST = {
   readingMinutes: 3,
   rowVersion: '123',
   relatedPosts: [],
+  authorBio: 'کارشناس محتوا',
+  faqs: [{ question: 'سؤال؟', answer: 'پاسخ.' }],
+  takeaways: ['نکتهٔ اول'],
 };
 
 describe('BlogService (BO-L09..L13)', () => {
@@ -117,6 +120,10 @@ describe('BlogService (BO-L09..L13)', () => {
         status: 'draft',
         publishedAtUtc: null,
         relatedPostIds: ['p2'],
+        authorName: '',
+        authorBio: '',
+        faqs: [],
+        takeaways: [],
       })
       .subscribe((created) => {
         related = created.relatedPosts;
@@ -276,5 +283,71 @@ describe('BlogService (BO-L09..L13)', () => {
       'category:/category/battery',
       'post:/blog/battery-guide',
     ]);
+  });
+
+  it('extracts meaningful link keywords and drops stop words and short tokens', () => {
+    expect(linkSeedTerms('تفاوت باتری CR2016 و CR2025 در ساعت')).toEqual([
+      'cr2016',
+      'cr2025',
+      'باتری',
+    ]);
+    expect(linkSeedTerms('راهنمای خرید و مقایسه')).toEqual([]);
+  });
+
+  it('searches products for the product-card picker', () => {
+    let products: readonly { label: string; slug: string }[] = [];
+
+    service.searchProducts('باتری').subscribe((result) => (products = result));
+
+    const request = httpMock.expectOne((req) => req.url === `${environment.API_BASE_URL}/products`);
+    expect(request.request.params.get('query')).toBe('باتری');
+    expect(request.request.params.get('includeInactive')).toBe('true');
+    request.flush({
+      items: [{ id: 'pr1', name: 'باتری سکه‌ای', slug: 'coin-battery' }],
+      total: 1,
+      page: 1,
+      pageSize: 10,
+    });
+    expect(products).toEqual([{ id: 'pr1', label: 'باتری سکه‌ای', slug: 'coin-battery' }]);
+  });
+
+  it('suggests internal links from the seed and excludes URLs already in the body', () => {
+    let targets: readonly { url: string }[] = [];
+
+    service
+      .suggestLinkTargets('CR2016', ['/product/coin-battery'])
+      .subscribe((result) => (targets = result));
+
+    const productRequests = httpMock.match(
+      (req) => req.url === `${environment.API_BASE_URL}/products`,
+    );
+    expect(productRequests.length).toBe(1);
+    expect(productRequests[0].request.params.get('query')).toBe('cr2016');
+
+    for (const request of productRequests) {
+      request.flush({
+        items: [
+          { id: 'pr1', name: 'باتری سکه‌ای', slug: 'coin-battery' },
+          { id: 'pr2', name: 'باتری CR2016', slug: 'cr2016' },
+        ],
+        total: 2,
+        page: 1,
+        pageSize: 10,
+      });
+    }
+
+    for (const request of httpMock.match(
+      (req) => req.url === `${environment.API_BASE_URL}/categories`,
+    )) {
+      request.flush([]);
+    }
+
+    for (const request of httpMock.match(
+      (req) => req.url === `${environment.API_BASE_URL}/admin/blog/posts`,
+    )) {
+      request.flush({ items: [], total: 0, page: 1, pageSize: 8 });
+    }
+
+    expect(targets.map((item) => item.url)).toEqual(['/product/cr2016']);
   });
 });
