@@ -16,6 +16,7 @@ import { BlogList } from './blog-list/blog-list';
 import type {
   BlogCategory,
   BlogComment,
+  BlogLinkTarget,
   BlogMediaAsset,
   BlogPost,
   BlogPostListItem,
@@ -197,6 +198,14 @@ class BlogServiceStub {
 
   uploadMedia(): Observable<BlogMediaAsset> {
     return of(MEDIA);
+  }
+
+  searchLinkTargets(): Observable<readonly BlogLinkTarget[]> {
+    return of([
+      { id: 'pr1', label: 'باتری سکه‌ای', url: '/product/coin-battery', kind: 'product' },
+      { id: 'c1', label: 'راهنمای خرید', url: '/category/guide', kind: 'category' },
+      { id: 'p9', label: 'مقالهٔ نمونه', url: '/blog/sample-post', kind: 'post' },
+    ]);
   }
 
   siteUrl(slug: string): string {

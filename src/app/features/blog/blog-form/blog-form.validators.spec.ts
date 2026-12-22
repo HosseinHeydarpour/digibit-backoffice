@@ -3,10 +3,13 @@ import { FormControl } from '@angular/forms';
 import {
   BLOG_TITLE_MAX,
   BLOG_TITLE_MIN,
+  auditBlogHtml,
+  blogReadingMinutes,
   blogSlugValidator,
   blogSummaryValidator,
   blogTextLength,
   blogTitleValidator,
+  blogWordCount,
   publishBlocker,
 } from './blog-form.validators';
 
@@ -43,6 +46,28 @@ describe('blog form validators (BO-L10)', () => {
   it('measures the content as text, not markup', () => {
     expect(blogTextLength('<p>hello <b>world</b></p>')).toBe(11);
     expect(blogTextLength('<p></p>')).toBe(0);
+  });
+
+  it('counts words and reading minutes from the text', () => {
+    const html = `<p>${Array.from({ length: 220 }, () => 'کلمه').join(' ')}</p>`;
+
+    expect(blogWordCount(html)).toBe(220);
+    expect(blogReadingMinutes(html)).toBe(1);
+    expect(blogReadingMinutes(`${html}<p>کلمه</p>`)).toBe(2);
+    expect(blogWordCount('<p></p>')).toBe(0);
+  });
+
+  it('audits headings, links and images without alt', () => {
+    const audit = auditBlogHtml(
+      '<h2>یک</h2><h2>دو</h2>' +
+        '<p><a href="/category/battery">داخلی</a> و <a href="https://example.com">خارجی</a></p>' +
+        '<img src="/a.webp" alt="توصیف"><img src="/b.webp"><img src="/c.webp" alt="  ">',
+    );
+
+    expect(audit.h2Count).toBe(2);
+    expect(audit.internalLinks).toBe(1);
+    expect(audit.externalLinks).toBe(1);
+    expect(audit.imagesWithoutAlt).toBe(2);
   });
 
   it('blocks publishing without a body, category or cover', () => {

@@ -27,6 +27,16 @@ export interface BlogRelatedPost {
   readonly status: BlogPostStatus;
 }
 
+/** A product, category or article the writer can link to from the editor. */
+export type BlogLinkKind = 'product' | 'category' | 'post';
+
+export interface BlogLinkTarget {
+  readonly id: EntityId;
+  readonly label: string;
+  readonly url: string;
+  readonly kind: BlogLinkKind;
+}
+
 export interface BlogPostListItem {
   readonly id: EntityId;
   readonly title: string;

@@ -2,12 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/services/api';
 import { environment } from '@env/environment';
 import type { Page } from '@shared/models';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 
 import type {
   BlogCategory,
   BlogComment,
   BlogCommentQuery,
+  BlogLinkTarget,
   BlogMediaAsset,
   BlogPost,
   BlogPostInput,
@@ -238,5 +239,82 @@ export class BlogService {
   /** The public URL a published article opens in a new tab. */
   siteUrl(slug: string): string {
     return `${environment.SITE_URL}/blog/${slug}`;
+  }
+
+  /**
+   * Internal-link candidates for the article editor: matching products,
+   * active categories and already-published articles. Each request fails
+   * alone so one unavailable source never hides the others.
+   */
+  searchLinkTargets(query: string): Observable<readonly BlogLinkTarget[]> {
+    const term = query.trim();
+
+    const categories$ = this.api
+      .get<readonly { id: string; name: string; slug: string; isActive?: boolean }[]>('/categories')
+      .pipe(
+        map((rows) =>
+          rows
+            .filter((row) => row.isActive !== false && (term === '' || row.name.includes(term)))
+            .slice(0, 10)
+            .map<BlogLinkTarget>((row) => ({
+              id: row.id,
+              label: row.name,
+              url: `/category/${row.slug}`,
+              kind: 'category',
+            })),
+        ),
+        catchError(() => of([])),
+      );
+
+    if (term === '') {
+      return categories$;
+    }
+
+    const products$ = this.api
+      .getPage<{ id: string; name: string; slug: string }>('/products', {
+        query: term,
+        includeInactive: 'true',
+        page: 1,
+        pageSize: 8,
+      })
+      .pipe(
+        map((page) =>
+          page.items
+            .filter((item) => item.slug)
+            .map<BlogLinkTarget>((item) => ({
+              id: item.id,
+              label: item.name,
+              url: `/product/${item.slug}`,
+              kind: 'product',
+            })),
+        ),
+        catchError(() => of([])),
+      );
+
+    const posts$ = this.api
+      .getPage<{
+        id: string;
+        title: string;
+        slug: string;
+        status?: string;
+        effectiveStatus?: string;
+      }>('/admin/blog/posts', { q: term, page: 1, pageSize: 8 })
+      .pipe(
+        map((page) =>
+          page.items
+            .filter((item) => item.slug && (item.effectiveStatus ?? item.status) === 'published')
+            .map<BlogLinkTarget>((item) => ({
+              id: item.id,
+              label: item.title,
+              url: `/blog/${item.slug}`,
+              kind: 'post',
+            })),
+        ),
+        catchError(() => of([])),
+      );
+
+    return forkJoin([products$, categories$, posts$]).pipe(
+      map(([products, categories, posts]) => [...products, ...categories, ...posts]),
+    );
   }
 }

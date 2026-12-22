@@ -10,12 +10,13 @@ import {
   input,
   signal,
 } from '@angular/core';
-import type { SimpleChanges } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import type { Signal, SimpleChanges } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import { ToastService } from '@core/services/toast';
+import { environment } from '@env/environment';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { FormField } from '@shared/components/form-field/form-field';
 import { JalaliDatepicker } from '@shared/components/jalali-datepicker/jalali-datepicker';
@@ -38,10 +39,20 @@ import { InputText } from 'primeng/inputtext';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
-import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import {
+  Subject,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  finalize,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
 
 import type {
   BlogCategory,
+  BlogLinkTarget,
   BlogMediaAsset,
   BlogPost,
   BlogPostStatus,
@@ -55,9 +66,12 @@ import {
   BLOG_SUMMARY_MAX,
   BLOG_TITLE_MAX,
   BLOG_TITLE_MIN,
+  auditBlogHtml,
+  blogReadingMinutes,
   blogSlugValidator,
   blogSummaryValidator,
   blogTitleValidator,
+  blogWordCount,
   publishBlocker,
 } from './blog-form.validators';
 import type { BlogPostEditResult } from './blog-post.resolver';
@@ -83,14 +97,49 @@ const EDITOR_FORMATS = [
 
 /** The small slice of Quill the form uses, typed without importing the library. */
 interface QuillEditor {
+  history?: { undo(): void; redo(): void };
   getModule(name: 'toolbar'): {
     addHandler(format: string, handler: () => void): void;
     container?: HTMLElement;
   };
   getSelection(focus?: boolean): { index: number; length: number } | null;
   getLength(): number;
+  getText(index?: number, length?: number): string;
   insertEmbed(index: number, type: string, value: string, source?: 'user' | 'api'): void;
+  insertText(
+    index: number,
+    text: string,
+    formats: Record<string, unknown>,
+    source?: 'user' | 'api',
+  ): void;
+  deleteText(index: number, length: number, source?: 'user' | 'api'): void;
+  formatText(
+    index: number,
+    length: number,
+    formats: Record<string, unknown>,
+    source?: 'user' | 'api',
+  ): void;
   setSelection(index: number, length?: number, source?: 'user' | 'api'): void;
+}
+
+type SeoCheckStatus = 'ok' | 'warn' | 'bad';
+
+interface SeoCheck {
+  readonly label: string;
+  readonly status: SeoCheckStatus;
+  readonly detail: string;
+}
+
+interface BlogFormValue {
+  readonly title: string;
+  readonly slug: string;
+  readonly summary: string;
+  readonly contentHtml: string;
+  readonly categoryId: string;
+  readonly seoTitle: string;
+  readonly seoDescription: string;
+  readonly coverImageAlt: string;
+  readonly relatedPostIds: string[];
 }
 
 /**
@@ -189,6 +238,31 @@ export class BlogForm implements OnChanges {
 
   readonly scheduleError = signal<string | null>(null);
 
+  readonly inlineAltOpen = signal(false);
+
+  readonly inlineUploading = signal(false);
+
+  readonly inlineAlt = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.pattern(/\S/), seoLengthValidator(IMAGE_ALT_MAX)],
+  });
+
+  readonly linkDialogOpen = signal(false);
+
+  readonly linkLoading = signal(false);
+
+  readonly linkResults = signal<readonly BlogLinkTarget[]>([]);
+
+  readonly linkSearch = new FormControl('', { nonNullable: true });
+
+  private readonly linkSearch$ = new Subject<string>();
+
+  private pendingInlineFile: File | null = null;
+
+  private inlineRange: { index: number; length: number } | null = null;
+
+  private linkRange: { index: number; length: number } | null = null;
+
   @ViewChild('inlineImage') private inlineImage?: ElementRef<HTMLInputElement>;
 
   private quill: QuillEditor | null = null;
@@ -257,6 +331,12 @@ export class BlogForm implements OnChanges {
     relatedPostIds: new FormControl<string[]>([], { nonNullable: true }),
   });
 
+  /** One reactive value source so counters and the SEO checklist update while typing. */
+  private readonly formValue: Signal<BlogFormValue> = toSignal(
+    this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
+    { initialValue: this.form.getRawValue() },
+  );
+
   readonly isEdit = computed(() => this.post() !== null);
 
   readonly isLive = computed(() => {
@@ -277,13 +357,103 @@ export class BlogForm implements OnChanges {
     })),
   ]);
 
-  readonly titleCount = computed(() => formatDigits(this.form.controls.title.value.length));
-  readonly summaryCount = computed(() => formatDigits(this.form.controls.summary.value.length));
-  readonly contentCount = computed(() => formatDigits(this.form.controls.contentHtml.value.length));
-  readonly seoTitleCount = computed(() => formatDigits(this.form.controls.seoTitle.value.length));
+  readonly titleCount = computed(() => formatDigits(this.formValue().title.length));
+  readonly summaryCount = computed(() => formatDigits(this.formValue().summary.length));
+  readonly contentCount = computed(() => formatDigits(this.formValue().contentHtml.length));
+  readonly seoTitleCount = computed(() => formatDigits(this.formValue().seoTitle.length));
   readonly seoDescriptionCount = computed(() =>
-    formatDigits(this.form.controls.seoDescription.value.length),
+    formatDigits(this.formValue().seoDescription.length),
   );
+
+  readonly contentStats = computed(() => {
+    const html = this.formValue().contentHtml;
+
+    return {
+      words: formatDigits(blogWordCount(html)),
+      minutes: formatDigits(blogReadingMinutes(html)),
+    };
+  });
+
+  readonly serpPreview = computed(() => {
+    const value = this.formValue();
+    const site = environment.SITE_URL.replace(/^https?:\/\//, '');
+    const slug = value.slug.trim() || '...';
+
+    return {
+      url: `${site}/blog/${slug}`,
+      title: value.seoTitle.trim() || value.title.trim() || 'عنوان مقاله',
+      description:
+        value.seoDescription.trim() || value.summary.trim() || 'توضیح متا هنوز نوشته نشده است.',
+    };
+  });
+
+  readonly seoChecks = computed<readonly SeoCheck[]>(() => {
+    const value = this.formValue();
+    const seoTitleLength = seoLength(value.seoTitle);
+    const seoDescriptionLength = seoLength(value.seoDescription);
+    const slug = value.slug.trim();
+    const slugValid = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+    const audit = auditBlogHtml(value.contentHtml);
+
+    return [
+      {
+        label: 'عنوان سئو',
+        status:
+          seoTitleLength === 0 || seoTitleLength > BLOG_SEO_TITLE_MAX
+            ? 'bad'
+            : seoTitleLength < 30 || seoTitleLength > 60
+              ? 'warn'
+              : 'ok',
+        detail:
+          seoTitleLength === 0
+            ? 'نوشته نشده است'
+            : `${formatDigits(seoTitleLength)} کاراکتر (محدودهٔ مناسب ۳۰ تا ۶۰)`,
+      },
+      {
+        label: 'توضیح متا',
+        status:
+          seoDescriptionLength === 0 || seoDescriptionLength > BLOG_SEO_DESCRIPTION_MAX
+            ? 'bad'
+            : seoDescriptionLength < 120 || seoDescriptionLength > 155
+              ? 'warn'
+              : 'ok',
+        detail:
+          seoDescriptionLength === 0
+            ? 'نوشته نشده است'
+            : `${formatDigits(seoDescriptionLength)} کاراکتر (محدودهٔ مناسب ۱۲۰ تا ۱۵۵)`,
+      },
+      {
+        label: 'اسلاگ',
+        status: !slugValid ? 'bad' : slug.length > 60 ? 'warn' : 'ok',
+        detail: !slugValid
+          ? 'فقط حروف انگلیسی کوچک، عدد و خط تیره'
+          : `${formatDigits(slug.length)} کاراکتر (زیر ۶۰ بهتر است)`,
+      },
+      {
+        label: 'طول محتوا',
+        status: audit.wordCount === 0 ? 'bad' : audit.wordCount < 300 ? 'warn' : 'ok',
+        detail: `${formatDigits(audit.wordCount)} کلمه`,
+      },
+      {
+        label: 'ساختار عنوان‌ها',
+        status: audit.h2Count === 0 ? 'bad' : audit.h2Count === 1 ? 'warn' : 'ok',
+        detail: `${formatDigits(audit.h2Count)} عنوان H2`,
+      },
+      {
+        label: 'لینک‌های داخلی',
+        status: audit.internalLinks === 0 ? 'warn' : 'ok',
+        detail: `${formatDigits(audit.internalLinks)} لینک داخلی، ${formatDigits(audit.externalLinks)} لینک خارجی`,
+      },
+      {
+        label: 'متن جایگزین تصاویر',
+        status: audit.imagesWithoutAlt === 0 ? 'ok' : 'bad',
+        detail:
+          audit.imagesWithoutAlt === 0
+            ? 'همهٔ تصاویر متن جایگزین دارند'
+            : `${formatDigits(audit.imagesWithoutAlt)} تصویر بدون alt`,
+      },
+    ];
+  });
 
   /** Alt length as the API measures it, in Persian digits for the counter. */
   coverImageAltCount(): string {
@@ -380,6 +550,27 @@ export class BlogForm implements OnChanges {
           );
         },
         error: () => this.relatedSuggestions.set([]),
+      });
+
+    this.linkSearch.valueChanges
+      .pipe(debounceTime(250), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((query) => this.linkSearch$.next(query));
+
+    this.linkSearch$
+      .pipe(
+        switchMap((query) => {
+          this.linkLoading.set(true);
+
+          return this.blog.searchLinkTargets(query).pipe(
+            catchError(() => of<readonly BlogLinkTarget[]>([])),
+            finalize(() => this.linkLoading.set(false)),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (results) => this.linkResults.set(results),
+        error: () => this.linkResults.set([]),
       });
 
     this.loadCategories();
@@ -599,6 +790,36 @@ export class BlogForm implements OnChanges {
     }
   }
 
+  undo(): void {
+    this.quill?.history?.undo();
+  }
+
+  redo(): void {
+    this.quill?.history?.redo();
+  }
+
+  inlineAltFieldError(): string | null {
+    const control = this.inlineAlt;
+
+    if (!control.touched) {
+      return null;
+    }
+
+    if (control.errors?.['required'] || control.errors?.['pattern']) {
+      return 'متن جایگزین تصویر را بنویسید.';
+    }
+
+    if (control.errors?.['maxlength']) {
+      return `حداکثر ${formatDigits(IMAGE_ALT_MAX)} کاراکتر مجاز است.`;
+    }
+
+    return null;
+  }
+
+  inlineAltCount(): string {
+    return formatDigits(seoLength(this.inlineAlt.value));
+  }
+
   uploadInlineImage(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -619,24 +840,128 @@ export class BlogForm implements OnChanges {
       return;
     }
 
+    const range = this.quill?.getSelection(true) ?? null;
+    this.inlineRange = range ? { index: range.index, length: range.length } : null;
+    this.pendingInlineFile = file;
+    this.inlineAlt.reset('');
+    this.inlineAlt.markAsUntouched();
+    this.inlineAltOpen.set(true);
+    input.value = '';
+  }
+
+  cancelInlineImage(): void {
+    if (this.inlineUploading()) {
+      return;
+    }
+
+    this.inlineAltOpen.set(false);
+    this.pendingInlineFile = null;
+    this.inlineRange = null;
+    this.inlineAlt.reset('');
+  }
+
+  confirmInlineImage(): void {
+    if (this.inlineUploading()) {
+      return;
+    }
+
+    const file = this.pendingInlineFile;
+
+    if (!file) {
+      this.inlineAltOpen.set(false);
+      return;
+    }
+
+    this.inlineAlt.markAsTouched();
+
+    if (this.inlineAlt.invalid) {
+      return;
+    }
+
+    const alt = this.inlineAlt.value.trim();
+    this.inlineUploading.set(true);
+
     this.blog.uploadMedia(file).subscribe({
       next: (asset) => {
+        this.inlineUploading.set(false);
         const quill = this.quill;
 
         if (quill) {
-          const range = quill.getSelection(true);
-          const index = range?.index ?? quill.getLength();
+          const index = Math.min(this.inlineRange?.index ?? quill.getLength(), quill.getLength());
           quill.insertEmbed(index, 'image', resolveAssetUrl(asset.url), 'user');
+          quill.formatText(
+            index,
+            1,
+            {
+              alt,
+              width: String(asset.width || 800),
+              height: String(asset.height || 450),
+            },
+            'user',
+          );
           quill.setSelection(index + 1, 0, 'user');
         }
 
-        input.value = '';
+        this.inlineAltOpen.set(false);
+        this.pendingInlineFile = null;
+        this.inlineRange = null;
+        this.inlineAlt.reset('');
+        this.toast.success('تصویر در متن درج شد.');
       },
       error: () => {
+        this.inlineUploading.set(false);
         this.toast.error('بارگذاری تصویر ناموفق بود.');
-        input.value = '';
       },
     });
+  }
+
+  openLinkDialog(): void {
+    const range = this.quill?.getSelection(true) ?? null;
+    this.linkRange = range ? { index: range.index, length: range.length } : null;
+    this.linkSearch.setValue('', { emitEvent: false });
+    this.linkResults.set([]);
+    this.linkDialogOpen.set(true);
+    this.linkSearch$.next('');
+  }
+
+  closeLinkDialog(): void {
+    this.linkDialogOpen.set(false);
+    this.linkResults.set([]);
+    this.linkRange = null;
+  }
+
+  insertLink(target: BlogLinkTarget): void {
+    const quill = this.quill;
+
+    if (!quill) {
+      return;
+    }
+
+    const length = quill.getLength();
+    const range = this.linkRange ?? { index: length, length: 0 };
+    const index = Math.min(Math.max(range.index, 0), length);
+    const selected = range.length > 0 ? quill.getText(index, range.length).trim() : '';
+    const label = selected || target.label;
+
+    if (range.length > 0) {
+      quill.deleteText(index, range.length, 'user');
+    }
+
+    quill.insertText(index, label, { link: target.url }, 'user');
+    quill.setSelection(index + label.length, 0, 'user');
+    this.closeLinkDialog();
+  }
+
+  linkKindLabel(kind: BlogLinkTarget['kind']): string {
+    return kind === 'product' ? 'محصول' : kind === 'category' ? 'دسته' : 'مقاله';
+  }
+
+  seoCheckIconClass(status: SeoCheckStatus): string {
+    return status === 'ok'
+      ? 'pi pi-check-circle text-green-600 dark:text-green-400'
+      : status === 'warn'
+        ? 'pi pi-exclamation-triangle text-amber-600 dark:text-amber-400'
+        : 'pi pi-times-circle text-red-600 dark:text-red-400';
   }
 
   saveDraft(): void {

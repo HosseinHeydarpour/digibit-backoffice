@@ -231,4 +231,50 @@ describe('BlogService (BO-L09..L13)', () => {
 
     request.flush({ id: 'p1', status: 'scheduled', changed: true });
   });
+
+  it('searches products, active categories and published posts as link targets', () => {
+    let targets: readonly { label: string; url: string; kind: string }[] = [];
+
+    service.searchLinkTargets('باتری').subscribe((result) => (targets = result));
+
+    const products = httpMock.expectOne(
+      (req) => req.url === `${environment.API_BASE_URL}/products`,
+    );
+    const categories = httpMock.expectOne(
+      (req) => req.url === `${environment.API_BASE_URL}/categories`,
+    );
+    const posts = httpMock.expectOne(
+      (req) => req.url === `${environment.API_BASE_URL}/admin/blog/posts`,
+    );
+
+    expect(products.request.params.get('query')).toBe('باتری');
+    expect(products.request.params.get('includeInactive')).toBe('true');
+    expect(posts.request.params.get('q')).toBe('باتری');
+
+    products.flush({
+      items: [{ id: 'pr1', name: 'باتری سکه‌ای', slug: 'coin-battery' }],
+      total: 1,
+      page: 1,
+      pageSize: 8,
+    });
+    categories.flush([
+      { id: 'c1', name: 'باتری و شارژر', slug: 'battery', isActive: true },
+      { id: 'c2', name: 'باتری قدیمی', slug: 'old-battery', isActive: false },
+    ]);
+    posts.flush({
+      items: [
+        { id: 'p1', title: 'راهنمای باتری', slug: 'battery-guide', effectiveStatus: 'published' },
+        { id: 'p2', title: 'پیش‌نویس باتری', slug: 'battery-draft', effectiveStatus: 'draft' },
+      ],
+      total: 2,
+      page: 1,
+      pageSize: 8,
+    });
+
+    expect(targets.map((item) => `${item.kind}:${item.url}`)).toEqual([
+      'product:/product/coin-battery',
+      'category:/category/battery',
+      'post:/blog/battery-guide',
+    ]);
+  });
 });

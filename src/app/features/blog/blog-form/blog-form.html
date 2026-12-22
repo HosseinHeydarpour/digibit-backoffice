@@ -87,7 +87,13 @@
               controlName="contentHtml"
               label="متن مقاله"
               inputId="blog-content"
-              [hint]="'عناوین H2 فهرست مطالب می‌سازند · ' + contentCount() + ' کاراکتر'"
+              [hint]="
+                'عناوین H2 فهرست مطالب می‌سازند · ' +
+                contentStats().words +
+                ' کلمه · ' +
+                contentStats().minutes +
+                ' دقیقه مطالعه'
+              "
               [error]="fieldError('contentHtml')"
             >
               <div
@@ -154,6 +160,41 @@
                 aria-label="بارگذاری تصویر داخل متن"
                 (change)="uploadInlineImage($event)"
               />
+              <div class="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  (click)="undo()"
+                  class="min-h-9"
+                >
+                  <i class="pi pi-undo text-xs" aria-hidden="true"></i>
+                  واگرد
+                </button>
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  (click)="redo()"
+                  class="min-h-9"
+                >
+                  <i class="pi pi-refresh text-xs" aria-hidden="true"></i>
+                  ازنو
+                </button>
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  (click)="openLinkDialog()"
+                  class="min-h-9"
+                >
+                  <i class="pi pi-link text-xs" aria-hidden="true"></i>
+                  درج لینک داخلی
+                </button>
+              </div>
             </app-form-field>
           </div>
         </div>
@@ -162,6 +203,46 @@
           class="rounded-xl border border-gray-200 bg-white p-4 shadow-md sm:p-6 dark:border-gray-700 dark:bg-card-dark"
         >
           <h2 class="mb-4 text-sm font-bold text-gray-800 dark:text-white">سئو</h2>
+          <div class="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <div
+              class="rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800/40"
+            >
+              <h3 class="mb-2 text-xs font-bold text-gray-700 dark:text-gray-200">
+                پیش‌نمایش نتیجهٔ گوگل
+              </h3>
+              <div dir="rtl" class="space-y-1">
+                <p class="truncate text-xs text-gray-500 dark:text-gray-400" dir="ltr">
+                  {{ serpPreview().url }}
+                </p>
+                <p class="line-clamp-2 text-base leading-7 text-blue-700 dark:text-blue-400">
+                  {{ serpPreview().title }}
+                </p>
+                <p class="line-clamp-3 text-xs leading-6 text-gray-600 dark:text-gray-300">
+                  {{ serpPreview().description }}
+                </p>
+              </div>
+            </div>
+            <div
+              class="rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800/40"
+            >
+              <h3 class="mb-2 text-xs font-bold text-gray-700 dark:text-gray-200">
+                بررسی سئوی مقاله
+              </h3>
+              <ul class="space-y-2">
+                @for (check of seoChecks(); track check.label) {
+                  <li class="flex items-start gap-2 text-xs leading-5">
+                    <i [class]="seoCheckIconClass(check.status)" aria-hidden="true"></i>
+                    <span class="min-w-0">
+                      <strong class="font-medium text-gray-700 dark:text-gray-200"
+                        >{{ check.label }}:</strong
+                      >
+                      <span class="text-gray-500 dark:text-gray-400"> {{ check.detail }}</span>
+                    </span>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
           <div class="space-y-4">
             <app-form-field
               controlName="seoTitle"
@@ -672,4 +753,110 @@
       </button>
     </div>
   </form>
+</p-dialog>
+
+<p-dialog
+  header="درج تصویر در متن"
+  [visible]="inlineAltOpen()"
+  (visibleChange)="inlineAltOpen.set($event)"
+  [modal]="true"
+  [style]="{ width: '30rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <form (ngSubmit)="confirmInlineImage()" class="space-y-4">
+    <p class="text-xs leading-6 text-gray-500 dark:text-gray-400">
+      برای تصویر یک متن جایگزین توصیفی بنویسید؛ این متن در صورت خطای بارگذاری و برای موتورهای جستجو
+      نمایش داده می‌شود.
+    </p>
+    <app-form-field
+      label="متن جایگزین تصویر"
+      inputId="inline-image-alt"
+      [control]="inlineAlt"
+      [hint]="'حداکثر ' + coverImageAltMax + ' کاراکتر · ' + inlineAltCount() + ' وارد شده'"
+      [error]="inlineAltFieldError()"
+    >
+      <input
+        pInputText
+        id="inline-image-alt"
+        [formControl]="inlineAlt"
+        placeholder="مثلاً باتری سکه‌ای روی میز"
+        class="w-full"
+      />
+    </app-form-field>
+    <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <button
+        type="button"
+        pButton
+        severity="secondary"
+        [text]="true"
+        [disabled]="inlineUploading()"
+        (click)="cancelInlineImage()"
+      >
+        انصراف
+      </button>
+      <button
+        type="submit"
+        pButton
+        pLoading
+        [loading]="inlineUploading()"
+        [disabled]="inlineUploading()"
+      >
+        درج تصویر
+      </button>
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog
+  header="درج لینک داخلی"
+  [visible]="linkDialogOpen()"
+  (visibleChange)="linkDialogOpen.set($event)"
+  [modal]="true"
+  [style]="{ width: '34rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <div class="space-y-4">
+    <input
+      pInputText
+      [formControl]="linkSearch"
+      placeholder="جستجوی محصول، دسته یا مقاله…"
+      aria-label="جستجوی لینک داخلی"
+      class="w-full"
+    />
+    @if (linkLoading()) {
+      <div class="flex justify-center p-4"><p-progressspinner /></div>
+    } @else if (linkResults().length === 0) {
+      <p class="p-4 text-center text-sm text-gray-500">
+        نتیجه‌ای پیدا نشد. نام محصول، دسته یا مقاله را جستجو کنید.
+      </p>
+    } @else {
+      <ul class="max-h-80 space-y-1 overflow-y-auto">
+        @for (target of linkResults(); track target.kind + target.id) {
+          <li>
+            <button
+              type="button"
+              (click)="insertLink(target)"
+              class="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-start text-sm transition hover:bg-gray-50 dark:hover:bg-gray-700/40"
+            >
+              <span
+                class="mt-0.5 shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                >{{ linkKindLabel(target.kind) }}</span
+              >
+              <span class="min-w-0">
+                <span class="block truncate text-gray-800 dark:text-gray-100">{{
+                  target.label
+                }}</span>
+                <span class="block truncate text-xs text-gray-400" dir="ltr">{{ target.url }}</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    <div class="flex justify-end">
+      <button type="button" pButton severity="secondary" [text]="true" (click)="closeLinkDialog()">
+        بستن
+      </button>
+    </div>
+  </div>
 </p-dialog>

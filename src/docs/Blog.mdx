@@ -93,6 +93,12 @@ work actually happens.
 - **Inline images upload, they are not base64.** The image button sends the file to
   `POST /media` and writes the returned URL into the HTML; the sanitizer rejects `data:`
   URIs, so a base64 image disappeared on save.
+- **متن جایگزین تصویر درون‌متن پرسیده می‌شود.** پس از انتخاب فایل، دیالوگ «درج تصویر در متن» باز می‌شود و تا نوشتن alt تصویر بارگذاری انجام نمی‌شود؛ alt و ابعاد تصویر روی خود تصویر در HTML ذخیره می‌شوند.
+- **Inline images require alt text.** Choosing a file opens a small dialog; upload starts only after a descriptive alt is entered, and the inserted image carries the alt plus its width and height.
+- **واگرد، ازنو و لینک داخلی کنار ادیتور است.** دو دکمهٔ واگرد/ازنو از تاریخچهٔ Quill استفاده می‌کنند و «درج لینک داخلی» محصول، دستهٔ فعال یا مقالهٔ منتشرشده را جستجو می‌کند و لینک را با متن انتخاب‌شده یا نام همان مورد درج می‌کند.
+- **Undo, redo and internal links sit beside the editor.** Undo/redo call Quill history; the internal-link picker searches products, active categories and published posts, then inserts the link using the selected text or the target title.
+- **شمارش کلمه، زمان مطالعه، پیش‌نمایش گوگل و چک‌لیست سئو.** کنار ادیتور تعداد کلمه و دقیقهٔ مطالعه به‌روز می‌شود؛ کارت سئو نتیجهٔ گوگل را پیش‌نمایش می‌دهد و طول عنوان و توضیح متا، اسلاگ، طول محتوا، تعداد H2، لینک‌های داخلی و تصاویر بدون alt را نشان می‌دهد.
+- **Word count, reading time, Google preview and an SEO checklist.** The editor hint updates live; the SEO card previews the SERP title, URL and description and flags title/description length, slug, content length, H2 count, internal links and images without alt.
 - **دسته از همان فرم ساخته می‌شود.** دکمهٔ «دستهٔ جدید» زیر سلکت فقط با
   `blog.manage` دیده می‌شود. پس از ساخت، دسته در همان لیست انتخاب می‌شود و فرم
   کثیف می‌ماند تا ذخیرهٔ مقاله آن را بفرستد.

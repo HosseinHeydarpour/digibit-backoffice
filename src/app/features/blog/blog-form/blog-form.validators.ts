@@ -50,13 +50,79 @@ export function blogSummaryValidator(control: AbstractControl): ValidationErrors
     : null;
 }
 
-/** Plain text length of an HTML body, used for the «too short to publish» rule. */
-export function blogTextLength(html: string): number {
+/** Plain text of an HTML body with the common entities and tags removed. */
+export function blogPlainText(html: string): string {
   return html
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
     .replace(/\s+/g, ' ')
-    .trim().length;
+    .trim();
+}
+
+/** Plain text length of an HTML body, used for the «too short to publish» rule. */
+export function blogTextLength(html: string): number {
+  return blogPlainText(html).length;
+}
+
+export function blogWordCount(html: string): number {
+  const text = blogPlainText(html);
+
+  return text.length === 0 ? 0 : text.split(/\s+/).length;
+}
+
+/** Same 220 words per minute the storefront uses for the reading-time label. */
+export function blogReadingMinutes(html: string): number {
+  const words = blogWordCount(html);
+
+  return words === 0 ? 0 : Math.max(1, Math.ceil(words / 220));
+}
+
+export interface BlogContentAudit {
+  readonly h2Count: number;
+  readonly internalLinks: number;
+  readonly externalLinks: number;
+  readonly imagesWithoutAlt: number;
+  readonly wordCount: number;
+}
+
+/** Signals the SEO checklist reads from the article HTML. */
+export function auditBlogHtml(html: string): BlogContentAudit {
+  const h2Count = (html.match(/<h2\b/gi) ?? []).length;
+  let internalLinks = 0;
+  let externalLinks = 0;
+
+  for (const match of html.matchAll(/<a\b[^>]*\bhref\s*=\s*"([^"]*)"/gi)) {
+    const href = match[1].trim();
+
+    if (href.startsWith('/') || href.startsWith('#')) {
+      internalLinks += 1;
+    } else if (/^https?:\/\//i.test(href)) {
+      externalLinks += 1;
+    }
+  }
+
+  let imagesWithoutAlt = 0;
+
+  for (const match of html.matchAll(/<img\b[^>]*>/gi)) {
+    const alt = match[0].match(/\balt\s*=\s*"([^"]*)"/i);
+
+    if (!alt || alt[1].trim() === '') {
+      imagesWithoutAlt += 1;
+    }
+  }
+
+  return {
+    h2Count,
+    internalLinks,
+    externalLinks,
+    imagesWithoutAlt,
+    wordCount: blogWordCount(html),
+  };
 }
 
 /**

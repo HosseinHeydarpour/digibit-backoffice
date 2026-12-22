@@ -9,6 +9,7 @@ import { Observable, of } from 'rxjs';
 
 import type {
   BlogCategory,
+  BlogLinkTarget,
   BlogMediaAsset,
   BlogPost,
   BlogPostListItem,
@@ -126,6 +127,14 @@ class BlogServiceStub {
 
   uploadMedia(): Observable<BlogMediaAsset> {
     return of(MEDIA);
+  }
+
+  searchLinkTargets(): Observable<readonly BlogLinkTarget[]> {
+    return of([
+      { id: 'pr1', label: 'محصول نمونه', url: '/product/sample', kind: 'product' },
+      { id: 'c1', label: 'دسته نمونه', url: '/category/guide', kind: 'category' },
+      { id: 'p9', label: 'مقاله نمونه', url: '/blog/sample-post', kind: 'post' },
+    ]);
   }
 }
 
@@ -350,10 +359,11 @@ describe('BlogForm (BO-L10/L11)', () => {
     expect(component.categoryDialogOpen()).toBe(false);
   });
 
-  it('uploads an inline image and inserts its server URL', async () => {
+  it('asks for alt text, then uploads the inline image and inserts it with dimensions', async () => {
     await mount();
 
     const insertEmbed = vi.fn();
+    const formatText = vi.fn();
     const setSelection = vi.fn();
     component.onEditorInit({
       editor: {
@@ -361,6 +371,7 @@ describe('BlogForm (BO-L10/L11)', () => {
         getSelection: () => ({ index: 2, length: 0 }),
         getLength: () => 10,
         insertEmbed,
+        formatText,
         setSelection,
       },
     });
@@ -368,6 +379,12 @@ describe('BlogForm (BO-L10/L11)', () => {
     const file = new File(['x'], 'x.png', { type: 'image/png' });
     const input = { files: [file], value: 'x.png' } as unknown as HTMLInputElement;
     component.uploadInlineImage({ target: input } as unknown as Event);
+
+    expect(component.inlineAltOpen()).toBe(true);
+    expect(insertEmbed).not.toHaveBeenCalled();
+
+    component.inlineAlt.setValue('باتری سکه‌ای روی میز');
+    component.confirmInlineImage();
     await fixture.whenStable();
 
     expect(insertEmbed).toHaveBeenCalledWith(
@@ -376,7 +393,106 @@ describe('BlogForm (BO-L10/L11)', () => {
       expect.stringContaining('/media/cover.jpg'),
       'user',
     );
+    expect(formatText).toHaveBeenCalledWith(
+      2,
+      1,
+      { alt: 'باتری سکه‌ای روی میز', width: '1200', height: '675' },
+      'user',
+    );
     expect(setSelection).toHaveBeenCalledWith(3, 0, 'user');
+    expect(component.inlineAltOpen()).toBe(false);
+  });
+
+  it('does not upload an inline image without alt text', async () => {
+    await mount();
+
+    const upload = vi.spyOn(service, 'uploadMedia');
+    component.onEditorInit({
+      editor: {
+        getModule: () => ({ addHandler: vi.fn() }),
+        getSelection: () => ({ index: 0, length: 0 }),
+        getLength: () => 1,
+        insertEmbed: vi.fn(),
+        formatText: vi.fn(),
+        setSelection: vi.fn(),
+      },
+    });
+
+    const file = new File(['x'], 'x.png', { type: 'image/png' });
+    const input = { files: [file], value: 'x.png' } as unknown as HTMLInputElement;
+    component.uploadInlineImage({ target: input } as unknown as Event);
+    component.inlineAlt.setValue('   ');
+    component.confirmInlineImage();
+
+    expect(component.inlineAltOpen()).toBe(true);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('undoes and redoes through Quill history', async () => {
+    await mount();
+
+    const undo = vi.fn();
+    const redo = vi.fn();
+    component.onEditorInit({
+      editor: {
+        history: { undo, redo },
+        getModule: () => ({ addHandler: vi.fn() }),
+        getSelection: () => null,
+        getLength: () => 0,
+        insertEmbed: vi.fn(),
+        setSelection: vi.fn(),
+      },
+    });
+
+    component.undo();
+    component.redo();
+
+    expect(undo).toHaveBeenCalledOnce();
+    expect(redo).toHaveBeenCalledOnce();
+  });
+
+  it('searches internal link targets and inserts the chosen link', async () => {
+    await mount();
+
+    const insertText = vi.fn();
+    const deleteText = vi.fn();
+    const setSelection = vi.fn();
+    const editor = {
+      getModule: () => ({ addHandler: vi.fn() }),
+      getSelection: () => ({ index: 1, length: 0 }),
+      getLength: () => 5,
+      getText: () => '',
+      insertEmbed: vi.fn(),
+      insertText,
+      deleteText,
+      formatText: vi.fn(),
+      setSelection,
+    };
+    component.onEditorInit({ editor });
+
+    component.openLinkDialog();
+    expect(component.linkDialogOpen()).toBe(true);
+
+    component.linkSearch.setValue('نمونه');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await fixture.whenStable();
+
+    expect(component.linkResults().length).toBeGreaterThan(0);
+
+    // The real Quill instance may finish initialising while the debounce waits.
+    component.onEditorInit({ editor });
+
+    component.insertLink({
+      id: 'pr1',
+      label: 'محصول نمونه',
+      url: '/product/sample',
+      kind: 'product',
+    });
+
+    expect(deleteText).not.toHaveBeenCalled();
+    expect(insertText).toHaveBeenCalledWith(1, 'محصول نمونه', { link: '/product/sample' }, 'user');
+    expect(setSelection).toHaveBeenCalledWith(1 + 'محصول نمونه'.length, 0, 'user');
+    expect(component.linkDialogOpen()).toBe(false);
   });
 
   it('P10: moves the header picker name from its wrapper to its button', async () => {
