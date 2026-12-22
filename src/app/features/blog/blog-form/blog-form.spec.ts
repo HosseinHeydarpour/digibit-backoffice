@@ -495,6 +495,61 @@ describe('BlogForm (BO-L10/L11)', () => {
     expect(component.linkDialogOpen()).toBe(false);
   });
 
+  it('inserts and edits a table and tracks whether the cursor is inside one', async () => {
+    await mount();
+
+    const getTable = vi.fn((): [unknown, unknown, unknown, number] => [null, null, null, -1]);
+    const table = {
+      insertTable: vi.fn(),
+      insertRowBelow: vi.fn(),
+      insertColumnRight: vi.fn(),
+      deleteRow: vi.fn(),
+      deleteColumn: vi.fn(),
+      deleteTable: vi.fn(),
+      getTable,
+    };
+    const setSelection = vi.fn();
+    const selectionHandlers: ((range: { index: number; length: number } | null) => void)[] = [];
+
+    component.onEditorInit({
+      editor: {
+        getModule: ((name: string) =>
+          name === 'table' ? table : { addHandler: vi.fn() }) as never,
+        on: ((
+          _event: string,
+          handler: (range: { index: number; length: number } | null) => void,
+        ) => {
+          selectionHandlers.push(handler);
+        }) as never,
+        getSelection: () => ({ index: 2, length: 0 }),
+        getLength: () => 10,
+        insertEmbed: vi.fn(),
+        setSelection,
+      },
+    });
+
+    component.insertTable();
+    expect(setSelection).toHaveBeenCalledWith(2, 0, 'user');
+    expect(table.insertTable).toHaveBeenCalledWith(3, 3);
+
+    getTable.mockReturnValue([{}, {}, {}, 0]);
+    selectionHandlers[0]?.({ index: 2, length: 0 });
+    expect(component.tableActive()).toBe(true);
+
+    component.insertRowBelow();
+    component.insertColumnRight();
+    component.deleteRow();
+    component.deleteColumn();
+    component.deleteTable();
+
+    expect(table.insertRowBelow).toHaveBeenCalledOnce();
+    expect(table.insertColumnRight).toHaveBeenCalledOnce();
+    expect(table.deleteRow).toHaveBeenCalledOnce();
+    expect(table.deleteColumn).toHaveBeenCalledOnce();
+    expect(table.deleteTable).toHaveBeenCalledOnce();
+    expect(component.tableActive()).toBe(false);
+  });
+
   it('P10: moves the header picker name from its wrapper to its button', async () => {
     await mount();
 

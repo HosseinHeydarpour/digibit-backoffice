@@ -105,6 +105,7 @@
                   formControlName="contentHtml"
                   [style]="{ height: '32rem' }"
                   [formats]="editorFormats"
+                  [modules]="editorModules"
                   placeholder="متن مقاله را اینجا بنویسید…"
                   (onInit)="onEditorInit($event)"
                 >
@@ -194,6 +195,75 @@
                   <i class="pi pi-link text-xs" aria-hidden="true"></i>
                   درج لینک داخلی
                 </button>
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  (click)="insertTable()"
+                  class="min-h-9"
+                >
+                  <i class="pi pi-table text-xs" aria-hidden="true"></i>
+                  درج جدول
+                </button>
+                @if (tableActive()) {
+                  <span
+                    class="inline-flex flex-wrap items-center gap-1"
+                    role="group"
+                    aria-label="ابزارهای جدول"
+                  >
+                    <button
+                      type="button"
+                      pButton
+                      severity="secondary"
+                      [text]="true"
+                      (click)="insertRowBelow()"
+                      class="min-h-9"
+                    >
+                      + سطر
+                    </button>
+                    <button
+                      type="button"
+                      pButton
+                      severity="secondary"
+                      [text]="true"
+                      (click)="insertColumnRight()"
+                      class="min-h-9"
+                    >
+                      + ستون
+                    </button>
+                    <button
+                      type="button"
+                      pButton
+                      severity="secondary"
+                      [text]="true"
+                      (click)="deleteRow()"
+                      class="min-h-9"
+                    >
+                      حذف سطر
+                    </button>
+                    <button
+                      type="button"
+                      pButton
+                      severity="secondary"
+                      [text]="true"
+                      (click)="deleteColumn()"
+                      class="min-h-9"
+                    >
+                      حذف ستون
+                    </button>
+                    <button
+                      type="button"
+                      pButton
+                      severity="danger"
+                      [text]="true"
+                      (click)="deleteTable()"
+                      class="min-h-9"
+                    >
+                      حذف جدول
+                    </button>
+                  </span>
+                }
               </div>
             </app-form-field>
           </div>

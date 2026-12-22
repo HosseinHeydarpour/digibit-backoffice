@@ -348,3 +348,29 @@
   direction: rtl;
   text-align: start;
 }
+
+.p-editor .ql-editor table,
+.blog-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 1rem;
+  table-layout: auto;
+}
+
+.p-editor .ql-editor td,
+.p-editor .ql-editor th,
+.blog-preview td,
+.blog-preview th {
+  min-width: 4rem;
+  border: 1px solid #d1d5db;
+  padding: 0.45rem 0.65rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+.dark .p-editor .ql-editor td,
+.dark .p-editor .ql-editor th,
+.dark .blog-preview td,
+.dark .blog-preview th {
+  border-color: #4b5563;
+}

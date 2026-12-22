@@ -93,15 +93,32 @@ const EDITOR_FORMATS = [
   'code-block',
   'link',
   'image',
+  'table',
 ];
+
+interface QuillTableModule {
+  insertTable(rows: number, columns: number): void;
+  insertRowBelow(): void;
+  insertColumnRight(): void;
+  deleteRow(): void;
+  deleteColumn(): void;
+  deleteTable(): void;
+  getTable(range?: { index: number; length: number } | null): [unknown, unknown, unknown, number];
+}
 
 /** The small slice of Quill the form uses, typed without importing the library. */
 interface QuillEditor {
   history?: { undo(): void; redo(): void };
+  focus?(): void;
+  on?(
+    event: 'selection-change',
+    handler: (range: { index: number; length: number } | null) => void,
+  ): void;
   getModule(name: 'toolbar'): {
     addHandler(format: string, handler: () => void): void;
     container?: HTMLElement;
   };
+  getModule(name: 'table'): QuillTableModule;
   getSelection(focus?: boolean): { index: number; length: number } | null;
   getLength(): number;
   getText(index?: number, length?: number): string;
@@ -255,6 +272,8 @@ export class BlogForm implements OnChanges {
 
   readonly linkSearch = new FormControl('', { nonNullable: true });
 
+  readonly tableActive = signal(false);
+
   private readonly linkSearch$ = new Subject<string>();
 
   private pendingInlineFile: File | null = null;
@@ -278,6 +297,8 @@ export class BlogForm implements OnChanges {
   private syncingCategorySlug = false;
 
   protected readonly editorFormats = EDITOR_FORMATS;
+
+  protected readonly editorModules = { table: true };
 
   protected readonly titleMin = BLOG_TITLE_MIN;
   protected readonly titleMax = BLOG_TITLE_MAX;
@@ -778,6 +799,10 @@ export class BlogForm implements OnChanges {
     this.quill = editor;
     const toolbar = editor.getModule('toolbar');
     toolbar.addHandler('image', () => this.inlineImage?.nativeElement.click());
+    editor.on?.('selection-change', (range) => {
+      const inTable = range ? editor.getModule('table').getTable(range)[0] !== null : false;
+      this.tableActive.set(inTable);
+    });
 
     // Quill copies the header select's aria-label onto its wrapper span, which
     // has no role, and leaves the role="button" label unnamed (BO-P10).
@@ -796,6 +821,52 @@ export class BlogForm implements OnChanges {
 
   redo(): void {
     this.quill?.history?.redo();
+  }
+
+  insertTable(): void {
+    const quill = this.quill;
+
+    if (!quill) {
+      return;
+    }
+
+    const range = quill.getSelection(true) ?? { index: quill.getLength(), length: 0 };
+    const index = Math.min(range.index, quill.getLength());
+
+    quill.setSelection(index, 0, 'user');
+    quill.getModule('table').insertTable(3, 3);
+  }
+
+  insertRowBelow(): void {
+    this.tableAction((table) => table.insertRowBelow());
+  }
+
+  insertColumnRight(): void {
+    this.tableAction((table) => table.insertColumnRight());
+  }
+
+  deleteRow(): void {
+    this.tableAction((table) => table.deleteRow());
+  }
+
+  deleteColumn(): void {
+    this.tableAction((table) => table.deleteColumn());
+  }
+
+  deleteTable(): void {
+    this.tableAction((table) => table.deleteTable());
+    this.tableActive.set(false);
+  }
+
+  private tableAction(action: (table: QuillTableModule) => void): void {
+    const quill = this.quill;
+
+    if (!quill) {
+      return;
+    }
+
+    quill.getSelection(true);
+    action(quill.getModule('table'));
   }
 
   inlineAltFieldError(): string | null {

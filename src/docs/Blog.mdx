@@ -87,9 +87,11 @@ work actually happens.
   تصویر base64 بعد از ذخیره ناپدید می‌شد.
 - **The editor is Quill, not TinyMCE.** The toolbar lists only the formats the API
   sanitizer keeps: headings 2-4, bold, italic, underline, strike, inline code, lists,
-  blockquote, code block, link and image. A button whose output is stripped on save is
-  not offered, which is why colour, alignment and font are absent. The editor
+  blockquote, code block, link, image and table. A button whose output is stripped on
+  save is not offered, which is why colour, alignment and font are absent. The editor
   sits in its own taller box on the same card surface and starts right-to-left.
+- **جدول مقایسه‌ای فعال است.** دکمهٔ «درج جدول» یک جدول ۳×۳ می‌سازد و وقتی نشانگر داخل جدول باشد دکمه‌های افزودن/حذف سطر و ستون و حذف جدول ظاهر می‌شوند؛ ماژول table در Quill روشن شده و خروجی آن با سنیتایزر API و استایل `.blog-content table` سازگار است.
+- **Comparison tables are enabled.** «درج جدول» inserts a 3×3 table; while the cursor is inside it, row/column add and delete controls and delete-table appear. Quill's table module is on and its output matches the API sanitizer and the storefront table styles.
 - **Inline images upload, they are not base64.** The image button sends the file to
   `POST /media` and writes the returned URL into the HTML; the sanitizer rejects `data:`
   URIs, so a base64 image disappeared on save.
