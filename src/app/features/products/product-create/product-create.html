@@ -435,14 +435,19 @@
                   >
                     توضیحات محصول
                   </label>
-                  <textarea
-                    id="product-description"
-                    rows="5"
-                    pTextarea
+                  <app-rich-text-editor
+                    inputId="product-description"
                     formControlName="description"
-                    placeholder="توضیحات کامل محصول"
-                    class="w-full"
-                  ></textarea>
+                    placeholder="توضیحات کامل محصول را اینجا بنویسید."
+                    height="24rem"
+                    [linkSeed]="
+                      form.controls.name.value + ' ' + form.controls.shortDescription.value
+                    "
+                  />
+                  <p class="mt-1 text-xs leading-6 text-gray-500 dark:text-gray-400">
+                    می‌توانید از تیتر، فهرست، لینک، تصویر و جدول استفاده کنید؛ متن‌های بلند در صفحه
+                    محصول با دکمه «نمایش بیشتر» جمع می‌شوند.
+                  </p>
                 </div>
 
                 <!--

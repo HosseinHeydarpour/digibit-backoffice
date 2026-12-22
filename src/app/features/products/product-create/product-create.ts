@@ -19,6 +19,7 @@ import { ConfirmService } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
 import { environment } from '@env/environment';
 import { PageHeader } from '@shared/components/page-header/page-header';
+import { RichTextEditor } from '@shared/components/rich-text-editor/rich-text-editor';
 import { LoadingDirective } from '@shared/directives/loading.directive';
 import { ApiError } from '@shared/models';
 import type { SelectOption } from '@shared/models';
@@ -229,6 +230,7 @@ interface InventorySnapshot {
     ProductGalleryUploader,
     ProductVariantEditor,
     ReactiveFormsModule,
+    RichTextEditor,
     RouterLink,
     Select,
     Textarea,

@@ -1,9 +1,10 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { FormBuilder } from '@angular/forms';
+import { FormBuilder, FormControl } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { ConfirmService } from '@core/services/confirm';
+import { RichTextEditor } from '@shared/components/rich-text-editor/rich-text-editor';
 import { ApiError } from '@shared/models';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import type { Observable } from 'rxjs';
@@ -341,6 +342,26 @@ describe('ProductCreate (BO-F07)', () => {
     expect(component.form.controls.shortDescription.invalid).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('۱۶۰');
     expect(fixture.nativeElement.textContent).toContain('۱۶۱');
+  });
+
+  it('uses the shared rich-text editor for the product description', async () => {
+    await mount();
+
+    const host = fixture.nativeElement.querySelector('app-rich-text-editor') as HTMLElement | null;
+    expect(host).toBeTruthy();
+    expect(host?.querySelector('p-editor')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('textarea#product-description')).toBeNull();
+
+    const editor = fixture.debugElement.query(By.directive(RichTextEditor));
+    const control = (editor.componentInstance as unknown as { content: FormControl<string> })
+      .content;
+
+    component.form.controls.description.setValue('<h2>عنوان</h2><p>متن</p>');
+    fixture.detectChanges();
+    expect(control.value).toContain('<h2>عنوان</h2>');
+
+    control.setValue('<p>تغییر متن</p>');
+    expect(component.form.controls.description.value).toBe('<p>تغییر متن</p>');
   });
 
   it('tc 7/8: reports dirty state for the guard and starts pristine', async () => {
