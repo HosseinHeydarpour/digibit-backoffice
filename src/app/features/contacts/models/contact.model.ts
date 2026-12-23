@@ -1,6 +1,7 @@
 /** One message from the public contact form, as `/contact-messages` answers. */
 export interface ContactMessage {
   readonly id: string;
+  readonly trackingCode: string;
   readonly name: string;
   readonly email: string;
   readonly phone: string;

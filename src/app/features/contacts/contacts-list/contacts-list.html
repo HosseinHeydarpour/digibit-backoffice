@@ -20,7 +20,7 @@
       pInputText
       [formControl]="queryControl"
       class="w-full"
-      placeholder="جستجوی نام، ایمیل، موضوع یا متن"
+      placeholder="جستجوی نام، ایمیل، موضوع، متن یا کد پیگیری"
       aria-label="جستجوی پیام‌های تماس"
     />
   </p-iconfield>
@@ -104,6 +104,13 @@
                 <span class="size-2 rounded-full bg-primary" aria-hidden="true"></span>
                 <span class="sr-only">خوانده‌نشده</span>
               }
+              <span
+                class="rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-[11px] text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                dir="ltr"
+                data-contact-tracking-code
+              >
+                {{ message.trackingCode }}
+              </span>
               <span class="font-mono text-[11px] text-gray-500 dark:text-gray-400" dir="ltr">
                 {{ message.createdAt | persianDate }}
               </span>
@@ -196,6 +203,16 @@
       <dl
         class="grid grid-cols-1 gap-2 rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-700/30 sm:grid-cols-2"
       >
+        <div class="sm:col-span-2">
+          <dt class="text-xs text-gray-500 dark:text-gray-400">کد پیگیری</dt>
+          <dd
+            class="font-mono text-gray-900 dark:text-white"
+            dir="ltr"
+            data-contact-dialog-tracking-code
+          >
+            {{ message.trackingCode || '—' }}
+          </dd>
+        </div>
         <div>
           <dt class="text-xs text-gray-500 dark:text-gray-400">فرستنده</dt>
           <dd class="font-medium text-gray-900 dark:text-white">{{ message.name }}</dd>

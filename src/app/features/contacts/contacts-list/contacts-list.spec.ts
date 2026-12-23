@@ -12,6 +12,7 @@ import { ContactsList } from './contacts-list';
 const ROWS: readonly ContactMessage[] = [
   {
     id: 'c1',
+    trackingCode: 'DB-C1A2B3C4',
     name: 'مریم',
     email: 'maryam@example.com',
     phone: '09120000000',
@@ -23,6 +24,7 @@ const ROWS: readonly ContactMessage[] = [
   },
   {
     id: 'c2',
+    trackingCode: 'DB-C2D4E5F6',
     name: 'رضا',
     email: 'reza@example.com',
     phone: '',
@@ -88,6 +90,9 @@ describe('ContactsList (UI-009)', () => {
     const text = fixture.nativeElement.textContent;
 
     expect(fixture.nativeElement.querySelectorAll('[data-contact-id]').length).toBe(2);
+    expect(
+      fixture.nativeElement.querySelector('[data-contact-tracking-code]')?.textContent,
+    ).toContain('DB-C1A2B3C4');
     expect(text).toContain('پیگیری سفارش');
     expect(fixture.nativeElement.querySelector('[data-unread-badge]')).toBeTruthy();
   });
