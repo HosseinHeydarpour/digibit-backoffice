@@ -48,7 +48,7 @@ import type { ProductImageInput } from '../models/product.model';
 export const MAX_IMAGES = 5;
 
 /**
- * 2 MB, matching the Arino hint («PNG, JPG, GIF تا 2MB»).
+ * 2 MB, matching the Arino hint («PNG, JPG یا WebP تا 2MB»).
  *
  * A server limit the UI invents itself would be a lie; this one is the number
  * the reference design already promises the user.
@@ -56,12 +56,12 @@ export const MAX_IMAGES = 5;
 export const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
 
 /**
- * The MIME types the dropzones accept, in the same order as the Arino hint.
- *
- * An empty `file.type` (some OSes report none) fails this check on purpose:
- * a file the browser cannot type is a file we cannot promise is an image.
+ * The MIME types the dropzones accept — the same three the media endpoint
+ * re-encodes to WebP. An empty `file.type` (some OSes report none) fails this
+ * check on purpose: a file the browser cannot type is a file we cannot promise
+ * is an image.
  */
-export const ACCEPTED_IMAGE_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/gif'];
+export const ACCEPTED_IMAGE_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
 
 /** The values a row can be seeded with (the add paths and BO-F14's hydration). */
 export interface ImageSeed {
@@ -120,7 +120,7 @@ export function validateImageFile(file: File): ImageFileError | null {
 /** The Persian sentence for one rejected file — the message lives with the rule. */
 export function imageFileErrorMessage(file: File, error: ImageFileError): string {
   if (error === 'type') {
-    return `«${file.name}» یک تصویر PNG، JPG یا GIF نیست.`;
+    return `«${file.name}» یک تصویر PNG، JPG یا WebP نیست.`;
   }
 
   return `حجم «${file.name}» بیشتر از ۲ مگابایت است.`;

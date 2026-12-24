@@ -766,7 +766,12 @@ export class ProductCreate {
             price: variant.price,
             discountPrice: variant.discountPrice ?? null,
             stock: variant.stock,
-            imageUrl: variant.imageUrl,
+            imageUrls:
+              variant.imageUrls && variant.imageUrls.length > 0
+                ? variant.imageUrls
+                : variant.imageUrl
+                  ? [variant.imageUrl]
+                  : [],
           },
         }),
       );

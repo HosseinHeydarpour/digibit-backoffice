@@ -47,6 +47,7 @@ const PRODUCT: Product = {
       price: 2_100_000,
       stock: 12,
       imageUrl: null,
+      imageUrls: [],
     },
   ],
   createdAt: 1728969600000,

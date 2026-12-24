@@ -37,7 +37,7 @@
 //       seoTitle: 'هدفون سونی WH-1000XM5',
 //       seoDescription: '',
 //       status: 'draft',
-//       variants: [{ sku: 'SONY-BLK', attributes: {}, price: 2100000, stock: 4, imageUrl: null }],
+//       variants: [{ sku: 'SONY-BLK', attributes: {}, price: 2100000, stock: 4, imageUrls: [] }],
 //       images: [] }                    ← the blob: row is dropped, see below
 //
 // WHY `blob:` IMAGES ARE DROPPED

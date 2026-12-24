@@ -2,6 +2,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 import type { FormArray, FormGroup } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { ConfirmService } from '@core/services/confirm';
 import type { ConfirmOptions } from '@core/services/confirm';
 import { ToastService } from '@core/services/toast';
@@ -10,6 +11,7 @@ import { of } from 'rxjs';
 import { ProductsService } from '../services/products.service';
 
 import { ProductVariantEditor } from './product-variant-editor';
+import { ProductVariantRow } from './product-variant-row';
 import { createVariantArray, createVariantGroup } from './variant-form';
 import type { VariantSeed } from './variant-form';
 
@@ -54,17 +56,27 @@ describe('ProductVariantEditor (BO-F10)', () => {
   let array: FormArray<FormGroup>;
   let confirm: ConfirmStub;
   let toast: ToastStub;
+  let uploadedFiles: File[];
 
   beforeEach(async () => {
     confirm = new ConfirmStub();
     toast = new ToastStub();
+    uploadedFiles = [];
 
     await TestBed.configureTestingModule({
       imports: [ProductVariantEditor],
       providers: [
         { provide: ConfirmService, useValue: confirm },
         { provide: ToastService, useValue: toast },
-        { provide: ProductsService, useValue: { uploadMedia: () => of('/media/variant.webp') } },
+        {
+          provide: ProductsService,
+          useValue: {
+            uploadMedia: (file: File) => {
+              uploadedFiles.push(file);
+              return of('/media/variant.webp');
+            },
+          },
+        },
       ],
     }).compileComponents();
   });
@@ -179,7 +191,7 @@ describe('ProductVariantEditor (BO-F10)', () => {
         sku: 'SONY-1',
         price: 250,
         stock: 4,
-        imageUrl: '/images/sony.jpg',
+        imageUrls: ['/images/sony.jpg', '/images/sony-back.webp'],
         attributes: { رنگ: 'مشکی' },
       },
     ]);
@@ -191,7 +203,9 @@ describe('ProductVariantEditor (BO-F10)', () => {
     expect(array.at(1).get('sku')?.value).toBe('SONY-1-2');
     expect(array.at(1).get('price')?.value).toBe(250);
     expect(array.at(1).get('stock')?.value).toBe(4);
-    expect(array.at(1).get('imageUrl')?.value).toBe('/images/sony.jpg');
+    expect(
+      (array.at(1).get('imageUrls') as FormArray).controls.map((control) => control.value),
+    ).toEqual(['/images/sony.jpg', '/images/sony-back.webp']);
     expect((array.at(1).get('attributes') as FormArray).length).toBe(1);
   });
 
@@ -281,6 +295,62 @@ describe('ProductVariantEditor (BO-F10)', () => {
     fixture.detectChanges();
 
     expect(text()).toContain('۷ عدد موجودی');
+  });
+
+  it('adds multiple variant images and accepts WebP files', async () => {
+    mount([{ sku: 'SONY-1', price: 250, stock: 4, imageUrls: ['/media/existing.jpg'] }]);
+
+    const images = array.at(0).get('imageUrls') as FormArray;
+
+    expect(images.length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('[data-variant-image^="0-"]').length).toBe(1);
+
+    const row = fixture.debugElement.query(By.directive(ProductVariantRow))
+      .componentInstance as ProductVariantRow;
+    const input = document.createElement('input');
+    input.type = 'file';
+    Object.defineProperty(input, 'files', {
+      value: [
+        new File([new Uint8Array(32)], 'front.png', { type: 'image/png' }),
+        new File([new Uint8Array(32)], 'back.webp', { type: 'image/webp' }),
+      ],
+    });
+
+    await row.uploadImages({ target: input } as unknown as Event);
+    fixture.detectChanges();
+
+    expect(uploadedFiles.map((file) => file.name)).toEqual(['front.png', 'back.webp']);
+    expect(images.controls.map((control) => control.value)).toEqual([
+      '/media/existing.jpg',
+      '/media/variant.webp',
+      '/media/variant.webp',
+    ]);
+    expect(fixture.nativeElement.querySelectorAll('[data-variant-image^="0-"]').length).toBe(3);
+
+    row.removeImage(0);
+    fixture.detectChanges();
+
+    expect(images.length).toBe(2);
+    expect(row.imageError(images.at(0))).toBeNull();
+  });
+
+  it('adds an empty image row by URL and flags an invalid URL only after touch', () => {
+    mount([{ sku: 'SONY-1' }]);
+
+    const images = array.at(0).get('imageUrls') as FormArray;
+
+    button('[data-add-variant-image]').click();
+    fixture.detectChanges();
+
+    expect(images.length).toBe(1);
+
+    images.at(0).setValue('javascript:alert(1)');
+    images.at(0).markAsTouched();
+    fixture.detectChanges();
+
+    const urls = fixture.nativeElement.querySelectorAll('[data-variant-image^="0-"]');
+    expect(urls.length).toBe(1);
+    expect(text()).toContain('آدرس تصویر باید با http:// یا https:// یا / شروع شود.');
   });
 
   it('tc 6: the list message appears only after the empty array is touched', () => {

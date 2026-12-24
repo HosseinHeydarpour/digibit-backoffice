@@ -181,81 +181,119 @@
       }
     </div>
 
-    <!-- Image: optional here; uploads arrive with BO-F11. -->
+    <!-- Images: one or more angles; uploads append a row, URL fields stay editable. -->
     <div class="md:col-span-2 xl:col-span-4">
-      <label
-        [for]="'variant-image-' + index()"
-        class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-      >
-        تصویر واریانت
-      </label>
-      <div class="flex items-start gap-3">
-        <span
-          class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50 text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-500"
-          aria-hidden="true"
-        >
-          @if (imagePreview(); as preview) {
-            <img
-              [src]="preview | assetUrl"
-              [alt]="'تصویر واریانت ' + (index() + 1)"
-              loading="lazy"
-              class="h-full w-full object-cover"
-            />
-          } @else {
-            <i class="pi pi-image text-sm"></i>
-          }
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <span class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+          تصویرهای واریانت
         </span>
+        @if (imageUrls.length > 0) {
+          <span class="text-[11px] text-gray-500 dark:text-gray-400">
+            {{ imageUrls.length | persianDigits }} تصویر
+          </span>
+        }
+      </div>
 
-        <div class="min-w-0 flex-1">
-          <input
-            [id]="'variant-image-' + index()"
-            type="url"
-            pInputText
-            formControlName="imageUrl"
-            dir="ltr"
-            autocomplete="off"
-            placeholder="/images/products/…"
-            [attr.data-variant-image]="index()"
-            class="w-full text-left font-mono"
-          />
-          @if (imageError(); as message) {
-            <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ message }}</p>
-          } @else {
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              خالی بگذارید یا آدرس کامل تصویر را وارد کنید.
-            </p>
-          }
-
-          <div class="mt-2 flex flex-wrap items-center gap-2">
-            <label
-              [for]="'variant-image-file-' + index()"
-              class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/5 px-3 text-xs font-medium text-primary transition hover:bg-primary/10 max-sm:min-h-11 dark:border-primary/40 dark:bg-primary/10"
-              [class.pointer-events-none]="uploadingImage()"
-              [class.opacity-60]="uploadingImage()"
+      <div class="space-y-2">
+        @for (image of imageUrls.controls; track image; let i = $index) {
+          <div class="flex items-start gap-2">
+            <span
+              class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50 text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-500"
+              aria-hidden="true"
             >
-              <i
-                [class]="uploadingImage() ? 'pi pi-spinner pi-spin' : 'pi pi-upload'"
-                class="text-xs"
-                aria-hidden="true"
-              ></i>
-              {{ uploadingImage() ? 'در حال بارگذاری…' : 'انتخاب فایل' }}
-            </label>
-            <input
-              [id]="'variant-image-file-' + index()"
-              type="file"
-              accept="image/png,image/jpeg,image/gif,image/webp"
-              class="sr-only"
-              (change)="uploadImage($event)"
-              [disabled]="uploadingImage()"
-              data-variant-image-upload
-            />
-            <span class="text-[11px] text-gray-400 dark:text-gray-500">PNG، JPG یا WebP</span>
-          </div>
+              @if (imagePreview(image); as preview) {
+                <img
+                  [src]="preview | assetUrl"
+                  [alt]="'تصویر واریانت ' + (index() + 1) + ' شماره ' + (i + 1)"
+                  loading="lazy"
+                  class="h-full w-full object-cover"
+                />
+              } @else {
+                <i class="pi pi-image text-sm"></i>
+              }
+            </span>
 
-          @if (imageUploadError(); as message) {
-            <p role="alert" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ message }}</p>
-          }
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <input
+                  type="url"
+                  pInputText
+                  [formControl]="image"
+                  dir="ltr"
+                  autocomplete="off"
+                  placeholder="/images/products/…"
+                  [attr.data-variant-image]="index() + '-' + i"
+                  class="w-full text-left font-mono"
+                />
+                <button
+                  type="button"
+                  (click)="removeImage(i)"
+                  class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300 dark:border-gray-600 dark:text-gray-400 dark:hover:border-red-900/50 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                  [attr.aria-label]="'حذف تصویر ' + (i + 1) + ' واریانت ' + (index() + 1)"
+                >
+                  <i class="pi pi-times text-xs" aria-hidden="true"></i>
+                </button>
+              </div>
+              @if (imageError(image); as message) {
+                <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+              }
+            </div>
+          </div>
+        }
+
+        @if (imageUrls.length === 0) {
+          <div class="flex items-start gap-3">
+            <span
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-500"
+              aria-hidden="true"
+            >
+              <i class="pi pi-image text-sm"></i>
+            </span>
+            <p class="pt-2 text-xs text-gray-500 dark:text-gray-400">
+              هنوز تصویری ثبت نشده است. می‌توانید چند عکس از زوایای مختلف اضافه کنید.
+            </p>
+          </div>
+        }
+
+        <div class="flex flex-wrap items-center gap-2">
+          <label
+            [for]="'variant-image-file-' + index()"
+            class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/5 px-3 text-xs font-medium text-primary transition hover:bg-primary/10 max-sm:min-h-11 dark:border-primary/40 dark:bg-primary/10"
+            [class.pointer-events-none]="uploadingImage()"
+            [class.opacity-60]="uploadingImage()"
+          >
+            <i
+              [class]="uploadingImage() ? 'pi pi-spinner pi-spin' : 'pi pi-upload'"
+              class="text-xs"
+              aria-hidden="true"
+            ></i>
+            {{ uploadingImage() ? 'در حال بارگذاری…' : 'افزودن تصویر' }}
+          </label>
+          <input
+            [id]="'variant-image-file-' + index()"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            multiple
+            class="sr-only"
+            (change)="uploadImages($event)"
+            [disabled]="uploadingImage()"
+            data-variant-image-upload
+          />
+          <button
+            type="button"
+            (click)="addImage()"
+            data-add-variant-image
+            class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 text-xs font-medium text-gray-600 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 max-sm:min-h-11 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
+          >
+            <i class="pi pi-plus text-[10px]" aria-hidden="true"></i>
+            افزودن با آدرس
+          </button>
+          <span class="text-[11px] text-gray-400 dark:text-gray-500">PNG، JPG یا WebP</span>
         </div>
+
+        @if (imageUploadError(); as message) {
+          <p role="alert" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+        }
       </div>
     </div>
 

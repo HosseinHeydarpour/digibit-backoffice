@@ -269,7 +269,7 @@ export class ProductsService {
    *
    * The media endpoint is the one uploader; the gallery attaches the URL to the
    * product afterwards, while a variant row only needs the URL for its own
-   * `imageUrl` control.
+   * variant's image rows.
    */
   uploadMedia(file: File, context = 'product'): Observable<string> {
     const body = new FormData();

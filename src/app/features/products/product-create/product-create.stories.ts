@@ -206,6 +206,7 @@ const SAVED_PRODUCT: Product = {
       price: 2_100_000,
       stock: 4,
       imageUrl: null,
+      imageUrls: [],
     },
   ],
   images: [

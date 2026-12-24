@@ -54,7 +54,10 @@ export interface ProductVariant {
   /** Optional sale price; null/absent means the variant sells at `price`. */
   readonly discountPrice?: number | null;
   readonly stock: number;
+  /** First variant image; kept for older API responses and the product page. */
   readonly imageUrl: string | null;
+  /** Every image uploaded for this variant, in display order. */
+  readonly imageUrls?: readonly string[];
 }
 
 /** One row of `GET /products/:id/audit` (UI-022). */
@@ -231,7 +234,8 @@ export interface ProductVariantInput {
    */
   readonly discountPrice?: number | null;
   readonly stock: number;
-  readonly imageUrl?: string | null;
+  /** All images of this variant, in display order; empty when it has none. */
+  readonly imageUrls: readonly string[];
 }
 
 /**

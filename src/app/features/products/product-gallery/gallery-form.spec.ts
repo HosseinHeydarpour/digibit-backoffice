@@ -42,10 +42,10 @@ function seedImages(count: number, primaryIndex = 0): FormArray<FormGroup> {
 
 describe('gallery-form (BO-F11)', () => {
   describe('constants', () => {
-    it('quotes the Arino hint: 5 images, 2 MB, PNG/JPG/GIF', () => {
+    it('quotes the hint: 5 images, 2 MB, PNG/JPG/WebP', () => {
       expect(MAX_IMAGES).toBe(5);
       expect(MAX_IMAGE_SIZE).toBe(2 * 1024 * 1024);
-      expect(ACCEPTED_IMAGE_TYPES).toEqual(['image/png', 'image/jpeg', 'image/gif']);
+      expect(ACCEPTED_IMAGE_TYPES).toEqual(['image/png', 'image/jpeg', 'image/webp']);
     });
   });
 
@@ -72,10 +72,16 @@ describe('gallery-form (BO-F11)', () => {
   });
 
   describe('validateImageFile', () => {
-    it('accepts every listed type', () => {
-      for (const type of ['image/png', 'image/jpeg', 'image/gif']) {
+    it('accepts every listed type, WebP included', () => {
+      for (const type of ['image/png', 'image/jpeg', 'image/webp']) {
         expect(validateImageFile(new File([new Uint8Array(1)], 'f', { type }))).toBeNull();
       }
+    });
+
+    it('rejects a GIF the media endpoint cannot store', () => {
+      expect(validateImageFile(new File([new Uint8Array(1)], 'a.gif', { type: 'image/gif' }))).toBe(
+        'type',
+      );
     });
 
     it('rejects a non-image (tc 5), reporting type before size', () => {

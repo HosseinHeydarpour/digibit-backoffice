@@ -134,7 +134,7 @@ describe('ProductGalleryUploader (BO-F11)', () => {
     fixture.detectChanges();
 
     expect(array.length).toBe(0);
-    expect(text()).toContain('یک تصویر PNG، JPG یا GIF نیست.');
+    expect(text()).toContain('یک تصویر PNG، JPG یا WebP نیست.');
     expect(fixture.nativeElement.querySelector('[data-gallery-error]')).toBeTruthy();
   });
 
@@ -336,8 +336,8 @@ describe('ProductGalleryUploader (BO-F11)', () => {
     const primary = fixture.nativeElement.querySelector('[data-primary-input]') as HTMLInputElement;
     const gallery = fixture.nativeElement.querySelector('[data-gallery-input]') as HTMLInputElement;
 
-    expect(primary.getAttribute('accept')).toBe('image/png,image/jpeg,image/gif');
-    expect(gallery.getAttribute('accept')).toBe('image/png,image/jpeg,image/gif');
+    expect(primary.getAttribute('accept')).toBe('image/png,image/jpeg,image/webp');
+    expect(gallery.getAttribute('accept')).toBe('image/png,image/jpeg,image/webp');
     expect(gallery.hasAttribute('multiple')).toBe(true);
   });
 

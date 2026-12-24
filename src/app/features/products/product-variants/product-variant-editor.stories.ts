@@ -88,7 +88,7 @@ export const Default: Story = {
         attributes: { رنگ: 'مشکی', سایز: 'استاندارد' },
         price: 2_100_000,
         stock: 12,
-        imageUrl: '/mock/products/sony-1.jpg',
+        imageUrls: ['/mock/products/sony-1.jpg', '/mock/products/sony-2.jpg'],
       },
       {
         sku: 'SONY-WH1000-WHT',
@@ -134,7 +134,7 @@ export const Prefilled: Story = {
         attributes: { رنگ: 'خاکستری', سایز: '16 اینچ', حافظه: '16 گیگابایت' },
         price: 38_500_000,
         stock: 7,
-        imageUrl: '/mock/products/asus-1.jpg',
+        imageUrls: ['/mock/products/asus-1.jpg'],
       },
     ],
   },

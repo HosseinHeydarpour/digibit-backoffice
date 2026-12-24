@@ -21,15 +21,15 @@
 // receive exactly what `CreateProductDto.variants` expects, and the F13 reviewer
 // does not have to re-discover which control held which property.
 //
-// WHY `imageUrl` IS `''` AND NOT `null` INSIDE THE FORM
+// WHY `imageUrls` IS A FORMARRAY OF NON-NULLABLE STRINGS
 // -----------------------------------------------------
-// An `<input>` writes strings. A non-nullable control keeps every read a string,
-// and `toVariantInput()` is the one place that turns "no image" into the `null`
-// the API expects. Mixing `null` into a text control makes Angular's value
+// An `<input>` writes strings, and a variant can carry several photos from
+// different angles. An empty row is dropped by `toVariantInput()` instead of
+// being sent as `""`. Mixing `null` into a text control makes Angular's value
 // accessor write the string `"null"` in some browsers.
 
 import { FormArray, FormBuilder } from '@angular/forms';
-import type { AbstractControl, FormGroup } from '@angular/forms';
+import type { AbstractControl, FormControl, FormGroup } from '@angular/forms';
 
 import type { ProductVariantInput } from '../models/product.model';
 
@@ -85,8 +85,12 @@ export interface VariantSeed {
   /** Saved sale price; null/absent means no discount. */
   readonly discountPrice?: number | null;
   readonly stock?: number;
-  readonly imageUrl?: string | null;
+  /** Saved variant images, in display order. */
+  readonly imageUrls?: readonly string[];
 }
+
+/** The variant image rows: one non-nullable URL control per photo. */
+export type VariantImageArray = FormArray<FormControl<string>>;
 
 /** Everything `createVariantGroup` needs from its caller. */
 export interface VariantGroupOptions {
@@ -136,12 +140,15 @@ export function createVariantArray(fb: FormBuilder): FormArray<FormGroup> {
  * changed since.
  *
  * TRACE: base price 2,100,000 and no seed produces
- * `{ sku: '', attributes: [], price: 2100000, stock: 0, imageUrl: '' }`.
+ * `{ sku: '', attributes: [], price: 2100000, stock: 0, imageUrls: [] }`.
  */
 export function createVariantGroup(fb: FormBuilder, options: VariantGroupOptions): FormGroup {
   const seed = options.seed;
   const attributes = Object.entries(seed?.attributes ?? {}).map(([key, value]) =>
     createAttributeGroup(fb, { key, value }),
+  );
+  const images = fb.array(
+    (seed?.imageUrls ?? []).map((url) => fb.nonNullable.control(url, variantImageUrlValidator)),
   );
 
   return fb.group(
@@ -151,10 +158,28 @@ export function createVariantGroup(fb: FormBuilder, options: VariantGroupOptions
       price: [seed?.price ?? options.basePrice, variantPriceValidator],
       discountPrice: [seed?.discountPrice ?? null, variantDiscountValidator],
       stock: [seed?.stock ?? 0, variantStockValidator],
-      imageUrl: [seed?.imageUrl ?? '', variantImageUrlValidator],
+      imageUrls: images,
     },
     { validators: discountWithinPrice },
   );
+}
+
+/** The variant's image array, or `null` for a malformed group. */
+export function imageArrayOf(group: AbstractControl): VariantImageArray | null {
+  const images = group.get('imageUrls');
+
+  return images instanceof FormArray ? (images as VariantImageArray) : null;
+}
+
+/** The non-empty image URLs of one variant, trimmed and in display order. */
+export function variantImageUrls(group: AbstractControl): string[] {
+  const images = imageArrayOf(group);
+
+  if (!images) {
+    return [];
+  }
+
+  return images.controls.map((control) => text(control.value)).filter((url) => url !== '');
 }
 
 /**
@@ -209,13 +234,13 @@ export function variantAttributes(group: AbstractControl): Readonly<Record<strin
  *   input:
  *     sku: '  SONY-WH1000-BLK  '
  *     attributes: [{ key: 'رنگ ', value: ' مشکی ' }, { key: 'سایز', value: '' }]
- *     price: 2100000, stock: 12, imageUrl: ''
+ *     price: 2100000, stock: 12, imageUrls: ['/media/a.webp', '  ', '/media/b.webp']
  *
  *   1. text(sku) trims the value -> 'SONY-WH1000-BLK'.
  *   2. variantAttributes() drops the half-written «سایز» pair, trims the first
  *      pair, and returns { رنگ: 'مشکی' }.
  *   3. Number(price) and Number(stock) are finite, so they stay 2100000 and 12.
- *   4. text(imageUrl) is '', so the payload gets null instead of an empty string.
+ *   4. variantImageUrls() drops the blank row and trims the rest.
  *
  *   output:
  *     {
@@ -223,7 +248,7 @@ export function variantAttributes(group: AbstractControl): Readonly<Record<strin
  *       attributes: { رنگ: 'مشکی' },
  *       price: 2100000,
  *       stock: 12,
- *       imageUrl: null,
+ *       imageUrls: ['/media/a.webp', '/media/b.webp'],
  *     }
  *
  * Numbers are coerced here because a cleared `<input type="number">` reports
@@ -238,7 +263,6 @@ export function toVariantInput(group: AbstractControl): ProductVariantInput {
       ? null
       : Number(discountRaw);
   const stock = Number(group.get('stock')?.value);
-  const imageUrl = text(group.get('imageUrl')?.value);
 
   return {
     sku: text(group.get('sku')?.value),
@@ -248,7 +272,7 @@ export function toVariantInput(group: AbstractControl): ProductVariantInput {
     // on every unrelated product save (UI-002).
     discountPrice: discount !== null && Number.isFinite(discount) ? discount : null,
     stock: Number.isFinite(stock) ? stock : 0,
-    imageUrl: imageUrl === '' ? null : imageUrl,
+    imageUrls: variantImageUrls(group),
   };
 }
 
@@ -335,7 +359,7 @@ export function duplicateVariantGroup(
       price: Number.isFinite(price) ? price : 0,
       discountPrice: discount !== null && Number.isFinite(discount) ? discount : null,
       stock: Number.isFinite(stock) ? stock : 0,
-      imageUrl: text(source.get('imageUrl')?.value),
+      imageUrls: variantImageUrls(source),
     },
   });
 }

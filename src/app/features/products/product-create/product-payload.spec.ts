@@ -88,7 +88,7 @@ describe('toCreateProductDto (BO-F13)', () => {
     const dto = toCreateProductDto(form);
 
     expect(dto.variants).toHaveLength(1);
-    expect(dto.variants?.[0]).toMatchObject({ sku: 'SONY-BLK', stock: 4, imageUrl: null });
+    expect(dto.variants?.[0]).toMatchObject({ sku: 'SONY-BLK', stock: 4, imageUrls: [] });
     // The blob URL is browser-local; only a resolvable URL may reach the API.
     expect(dto.images).toHaveLength(1);
     expect(dto.images?.[0]).toMatchObject({ url: '/images/products/1.jpg', isPrimary: true });

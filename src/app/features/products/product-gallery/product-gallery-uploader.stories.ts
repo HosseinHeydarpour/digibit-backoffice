@@ -61,7 +61,7 @@ const meta: Meta<GalleryStory> = {
           '',
           'Until the product is saved the files exist only in the browser: each row points at',
           'a `blob:` object URL and keeps its (possibly compressed) `File` for BO-F13 to upload.',
-          'PNG/JPG/GIF up to 2 MB, five images at most, with the first one becoming the cover.',
+          'PNG/JPG/WebP up to 2 MB, five images at most, with the first one becoming the cover.',
           '',
           'Reorder is drag & drop on desktop and chevron buttons everywhere (keyboard and touch);',
           'the cover flag travels with the group, so reordering never changes which image is the',

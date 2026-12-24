@@ -454,13 +454,17 @@ with retry, and full width on a phone. Category options come from the root-scope
 ## ویرایشگر واریانت / Variant editor (BO-F10)
 
 تب «واریانت‌ها» اکنون یک ویرایشگر کامل است: هر ردیف یک `FormGroup` مستقل با SKU، قیمت، موجودی،
-تصویر اختیاری و فهرست باز ویژگی‌ها. ردیف تازه قیمت پایهٔ محصول را می‌گیرد، «تکرار» یک SKU آزاد
-می‌سازد (`SONY-1` → `SONY-1-2`)، و حذف از دیالوگ تأیید مشترک عبور می‌کند.
+فهرست تصویرهای اختیاری (`imageUrls`) و فهرست باز ویژگی‌ها. ردیف تازه قیمت پایهٔ محصول را می‌گیرد،
+«تکرار» یک SKU آزاد می‌سازد (`SONY-1` → `SONY-1-2`)، و حذف از دیالوگ تأیید مشترک عبور می‌کند.
 
 The variants tab is now a real editor: one `FormGroup` per row with SKU, price, stock, an optional
-image and an open attribute list. A new row takes the product base price, «تکرار» allocates an unused
-SKU (`SONY-1` → `SONY-1-2`), and removal goes through the shared confirmation dialog.
+image list (`imageUrls`) and an open attribute list. A new row takes the product base price, «تکرار»
+allocates an unused SKU (`SONY-1` → `SONY-1-2`), and removal goes through the shared confirmation dialog.
 
+- **چند تصویر برای هر واریانت:** دکمهٔ «افزودن تصویر» یک یا چند فایل PNG، JPG یا WebP را هم‌زمان
+  از `/media` آپلود می‌کند و به فهرست همان واریانت اضافه می‌کند؛ «افزودن با آدرس» یک ردیف خالی برای
+  چسباندن آدرس اضافه می‌کند. هر ردیف پیش‌نمایش، ورودی آدرس و دکمهٔ حذف دارد و `imageUrls` به API
+  می‌رود.
 - **یکتایی SKU دو لایه است:** ولیدیتور همان ردیف، کنترل‌های همسایه را می‌شمارد تا میکروتسک
   ثبت `formControlName` نشانگر را پاک نکند؛ `syncVariantErrors` بقیهٔ ردیف‌ها را تازه می‌کند.
 - **ویژگی‌ها جفت نام/مقدار هستند:** «رنگ» و «سایز» فقط میان‌برند؛ «ویژگی دلخواه» هر کلیدی را
@@ -485,7 +489,7 @@ points at a `blob:` object URL and keeps its (possibly compressed) `File` for BO
 
 ### رفتارها / Behaviour
 
-- **قواعد فایل از خود آرینو آمده‌اند:** PNG، JPG یا GIF، حداکثر ۲ مگابایت و ۵ تصویر؛
+- **قواعد فایل از خود آرینو آمده‌اند:** PNG، JPG یا WebP، حداکثر ۲ مگابایت و ۵ تصویر؛
   `MAX_IMAGES` و `MAX_IMAGE_SIZE` یک‌جا تعریف شده‌اند. فایل غیرتصویری یا بزرگ‌تر از حد، ردیف
   نمی‌سازد؛ جملهٔ خطا در کادر inline زیر dropzone می‌ماند تا تلاش بعدی آن را برطرف کند.
 - **تصویر شاخص یک پرچم است، نه یک جایگاه:** جابه‌جایی ترتیب، کاور را عوض نمی‌کند. حذف کاور،
@@ -493,9 +497,8 @@ points at a `blob:` object URL and keeps its (possibly compressed) `File` for BO
 - **چیدمان با drag در دسکتاپ و دکمه در همه‌جا:** `moveImage` تابعی خالص و محافظت‌شده است؛
   drag فقط لایه‌ای نازک روی همان تابع است و کشیدنِ متن انتخابی inputهای alt، کارت را نمی‌کشد.
 - **فشرده‌سازی best-effort است:** فایل‌های بالای ۱ مگابایت در ۱۹۲۰px و WebP با کیفیت ۰٫۸۲
-  دوباره encode می‌شوند و هر مسیر شکست، فایل اصلی را برمی‌گرداند. GIF مستثنی است، چون canvas فقط
-  فریم اول را می‌کشد و انیمیشن بی‌صدا از بین می‌رفت. فایل WebP دوباره encode نمی‌شود: پاس دوم
-  فقط کیفیت را کم می‌کند و چیزی به تصویر اضافه نمی‌کند.
+  دوباره encode می‌شوند و هر مسیر شکست، فایل اصلی را برمی‌گرداند. فایل WebP دوباره encode نمی‌شود:
+  پاس دوم فقط کیفیت را کم می‌کند و چیزی به تصویر اضافه نمی‌کند.
 - **حذف بدون تأیید است:** برخلاف ردیف واریانت که دادهٔ تایپ‌شده دارد، یک تصویر با یک کلیک
   دوباره اضافه می‌شود و دیالوگ، اصطکاک بی‌دلیل است.
 - **آزادسازی حافظه دو نقطه دارد:** حذف یا تعویض ردیف، و نابودی صفحهٔ `ProductCreate` — نه
@@ -505,7 +508,7 @@ points at a `blob:` object URL and keeps its (possibly compressed) `File` for BO
   مشاهدهٔ گالری تصاویر در Storybook
 </a>
 
-- **File rules come from Arino:** PNG/JPG/GIF, 2 MB and 5 images, exported once (`MAX_IMAGES`,
+- **File rules come from Arino:** PNG/JPG/WebP, 2 MB and 5 images, exported once (`MAX_IMAGES`,
   `MAX_IMAGE_SIZE`). A rejected file never becomes a row; its sentence stays in the inline error
   box until the next attempt replaces it.
 - **The cover is a flag, not a position:** reordering never changes the cover, and deleting it
@@ -513,8 +516,8 @@ points at a `blob:` object URL and keeps its (possibly compressed) `File` for BO
 - **Drag on desktop, buttons everywhere:** `moveImage` is pure and bounds-checked; drag is a thin
   wrapper that ignores text selections inside the alt inputs.
 - **Compression is best-effort:** files over 1 MB are re-encoded at 1920px / WebP-0.82 and every
-  failure path returns the original. GIF is exempt because canvas keeps one frame, and a WebP
-  file is returned as-is — a second pass only costs quality.
+  failure path returns the original. A WebP file is returned as-is — a second pass only costs
+  quality.
 - **Delete asks no confirmation** — unlike a typed variant row, an image is one click to re-add.
 - **Object URLs are freed in two places:** row remove/replace, and the create page's destroy —
   never the tab switch, which destroys the uploader but keeps the array.
@@ -814,17 +817,17 @@ re-runs the same request.
 
 ## Variant image upload and grouped prices (UI-002 follow-up)
 
-- Variant rows now have a real file picker next to the URL field. The chosen file is compressed,
-  uploaded through `/media`, and the returned URL is written into the same `imageUrl` control, so
-  the preview and the product payload stay one value.
+- Variant rows now hold an `imageUrls` FormArray with one URL control per photo. The file picker
+  accepts one or more PNG, JPG or WebP files, compresses each, uploads them through `/media`, and
+  appends the returned URLs to the same list; «افزودن با آدرس» adds an empty URL row.
 - Product and variant price fields use PrimeNG InputNumber with `locale="fa-IR"` and grouping:
   `۲٬۱۰۰٬۰۰۰` on screen, a plain number in the form model. This replaces the native
   `<input type="number">` that showed ungrouped Latin digits.
 
 **فارسی**
 
-- هر ردیف واریانت کنار فیلد آدرس، دکمهٔ «انتخاب فایل» دارد؛ فایل فشرده و از `/media` آپلود
-  می‌شود و URL برگشتی در همان کنترل `imageUrl` می‌نشیند.
+- هر ردیف واریانت فهرست تصویرهای خودش را دارد؛ دکمهٔ «افزودن تصویر» یک یا چند فایل PNG، JPG یا
+  WebP را از `/media` آپلود می‌کند و URLهای برگشتی به همان فهرست اضافه می‌شوند.
 - قیمت اصلی محصول و قیمت/تخفیف واریانت با InputNumber و `locale="fa-IR"` گروه‌بندی می‌شوند:
   روی صفحه «۲٬۱۰۰٬۰۰۰» و در مدل فرم یک عدد ساده.
 

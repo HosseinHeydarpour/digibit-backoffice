@@ -71,14 +71,14 @@
                 id="gallery-main-image"
                 type="file"
                 class="sr-only"
-                accept="image/png,image/jpeg,image/gif"
+                accept="image/png,image/jpeg,image/webp"
                 (change)="onPrimarySelected($event)"
                 data-primary-input
               />
             </label>
             <p class="ms-1">یا کشیدن و رها کردن</p>
           </div>
-          <p class="text-xs text-gray-500 dark:text-gray-400">PNG، JPG یا GIF تا ۲ مگابایت</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">PNG، JPG یا WebP تا ۲ مگابایت</p>
         </div>
       </div>
     </div>
@@ -118,7 +118,7 @@
                 id="gallery-images"
                 type="file"
                 class="sr-only"
-                accept="image/png,image/jpeg,image/gif"
+                accept="image/png,image/jpeg,image/webp"
                 multiple
                 (change)="onGallerySelected($event)"
                 data-gallery-input
@@ -127,7 +127,7 @@
             <p class="ms-1">یا کشیدن و رها کردن</p>
           </div>
           <p class="text-xs text-gray-500 dark:text-gray-400">
-            PNG، JPG یا GIF تا ۲ مگابایت (حداکثر {{ maxImages | persianDigits }} تصویر)
+            PNG، JPG یا WebP تا ۲ مگابایت (حداکثر {{ maxImages | persianDigits }} تصویر)
           </p>
         </div>
       </div>
