@@ -20,6 +20,20 @@
     {{ submitting() ? 'در حال ذخیره…' : saveLabel() }}
   </button>
 
+  @if (storefrontUrl(); as url) {
+    <a
+      page-header-actions
+      [href]="url"
+      target="_blank"
+      rel="noopener"
+      data-view-storefront
+      class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+    >
+      <i class="pi pi-external-link" aria-hidden="true"></i>
+      مشاهده در فروشگاه
+    </a>
+  }
+
   @if (isEdit()) {
     <button
       page-header-actions

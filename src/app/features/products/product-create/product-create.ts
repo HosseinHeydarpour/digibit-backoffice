@@ -274,6 +274,15 @@ export class ProductCreate {
     return result && 'product' in result ? result.product : null;
   });
 
+  /** Public storefront URL of the saved product; null on create or after a failed load. */
+  readonly storefrontUrl = computed<string | null>(() => {
+    const product = this.editedProduct();
+
+    return product
+      ? `${environment.SITE_URL.replace(/\/+$/, '')}/product/${encodeURIComponent(product.slug)}`
+      : null;
+  });
+
   /** The sentence the error block prints when the resolver could not load (tc 6). */
   readonly loadError = computed<string | null>(() => {
     const result = this.edit();

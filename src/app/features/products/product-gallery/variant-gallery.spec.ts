@@ -88,6 +88,35 @@ describe('ProductVariantGallery', () => {
     expect(fixture.nativeElement.querySelector('[data-variant-image-card]')).toBeNull();
   });
 
+  it('opens a lightbox on image click and steps through the variant images', () => {
+    mount([
+      {
+        sku: 'SKU-1',
+        imageUrls: ['/media/one.webp', '/media/two.webp'],
+      },
+    ]);
+
+    expect(component.lightboxOpen()).toBe(false);
+    expect(fixture.nativeElement.querySelectorAll('[data-variant-image-open]').length).toBe(2);
+
+    (
+      fixture.nativeElement.querySelectorAll('[data-variant-image-open]')[1] as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+
+    expect(component.lightboxOpen()).toBe(true);
+    expect(component.lightboxIndex()).toBe(1);
+    expect(component.lightboxImage()).toBe('/media/two.webp');
+    expect(component.lightboxHeader()).toContain('تصویر ۲ واریانت ۱');
+
+    component.stepLightbox(1);
+    expect(component.lightboxIndex()).toBe(0);
+    expect(component.lightboxImage()).toBe('/media/one.webp');
+
+    component.stepLightbox(-1);
+    expect(component.lightboxIndex()).toBe(1);
+  });
+
   it('uploads several accepted images, WebP included, into the selected variant', async () => {
     mount([{ sku: 'SKU-1' }]);
 

@@ -877,6 +877,24 @@ describe('ProductCreate (BO-F07)', () => {
     expect(component.hasUnsavedChanges()).toBe(false);
   });
 
+  it('BO-F14: edit mode links to the product on the storefront in a new tab', async () => {
+    await mountEdit();
+
+    const link = fixture.nativeElement.querySelector('[data-view-storefront]') as HTMLAnchorElement;
+
+    expect(link).toBeTruthy();
+    expect(link.getAttribute('href')).toBe('http://localhost:5072/product/sony-wh1000');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener');
+    expect(link.textContent).toContain('مشاهده در فروشگاه');
+  });
+
+  it('BO-F07: create mode renders no storefront link before the product has an id', async () => {
+    await mount();
+
+    expect(fixture.nativeElement.querySelector('[data-view-storefront]')).toBeNull();
+  });
+
   it('BO-F14: renaming a saved product keeps its slug', async () => {
     await mountEdit();
 

@@ -499,6 +499,9 @@ variant needs at least one image, and the first image is the variant's main phot
   می‌شوند و URL برگشتی در `imageUrls` همان واریانت می‌نشیند.
 - **حذف و تصویر اصلی:** حذف هر عکس فوری است؛ اولین عکس مانده تصویر اصلی واریانت است. اگر آخرین
   عکس حذف شود، خطای الزامی برمی‌گردد.
+- **لایت‌باکس:** کلیک روی هر عکس، دیالوگ پیش‌نمایش بزرگ را با همان تصویر باز می‌کند و اگر واریانت
+  چند عکس داشته باشد با دکمه‌های قبلی/بعدی می‌شود بین آن‌ها چرخید؛ بستن با دکمهٔ دیالوگ، کلیک روی
+  پس‌زمینه یا Escape انجام می‌شود.
 
 - **Variant selector:** buttons show each variant with its SKU; a variant with no image carries a
   «بدون تصویر» badge and selecting it shows its own photos.
@@ -510,6 +513,8 @@ variant needs at least one image, and the first image is the variant's main phot
   `/media`, and the returned URL lands in that variant's `imageUrls`.
 - **Remove and cover:** removing an image is immediate; the first remaining image is the variant
   cover. Removing the last image brings the required error back.
+- **Lightbox:** clicking an image opens a large preview dialog at that image, with previous/next
+  buttons when the variant has several photos; the dialog closes from its button, the mask, or Escape.
 
 <a href="?path=/story/features-products-variant-gallery--default" target="_top">
   مشاهدهٔ گالری واریانت در Storybook
@@ -629,6 +634,9 @@ form that fills in later.
   همان مقادیر خط پایهٔ جدید هستند (tc 10) و گارد خروج دیگر سؤال نمی‌پرسد.
 - **«تلاش دوباره» دو تنظیم لازم دارد:** `onSameUrlNavigation: 'reload'` در دکمه و
   `runGuardsAndResolvers: 'always'` روی مسیر؛ بدون هر دو، دکمه بی‌صدا هیچ کاری نمی‌کند.
+- **مشاهده در فروشگاه:** در حالت ویرایش، دکمهٔ «مشاهده در فروشگاه» با نشانی ذخیره‌شدهٔ محصول
+  (`SITE_URL/product/{slug}`) در تب تازه باز می‌شود؛ در حالت ساخت محصول هنوز نشانی وجود ندارد و
+  دکمه نمایش داده نمی‌شود.
 
 <Canvas of={ProductCreateStories.Edit} />
 

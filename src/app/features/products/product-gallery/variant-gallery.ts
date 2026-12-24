@@ -23,6 +23,7 @@ import type { AbstractControl, FormArray, FormControl, FormGroup } from '@angula
 import { ApiError } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { PersianDigitsPipe, formatDigits } from '@shared/pipes/persian-digits.pipe';
+import { Dialog } from 'primeng/dialog';
 import { firstValueFrom } from 'rxjs';
 
 import { imageArrayOf, variantImageUrls } from '../product-variants/variant-form';
@@ -37,7 +38,7 @@ import { imageFileErrorMessage, validateImageFile } from './gallery-form';
 
 @Component({
   selector: 'app-product-variant-gallery',
-  imports: [AssetUrlPipe, PersianDigitsPipe, ReactiveFormsModule],
+  imports: [AssetUrlPipe, Dialog, PersianDigitsPipe, ReactiveFormsModule],
   templateUrl: './variant-gallery.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -62,6 +63,11 @@ export class ProductVariantGallery implements OnInit {
   readonly uploading = signal(false);
 
   readonly uploadError = signal<string | null>(null);
+
+  /** Full-size preview dialog state; closed until an image card is clicked. */
+  readonly lightboxOpen = signal(false);
+
+  readonly lightboxIndex = signal(0);
 
   /** A fresh row list, recomputed after every mutation in the variants array. */
   readonly rows = computed<FormGroup[]>(() => {
@@ -89,6 +95,19 @@ export class ProductVariantGallery implements OnInit {
     return images ? [...images.controls] : [];
   });
 
+  readonly lightboxImage = computed<string | null>(() => {
+    const image = this.selectedImages()[this.lightboxIndex()];
+
+    return image ? this.previewUrl(image) : null;
+  });
+
+  readonly lightboxHeader = computed<string>(() => {
+    const total = this.selectedImages().length;
+    const position = total > 0 ? Math.min(this.lightboxIndex(), total - 1) : 0;
+
+    return `تصویر ${formatDigits(position + 1)} ${this.variantLabel(this.activeIndex())}`;
+  });
+
   ngOnInit(): void {
     this.variants()
       .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
@@ -102,6 +121,26 @@ export class ProductVariantGallery implements OnInit {
 
     this.selectedIndex.set(index);
     this.uploadError.set(null);
+    this.lightboxOpen.set(false);
+  }
+
+  openLightbox(index: number): void {
+    if (index < 0 || index >= this.selectedImages().length) {
+      return;
+    }
+
+    this.lightboxIndex.set(index);
+    this.lightboxOpen.set(true);
+  }
+
+  stepLightbox(direction: number): void {
+    const total = this.selectedImages().length;
+
+    if (total < 2) {
+      return;
+    }
+
+    this.lightboxIndex.update((index) => (((index + direction) % total) + total) % total);
   }
 
   skuLabel(group: FormGroup): string {

@@ -166,14 +166,24 @@
               >
                 <div class="relative">
                   @if (previewUrl(control); as preview) {
-                    <img
-                      [src]="preview | assetUrl"
-                      [alt]="imageAlt(i)"
-                      loading="lazy"
-                      width="320"
-                      height="128"
-                      class="h-32 w-full bg-gray-100 object-cover dark:bg-gray-700"
-                    />
+                    <button
+                      type="button"
+                      (click)="openLightbox(i)"
+                      [attr.aria-label]="
+                        'نمایش بزرگ تصویر ' + (i + 1) + ' ' + variantLabel(activeIndex())
+                      "
+                      data-variant-image-open
+                      class="block w-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    >
+                      <img
+                        [src]="preview | assetUrl"
+                        [alt]="imageAlt(i)"
+                        loading="lazy"
+                        width="320"
+                        height="128"
+                        class="h-32 w-full bg-gray-100 object-cover dark:bg-gray-700"
+                      />
+                    </button>
                   } @else {
                     <span
                       class="flex h-32 w-full items-center justify-center bg-gray-100 text-gray-400 dark:bg-gray-700 dark:text-gray-500"
@@ -183,7 +193,7 @@
                   }
                   @if (i === 0) {
                     <span
-                      class="absolute start-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-white shadow"
+                      class="pointer-events-none absolute start-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-white shadow"
                       data-variant-primary-badge
                     >
                       تصویر اصلی
@@ -221,3 +231,50 @@
     }
   }
 </section>
+
+<p-dialog
+  [header]="lightboxHeader()"
+  [visible]="lightboxOpen()"
+  (visibleChange)="lightboxOpen.set($event)"
+  [modal]="true"
+  [dismissableMask]="true"
+  [style]="{ width: '60rem', 'max-width': '94vw' }"
+  [breakpoints]="{ '640px': '96vw' }"
+  data-variant-lightbox
+>
+  @if (lightboxImage(); as image) {
+    <div class="flex flex-col items-center gap-3" data-variant-lightbox-content>
+      <img
+        [src]="image | assetUrl"
+        [alt]="lightboxHeader()"
+        class="max-h-[72vh] w-auto max-w-full rounded-lg bg-gray-100 object-contain dark:bg-gray-900"
+      />
+      @if (selectedImages().length > 1) {
+        <div class="flex w-full items-center justify-between gap-4">
+          <button
+            type="button"
+            (click)="stepLightbox(-1)"
+            aria-label="تصویر قبلی"
+            data-variant-lightbox-prev
+            class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 max-sm:h-11 max-sm:w-11 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+          >
+            <i class="pi pi-chevron-right text-xs" aria-hidden="true"></i>
+          </button>
+          <span class="text-xs text-gray-500 dark:text-gray-400">
+            تصویر {{ lightboxIndex() + 1 | persianDigits }} از
+            {{ selectedImages().length | persianDigits }}
+          </span>
+          <button
+            type="button"
+            (click)="stepLightbox(1)"
+            aria-label="تصویر بعدی"
+            data-variant-lightbox-next
+            class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 max-sm:h-11 max-sm:w-11 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+          >
+            <i class="pi pi-chevron-left text-xs" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
+    </div>
+  }
+</p-dialog>
