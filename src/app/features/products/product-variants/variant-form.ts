@@ -34,6 +34,7 @@ import type { AbstractControl, FormControl, FormGroup } from '@angular/forms';
 import type { ProductVariantInput } from '../models/product.model';
 
 import {
+  atLeastOneVariantImageValidator,
   atLeastOneVariantValidator,
   attributeKeyValidator,
   attributePairValidator,
@@ -149,6 +150,7 @@ export function createVariantGroup(fb: FormBuilder, options: VariantGroupOptions
   );
   const images = fb.array(
     (seed?.imageUrls ?? []).map((url) => fb.nonNullable.control(url, variantImageUrlValidator)),
+    atLeastOneVariantImageValidator,
   );
 
   return fb.group(

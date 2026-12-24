@@ -253,6 +253,30 @@ export function variantImageUrlValidator(control: AbstractControl): ValidationEr
   return { pattern: true };
 }
 
+/**
+ * A variant must carry at least one image. The gallery tab enters them, but the
+ * rule lives on the variant's `imageUrls` array so the form blocks save no
+ * matter which tab is open. Empty placeholder rows count as no image.
+ */
+export function atLeastOneVariantImageValidator(control: AbstractControl): ValidationErrors | null {
+  if (!(control instanceof FormArray)) {
+    return null;
+  }
+
+  const hasImage = control.controls.some((item) => text(item.value) !== '');
+
+  return hasImage ? null : { requiredImage: true };
+}
+
+/** The sentence shown for a variant whose image list is still empty. */
+export function variantImageRequiredError(
+  group: AbstractControl | null | undefined,
+): string | null {
+  const images = group?.get('imageUrls');
+
+  return images?.hasError('requiredImage') ? 'برای این واریانت حداقل یک تصویر وارد کنید.' : null;
+}
+
 /** Attribute key: optional on its own, bounded so a label cannot become a novel. */
 export function attributeKeyValidator(control: AbstractControl): ValidationErrors | null {
   const value = text(control.value);

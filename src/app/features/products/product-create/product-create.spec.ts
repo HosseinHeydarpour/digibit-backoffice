@@ -18,7 +18,7 @@ import type {
   SlugCheck,
 } from '../models/product.model';
 import { createImageGroup } from '../product-gallery/gallery-form';
-import { ProductGalleryUploader } from '../product-gallery/product-gallery-uploader';
+import { ProductVariantGallery } from '../product-gallery/variant-gallery';
 import { createVariantGroup } from '../product-variants/variant-form';
 import { ProductsService } from '../services/products.service';
 
@@ -62,8 +62,8 @@ const EDITED: Product = {
       attributes: { رنگ: 'مشکی' },
       price: 2_100_000,
       stock: 4,
-      imageUrl: null,
-      imageUrls: [],
+      imageUrl: '/images/products/variant.jpg',
+      imageUrls: ['/images/products/variant.jpg'],
     },
   ],
   images: [
@@ -89,6 +89,14 @@ class ProductsServiceStub {
 
   /** The last body the page sent, so a test can read the status it carried. */
   lastDto: CreateProductDto | null = null;
+
+  /** Files the variant gallery uploads through `/media`. */
+  readonly uploadedFiles: File[] = [];
+
+  uploadMedia(file: File): Observable<string> {
+    this.uploadedFiles.push(file);
+    return of(`/media/variant-${this.uploadedFiles.length}.webp`);
+  }
 
   updateCalls = 0;
 
@@ -196,7 +204,11 @@ describe('ProductCreate (BO-F07)', () => {
     component.form.controls.variants.push(
       createVariantGroup(new FormBuilder(), {
         basePrice: 2_100_000,
-        seed: { sku: 'SONY-BLK', stock: 4 },
+        seed: {
+          sku: 'SONY-BLK',
+          stock: 4,
+          imageUrls: ['/images/products/variant.jpg'],
+        },
       }),
     );
     fixture.detectChanges();
@@ -481,54 +493,97 @@ describe('ProductCreate (BO-F07)', () => {
     expect(component.errorFor('name')).toBeNull();
   });
 
-  it('BO-F11 tc 9: the gallery tab hosts the uploader with both Arino dropzones', async () => {
+  it('BO-F11 tc 9: the gallery tab hosts the variant gallery, defaulting to variant 1', async () => {
     await mount();
     fillMainTab();
+    component.selectTab('variants');
+    component.form.controls.variants.push(
+      createVariantGroup(new FormBuilder(), {
+        basePrice: 2_100_000,
+        seed: { sku: 'SONY-BLK', stock: 4, imageUrls: ['/images/products/variant.jpg'] },
+      }),
+    );
+    fixture.detectChanges();
     await settle();
 
-    (fixture.nativeElement.querySelector('[data-tab="gallery"]') as HTMLButtonElement).click();
+    component.selectTab('gallery');
     await settle();
 
     const panel = fixture.nativeElement.querySelector('#panel-gallery') as HTMLElement;
-    expect(panel.querySelector('app-product-gallery-uploader')).toBeTruthy();
-    expect(panel.querySelector('[data-primary-dropzone]')).toBeTruthy();
-    expect(panel.querySelector('[data-gallery-dropzone]')).toBeTruthy();
-    expect(panel.textContent).toContain('تصویر اصلی');
-    expect(panel.textContent).toContain('تصاویر گالری');
-    expect(panel.textContent).toContain('هنوز تصویری اضافه نشده است');
+    expect(panel.querySelector('app-product-variant-gallery')).toBeTruthy();
+    expect(panel.textContent).toContain('تصاویر واریانت‌ها');
+    expect(panel.textContent).toContain('تصاویر واریانت ۱');
+    expect(panel.querySelectorAll('[data-variant-gallery-tab]').length).toBe(1);
+    expect(
+      panel
+        .querySelector('[data-variant-gallery-selected]')
+        ?.getAttribute('data-variant-gallery-selected'),
+    ).toBe('0');
+    expect(panel.querySelector('[data-variant-image-card]')).toBeTruthy();
   });
 
-  it('BO-F11: rows the uploader adds land on the page-owned images array', async () => {
-    // jsdom has no createObjectURL; the wiring test only needs stable strings.
-    const originalCreate = URL.createObjectURL;
-    const originalRevoke = URL.revokeObjectURL;
-    URL.createObjectURL = vi.fn(() => 'blob:wired-1');
-    URL.revokeObjectURL = vi.fn();
+  it('requires an image for every variant and opens the missing variant in the gallery', async () => {
+    await mount();
+    fillMainTab();
+    const fb = new FormBuilder();
+    component.form.controls.variants.push(
+      createVariantGroup(fb, {
+        basePrice: 2_100_000,
+        seed: { sku: 'SONY-BLK', price: 2_100_000, stock: 4, imageUrls: ['/images/a.jpg'] },
+      }),
+    );
+    component.form.controls.variants.push(
+      createVariantGroup(fb, {
+        basePrice: 2_100_000,
+        seed: { sku: 'SONY-WHT', price: 2_200_000, stock: 2 },
+      }),
+    );
+    fixture.detectChanges();
 
-    try {
-      await mount();
-      fillMainTab();
-      await settle();
+    component.save();
+    await settle();
 
-      (fixture.nativeElement.querySelector('[data-tab="gallery"]') as HTMLButtonElement).click();
-      await settle();
+    expect(service.createCalls).toBe(0);
+    expect(component.activeTab()).toBe('gallery');
+    expect(component.galleryVariantIndex()).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain(
+      'برای این واریانت حداقل یک تصویر وارد کنید.',
+    );
 
-      const uploader = fixture.debugElement.query(By.css('app-product-gallery-uploader'));
-      await (uploader.componentInstance as ProductGalleryUploader).addFiles(
-        [new File([new Uint8Array(10)], 'cover.png', { type: 'image/png' })],
-        'gallery',
-      );
-      await settle();
+    const gallery = fixture.debugElement.query(By.css('app-product-variant-gallery'))
+      .componentInstance as ProductVariantGallery;
+    await gallery.addFiles([new File([new Uint8Array(20)], 'white.webp', { type: 'image/webp' })]);
+    await settle();
 
-      expect(component.images.length).toBe(1);
-      expect(component.images.at(0).get('url')?.value).toBe('blob:wired-1');
-      expect(component.images.at(0).get('isPrimary')?.value).toBe(true);
-      expect(component.images.at(0).get('alt')?.value).toBe('هدفون سونی - تصویر ۱');
-      expect(component.hasUnsavedChanges()).toBe(true);
-    } finally {
-      URL.createObjectURL = originalCreate;
-      URL.revokeObjectURL = originalRevoke;
-    }
+    expect(service.uploadedFiles.map((file) => file.name)).toEqual(['white.webp']);
+    component.save();
+    await settle();
+
+    expect(service.createCalls).toBe(1);
+    expect(service.lastDto?.variants?.map((variant) => variant.imageUrls)).toEqual([
+      ['/images/a.jpg'],
+      ['/media/variant-1.webp'],
+    ]);
+  });
+
+  it('blocks moving forward from the gallery while any variant still has no image', async () => {
+    await mount();
+    fillMainTab();
+    component.form.controls.variants.push(
+      createVariantGroup(new FormBuilder(), {
+        basePrice: 2_100_000,
+        seed: { sku: 'SONY-BLK', price: 2_100_000, stock: 4 },
+      }),
+    );
+    fixture.detectChanges();
+
+    component.selectTab('gallery');
+    await settle();
+    component.next();
+    fixture.detectChanges();
+
+    expect(component.activeTab()).toBe('gallery');
+    expect(fixture.nativeElement.querySelector('[data-variant-image-required]')).toBeTruthy();
   });
 
   // ─── BO-F12 · inventory fields ────────────────────────────────────────────

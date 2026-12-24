@@ -794,14 +794,14 @@
       @if (activeTab() === 'gallery') {
         <div id="panel-gallery" role="tabpanel" class="p-6">
           <!--
-          Same contract as the variant editor: the uploader receives the
-          page-owned `images` array and the product name for the default alt
-          texts. The rows it pushes are part of the central FormGroup, and the
-          page — not the uploader — frees their object URLs on destroy.
+          The gallery tab manages each variant's images. The selected variant
+          defaults to the first variant, and every variant must keep at least
+          one image before the form can move on or save.
         -->
-          <app-product-gallery-uploader
-            [images]="images"
-            [productName]="form.controls.name.value"
+          <app-product-variant-gallery
+            [variants]="variants"
+            [(selectedIndex)]="galleryVariantIndex"
+            (goToVariants)="selectTab('variants')"
           />
         </div>
       }

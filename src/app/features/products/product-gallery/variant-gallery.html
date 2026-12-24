@@ -1,0 +1,223 @@
+<section class="space-y-6" aria-labelledby="variant-gallery-title">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="min-w-0">
+      <h2 id="variant-gallery-title" class="text-lg font-bold text-gray-900 dark:text-white">
+        تصاویر واریانت‌ها
+      </h2>
+      <p class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">
+        برای هر واریانت حداقل یک تصویر وارد کنید. اولین تصویر هر واریانت، تصویر اصلی آن در فروشگاه
+        است و بقیه به‌عنوان زوایای دیگر نمایش داده می‌شوند.
+      </p>
+    </div>
+
+    @if (rows().length > 0) {
+      <span
+        class="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary dark:bg-primary/15"
+        data-variant-gallery-count
+      >
+        {{ rows().length | persianDigits }} واریانت
+      </span>
+    }
+  </div>
+
+  @if (rows().length === 0) {
+    <div
+      class="rounded-xl border-2 border-dashed border-gray-300 bg-gray-50/50 p-8 text-center dark:border-gray-600 dark:bg-gray-900/20"
+      data-variant-gallery-empty
+    >
+      <i class="pi pi-box mb-3 block text-2xl text-gray-400" aria-hidden="true"></i>
+      <p class="text-sm font-medium text-gray-800 dark:text-gray-200">هنوز واریانتی ثبت نشده است</p>
+      <p class="mx-auto mt-1 max-w-md text-xs text-gray-500 dark:text-gray-400">
+        برای وارد کردن تصویر، ابتدا در تب «واریانت‌ها» واریانت‌های محصول را بسازید.
+      </p>
+      <button
+        type="button"
+        (click)="goToVariants.emit()"
+        data-go-to-variants
+        class="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      >
+        <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        رفتن به واریانت‌ها
+      </button>
+    </div>
+  } @else {
+    <div>
+      <span class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        واریانت را انتخاب کنید
+      </span>
+      <div class="flex flex-wrap gap-2" role="group" aria-label="انتخاب واریانت">
+        @for (group of rows(); track group; let i = $index) {
+          <button
+            type="button"
+            (click)="selectVariant(i)"
+            [attr.aria-pressed]="activeIndex() === i"
+            [attr.data-variant-gallery-tab]="i"
+            class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 max-sm:min-h-11"
+            [class]="
+              activeIndex() === i
+                ? 'border-primary bg-primary/10 text-primary dark:border-primary/50 dark:bg-primary/15'
+                : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700'
+            "
+          >
+            <span>{{ variantLabel(i) }}</span>
+            @if (skuLabel(group); as sku) {
+              <span class="font-mono text-[11px] opacity-80" dir="ltr">{{ sku }}</span>
+            }
+            @if (!hasImages(group)) {
+              <span
+                class="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-300"
+              >
+                بدون تصویر
+              </span>
+            }
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (selectedGroup(); as group) {
+      <section
+        class="rounded-xl border border-gray-200 p-4 dark:border-gray-700"
+        data-variant-gallery-panel
+        [attr.data-variant-gallery-selected]="activeIndex()"
+      >
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold text-gray-900 dark:text-white">
+              تصاویر {{ variantLabel(activeIndex()) }}
+            </h3>
+            @if (skuLabel(group); as sku) {
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                کد SKU: <span class="font-mono" dir="ltr">{{ sku }}</span>
+              </p>
+            }
+          </div>
+          @if (selectedImages().length > 0) {
+            <span
+              class="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+            >
+              {{ selectedImages().length | persianDigits }} تصویر
+            </span>
+          }
+        </div>
+
+        @if (imageRequiredMessage(group); as message) {
+          <p
+            role="alert"
+            data-variant-image-required
+            class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-900/20 dark:text-red-300"
+          >
+            {{ message }}
+          </p>
+        }
+
+        <div
+          class="rounded-xl border-2 border-dashed border-gray-300 px-6 py-6 text-center dark:border-gray-600"
+          (dragover)="onDragOver($event)"
+          (drop)="onDrop($event)"
+          data-variant-gallery-dropzone
+        >
+          <i class="pi pi-images mb-2 block text-2xl text-gray-400" aria-hidden="true"></i>
+          <div class="flex flex-wrap justify-center text-sm text-gray-600 dark:text-gray-400">
+            <label
+              for="variant-gallery-file"
+              class="relative cursor-pointer rounded-md bg-white font-medium text-primary hover:text-primary/80 dark:bg-gray-800 dark:text-primary"
+              [class.pointer-events-none]="uploading()"
+              [class.opacity-60]="uploading()"
+            >
+              <span>{{ uploading() ? 'در حال بارگذاری…' : 'آپلود تصویر' }}</span>
+              <input
+                id="variant-gallery-file"
+                type="file"
+                class="sr-only"
+                accept="image/png,image/jpeg,image/webp"
+                multiple
+                (change)="onFilesSelected($event)"
+                [disabled]="uploading()"
+                data-variant-gallery-input
+              />
+            </label>
+            <p class="ms-1">یا کشیدن و رها کردن</p>
+          </div>
+          <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            PNG، JPG یا WebP تا ۲ مگابایت؛ چند فایل هم‌زمان مجاز است.
+          </p>
+        </div>
+
+        @if (uploadError(); as message) {
+          <p
+            role="alert"
+            data-variant-gallery-error
+            class="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300"
+          >
+            {{ message }}
+          </p>
+        }
+
+        @if (selectedImages().length > 0) {
+          <div
+            class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
+            data-variant-image-list
+          >
+            @for (control of selectedImages(); track control; let i = $index) {
+              <article
+                class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800"
+                [attr.data-variant-image-card]="i"
+              >
+                <div class="relative">
+                  @if (previewUrl(control); as preview) {
+                    <img
+                      [src]="preview | assetUrl"
+                      [alt]="imageAlt(i)"
+                      loading="lazy"
+                      width="320"
+                      height="128"
+                      class="h-32 w-full bg-gray-100 object-cover dark:bg-gray-700"
+                    />
+                  } @else {
+                    <span
+                      class="flex h-32 w-full items-center justify-center bg-gray-100 text-gray-400 dark:bg-gray-700 dark:text-gray-500"
+                    >
+                      <i class="pi pi-image text-xl" aria-hidden="true"></i>
+                    </span>
+                  }
+                  @if (i === 0) {
+                    <span
+                      class="absolute start-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-white shadow"
+                      data-variant-primary-badge
+                    >
+                      تصویر اصلی
+                    </span>
+                  }
+                </div>
+
+                <div class="flex items-center justify-between gap-2 p-3">
+                  <span class="text-xs text-gray-500 dark:text-gray-400">
+                    تصویر {{ i + 1 | persianDigits }}
+                  </span>
+                  <button
+                    type="button"
+                    (click)="removeImage(i)"
+                    [attr.aria-label]="'حذف تصویر ' + (i + 1) + ' ' + variantLabel(activeIndex())"
+                    title="حذف تصویر"
+                    data-remove-variant-image
+                    class="inline-flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-lg border border-red-200 text-red-500 transition hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/20"
+                  >
+                    <i class="pi pi-trash text-xs" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <p
+            class="mt-3 text-center text-xs text-gray-500 dark:text-gray-400"
+            data-variant-gallery-empty-images
+          >
+            هنوز تصویری برای این واریانت اضافه نشده است.
+          </p>
+        }
+      </section>
+    }
+  }
+</section>

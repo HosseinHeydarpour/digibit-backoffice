@@ -31,33 +31,23 @@
 // asks, then calls `removeAt`. The same split keeps the row free of ToastService
 // and makes its story trivial to mount.
 
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import type { AbstractControl, FormControl, FormGroup } from '@angular/forms';
-import { ApiError } from '@shared/models';
-import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
+import type { AbstractControl, FormGroup } from '@angular/forms';
 import { PersianDigitsPipe } from '@shared/pipes/persian-digits.pipe';
 import { TomanPipe } from '@shared/pipes/toman.pipe';
 import { InputText } from 'primeng/inputtext';
-import { firstValueFrom } from 'rxjs';
 
 import { PriceInputDirective } from '../price-input.directive';
-import { compressImageFile } from '../product-gallery/compress-image';
-import { imageFileErrorMessage, validateImageFile } from '../product-gallery/gallery-form';
-import { ProductsService } from '../services/products.service';
 
 import {
   VARIANT_ATTRIBUTE_SUGGESTIONS,
   attributeGroupsOf,
   createAttributeGroup,
-  imageArrayOf,
 } from './variant-form';
-import type { VariantImageArray } from './variant-form';
 import {
   attributeError as attributePairError,
   variantDiscountError,
-  variantImageError,
-  variantImageUrlValidator,
   variantPriceError,
   variantSkuError,
   variantStockError,
@@ -65,14 +55,7 @@ import {
 
 @Component({
   selector: 'app-product-variant-row',
-  imports: [
-    AssetUrlPipe,
-    InputText,
-    ReactiveFormsModule,
-    PersianDigitsPipe,
-    PriceInputDirective,
-    TomanPipe,
-  ],
+  imports: [InputText, ReactiveFormsModule, PersianDigitsPipe, PriceInputDirective, TomanPipe],
   templateUrl: './product-variant-row.html',
   // A custom element is `display: inline` until told otherwise, and the editor
   // separates rows with `space-y-*` (sibling margins), which an inline box
@@ -95,14 +78,6 @@ export class ProductVariantRow {
 
   private readonly fb = inject(FormBuilder);
 
-  private readonly products = inject(ProductsService);
-
-  /** True while the picked images are uploading; the button stays disabled. */
-  readonly uploadingImage = signal(false);
-
-  /** A local sentence for a rejected file or a failed upload. */
-  readonly imageUploadError = signal<string | null>(null);
-
   /**
    * A detached array returned when the group is malformed.
    *
@@ -111,9 +86,6 @@ export class ProductVariantRow {
    * forever.
    */
   private readonly emptyAttributes = new FormArray<FormGroup>([]);
-
-  /** Same stable fallback for a malformed variant's image list. */
-  private readonly emptyImages = new FormArray<FormControl<string>>([]);
 
   /** The nested attribute array, or an empty one for a malformed group. */
   get attributes(): FormArray<FormGroup> {
@@ -134,10 +106,6 @@ export class ProductVariantRow {
 
   get stock(): AbstractControl {
     return this.group().controls['stock'];
-  }
-
-  get imageUrls(): VariantImageArray {
-    return imageArrayOf(this.group()) ?? this.emptyImages;
   }
 
   /** The header subtitle: the SKU, or a placeholder while the field is empty. */
@@ -170,23 +138,6 @@ export class ProductVariantRow {
 
   stockLabel(): string {
     return this.stockValue() > 0 ? 'موجود' : 'ناموجود';
-  }
-
-  /**
-   * The thumbnail URL for one image row, or `null` while the field is empty or
-   * invalid.
-   *
-   * Reading the control's `invalid` prevents a broken image icon while the user
-   * is halfway through typing a URL.
-   */
-  imagePreview(control: AbstractControl): string | null {
-    const value = control.value;
-
-    if (typeof value !== 'string' || value.trim() === '' || control.invalid) {
-      return null;
-    }
-
-    return value.trim();
   }
 
   /** Suggestion chips whose key is not already used in THIS variant. */
@@ -243,71 +194,6 @@ export class ProductVariantRow {
 
   stockError(): string | null {
     return variantStockError(this.stock);
-  }
-
-  imageError(control: AbstractControl): string | null {
-    return variantImageError(control);
-  }
-
-  /** Add an empty URL row; the operator can paste a CDN path into it. */
-  addImage(): void {
-    this.imageUrls.push(this.fb.nonNullable.control('', variantImageUrlValidator));
-    this.imageUrls.markAsDirty();
-    this.imageUrls.markAsTouched();
-  }
-
-  removeImage(index: number): void {
-    if (index < 0 || index >= this.imageUrls.length) {
-      return;
-    }
-
-    this.imageUrls.removeAt(index);
-    this.imageUrls.markAsDirty();
-  }
-
-  /**
-   * Picks one or more files, compresses each, uploads them to `/media` and
-   * appends the returned URLs as image rows.
-   *
-   * The URL fields stay: an operator who already has a CDN URL can still paste
-   * it, and the no-JS path never depended on a picker. The server owns the real
-   * type/size limits; `validateImageFile` only catches the obvious rejections
-   * before the upload.
-   */
-  async uploadImages(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const files = Array.from(input.files ?? []);
-
-    if (files.length === 0 || this.uploadingImage()) {
-      return;
-    }
-
-    this.imageUploadError.set(null);
-    this.uploadingImage.set(true);
-
-    try {
-      for (const file of files) {
-        const validation = validateImageFile(file);
-
-        if (validation !== null) {
-          this.imageUploadError.set(imageFileErrorMessage(file, validation));
-          continue;
-        }
-
-        const stored = await compressImageFile(file);
-        const url = await firstValueFrom(this.products.uploadMedia(stored, 'product'));
-        this.imageUrls.push(this.fb.nonNullable.control(url, variantImageUrlValidator));
-        this.imageUrls.markAsDirty();
-        this.imageUrls.markAsTouched();
-      }
-    } catch (error: unknown) {
-      this.imageUploadError.set(
-        error instanceof ApiError ? error.message : 'بارگذاری تصویر واریانت ناموفق بود.',
-      );
-    } finally {
-      this.uploadingImage.set(false);
-      input.value = '';
-    }
   }
 
   attributeError(pair: AbstractControl): string | null {

@@ -453,18 +453,18 @@ with retry, and full width on a phone. Category options come from the root-scope
 
 ## ویرایشگر واریانت / Variant editor (BO-F10)
 
-تب «واریانت‌ها» اکنون یک ویرایشگر کامل است: هر ردیف یک `FormGroup` مستقل با SKU، قیمت، موجودی،
-فهرست تصویرهای اختیاری (`imageUrls`) و فهرست باز ویژگی‌ها. ردیف تازه قیمت پایهٔ محصول را می‌گیرد،
+تب «واریانت‌ها» یک ویرایشگر کامل است: هر ردیف یک `FormGroup` مستقل با SKU، قیمت، موجودی و فهرست باز
+ویژگی‌ها. تصویرهای هر واریانت در تب «گالری تصاویر» وارد می‌شوند. ردیف تازه قیمت پایهٔ محصول را می‌گیرد،
 «تکرار» یک SKU آزاد می‌سازد (`SONY-1` → `SONY-1-2`)، و حذف از دیالوگ تأیید مشترک عبور می‌کند.
 
-The variants tab is now a real editor: one `FormGroup` per row with SKU, price, stock, an optional
-image list (`imageUrls`) and an open attribute list. A new row takes the product base price, «تکرار»
-allocates an unused SKU (`SONY-1` → `SONY-1-2`), and removal goes through the shared confirmation dialog.
+The variants tab is a real editor: one `FormGroup` per row with SKU, price, stock and an open
+attribute list. Each variant's images are entered in the gallery tab. A new row takes the product
+base price, «تکرار» allocates an unused SKU (`SONY-1` → `SONY-1-2`), and removal goes through the
+shared confirmation dialog.
 
-- **چند تصویر برای هر واریانت:** دکمهٔ «افزودن تصویر» یک یا چند فایل PNG، JPG یا WebP را هم‌زمان
-  از `/media` آپلود می‌کند و به فهرست همان واریانت اضافه می‌کند؛ «افزودن با آدرس» یک ردیف خالی برای
-  چسباندن آدرس اضافه می‌کند. هر ردیف پیش‌نمایش، ورودی آدرس و دکمهٔ حذف دارد و `imageUrls` به API
-  می‌رود.
+- **بدون تصویر در ردیف واریانت:** بخش «تصویرهای واریانت» از ردیف حذف شد تا ورود عکس فقط از تب
+  گالری انجام شود؛ ولی ولیدیتور `atLeastOneVariantImageValidator` روی `imageUrls` همان ردیف
+  می‌ماند تا هیچ واریانتی بدون تصویر ذخیره نشود.
 - **یکتایی SKU دو لایه است:** ولیدیتور همان ردیف، کنترل‌های همسایه را می‌شمارد تا میکروتسک
   ثبت `formControlName` نشانگر را پاک نکند؛ `syncVariantErrors` بقیهٔ ردیف‌ها را تازه می‌کند.
 - **ویژگی‌ها جفت نام/مقدار هستند:** «رنگ» و «سایز» فقط میان‌برند؛ «ویژگی دلخواه» هر کلیدی را
@@ -476,51 +476,44 @@ allocates an unused SKU (`SONY-1` → `SONY-1-2`), and removal goes through the 
   مشاهدهٔ ویرایشگر واریانت در Storybook
 </a>
 
-## گالری تصاویر / Gallery uploader (BO-F11)
+## گالری تصاویر / Variant gallery
 
-تب «گالری تصاویر» همان کارت «تصاویر محصول» قالب آرینو است: دو ناحیهٔ آپلود — **تصویر اصلی** و
-**تصاویر گالری** — که هر دو در یک `FormArray` می‌ریزند. تا وقتی محصول ذخیره نشده، فایل‌ها فقط در
-مرورگر می‌زیند؛ هر ردیف به یک `blob:` object URL اشاره می‌کند و `File` (احتمالاً فشرده‌شده) را
-برای آپلود BO-F13 نگه می‌دارد.
+تب «گالری تصاویر» حالا مدیر تصویرهای واریانت‌هاست (`ProductVariantGallery`): بالای صفحه یک انتخابگر
+واریانت است که پیش‌فرض آن واریانت ۱ (اولین ردیف) است و برای همان واریانت می‌توان یک یا چند عکس
+PNG، JPG یا WebP آپلود کرد. هر واریانت حداقل یک عکس لازم دارد و اولین عکس، تصویر اصلی آن واریانت
+در فروشگاه است.
 
-The gallery tab is the Arino card's «تصاویر محصول»: two dropzones — the cover and the gallery —
-feeding one `FormArray`. Until the product is saved the files exist only in the browser; each row
-points at a `blob:` object URL and keeps its (possibly compressed) `File` for BO-F13 to upload.
+The gallery tab now manages variant images (`ProductVariantGallery`): a variant selector defaults to
+variant 1 (the first row), and the selected variant accepts one or more PNG/JPG/WebP uploads. Every
+variant needs at least one image, and the first image is the variant's main photo on the storefront.
 
 ### رفتارها / Behaviour
 
-- **قواعد فایل از خود آرینو آمده‌اند:** PNG، JPG یا WebP، حداکثر ۲ مگابایت و ۵ تصویر؛
-  `MAX_IMAGES` و `MAX_IMAGE_SIZE` یک‌جا تعریف شده‌اند. فایل غیرتصویری یا بزرگ‌تر از حد، ردیف
-  نمی‌سازد؛ جملهٔ خطا در کادر inline زیر dropzone می‌ماند تا تلاش بعدی آن را برطرف کند.
-- **تصویر شاخص یک پرچم است، نه یک جایگاه:** جابه‌جایی ترتیب، کاور را عوض نمی‌کند. حذف کاور،
-  اولین تصویر بعدی را ارتقا می‌دهد تا «گالری با ردیف اما بدون کاور» ممکن نشود.
-- **چیدمان با drag در دسکتاپ و دکمه در همه‌جا:** `moveImage` تابعی خالص و محافظت‌شده است؛
-  drag فقط لایه‌ای نازک روی همان تابع است و کشیدنِ متن انتخابی inputهای alt، کارت را نمی‌کشد.
-- **فشرده‌سازی best-effort است:** فایل‌های بالای ۱ مگابایت در ۱۹۲۰px و WebP با کیفیت ۰٫۸۲
-  دوباره encode می‌شوند و هر مسیر شکست، فایل اصلی را برمی‌گرداند. فایل WebP دوباره encode نمی‌شود:
-  پاس دوم فقط کیفیت را کم می‌کند و چیزی به تصویر اضافه نمی‌کند.
-- **حذف بدون تأیید است:** برخلاف ردیف واریانت که دادهٔ تایپ‌شده دارد، یک تصویر با یک کلیک
-  دوباره اضافه می‌شود و دیالوگ، اصطکاک بی‌دلیل است.
-- **آزادسازی حافظه دو نقطه دارد:** حذف یا تعویض ردیف، و نابودی صفحهٔ `ProductCreate` — نه
-  سوییچ تب، که uploader را از بین می‌برد اما آرایه را زنده نگه می‌دارد.
+- **انتخاب واریانت:** دکمه‌های واریانت با SKU نمایش داده می‌شوند؛ واریانت‌های بدون تصویر نشان
+  «بدون تصویر» دارند و انتخاب هر کدام تصاویر خودش را نشان می‌دهد.
+- **الزام تصویر برای همه واریانت‌ها:** `atLeastOneVariantImageValidator` روی `imageUrls` هر
+  واریانت است؛ اگر واریانتی عکس نداشته باشد، ذخیره یا رفتن به تب بعدی مسدود می‌شود، تب گالری باز
+  می‌شود و اولین واریانت بدون تصویر انتخاب می‌شود.
+- **آپلود چندفایلی:** فایل‌های PNG، JPG یا WebP تا ۲ مگابایت پذیرفته می‌شوند؛ فایل نامعتبر ردیف
+  نمی‌سازد و خطایش inline می‌ماند. فایل‌های بالای ۱ مگابایت در مرورگر فشرده و از `/media` آپلود
+  می‌شوند و URL برگشتی در `imageUrls` همان واریانت می‌نشیند.
+- **حذف و تصویر اصلی:** حذف هر عکس فوری است؛ اولین عکس مانده تصویر اصلی واریانت است. اگر آخرین
+  عکس حذف شود، خطای الزامی برمی‌گردد.
 
-<a href="?path=/story/features-products-gallery--default" target="_top">
-  مشاهدهٔ گالری تصاویر در Storybook
+- **Variant selector:** buttons show each variant with its SKU; a variant with no image carries a
+  «بدون تصویر» badge and selecting it shows its own photos.
+- **Required image on every variant:** `atLeastOneVariantImageValidator` sits on every variant's
+  `imageUrls`; while any variant has no image, saving or advancing is blocked, the gallery tab opens
+  and the first imageless variant is selected.
+- **Multi-file upload:** PNG, JPG and WebP up to 2 MB are accepted; a rejected file never becomes a
+  row and keeps its inline sentence. Files over 1 MB are compressed in the browser, uploaded through
+  `/media`, and the returned URL lands in that variant's `imageUrls`.
+- **Remove and cover:** removing an image is immediate; the first remaining image is the variant
+  cover. Removing the last image brings the required error back.
+
+<a href="?path=/story/features-products-variant-gallery--default" target="_top">
+  مشاهدهٔ گالری واریانت در Storybook
 </a>
-
-- **File rules come from Arino:** PNG/JPG/WebP, 2 MB and 5 images, exported once (`MAX_IMAGES`,
-  `MAX_IMAGE_SIZE`). A rejected file never becomes a row; its sentence stays in the inline error
-  box until the next attempt replaces it.
-- **The cover is a flag, not a position:** reordering never changes the cover, and deleting it
-  promotes the first survivor — a coverless gallery is unreachable.
-- **Drag on desktop, buttons everywhere:** `moveImage` is pure and bounds-checked; drag is a thin
-  wrapper that ignores text selections inside the alt inputs.
-- **Compression is best-effort:** files over 1 MB are re-encoded at 1920px / WebP-0.82 and every
-  failure path returns the original. A WebP file is returned as-is — a second pass only costs
-  quality.
-- **Delete asks no confirmation** — unlike a typed variant row, an image is one click to re-add.
-- **Object URLs are freed in two places:** row remove/replace, and the create page's destroy —
-  never the tab switch, which destroys the uploader but keeps the array.
 
 ## موجودی و آستانهٔ هشدار / Stock fields (BO-F12)
 
@@ -817,17 +810,18 @@ re-runs the same request.
 
 ## Variant image upload and grouped prices (UI-002 follow-up)
 
-- Variant rows now hold an `imageUrls` FormArray with one URL control per photo. The file picker
-  accepts one or more PNG, JPG or WebP files, compresses each, uploads them through `/media`, and
-  appends the returned URLs to the same list; «افزودن با آدرس» adds an empty URL row.
+- Variant images are managed in the gallery tab: select a variant (default: variant 1), then upload
+  one or more PNG, JPG or WebP files into that variant's `imageUrls`. The variant row no longer
+  carries its own image section, and the form keeps the missing-image error on the gallery tab.
 - Product and variant price fields use PrimeNG InputNumber with `locale="fa-IR"` and grouping:
   `۲٬۱۰۰٬۰۰۰` on screen, a plain number in the form model. This replaces the native
   `<input type="number">` that showed ungrouped Latin digits.
 
 **فارسی**
 
-- هر ردیف واریانت فهرست تصویرهای خودش را دارد؛ دکمهٔ «افزودن تصویر» یک یا چند فایل PNG، JPG یا
-  WebP را از `/media` آپلود می‌کند و URLهای برگشتی به همان فهرست اضافه می‌شوند.
+- تصویرهای هر واریانت از تب گالری مدیریت می‌شوند: واریانت را انتخاب کنید (پیش‌فرض: واریانت ۱) و
+  یک یا چند فایل PNG، JPG یا WebP را برای همان واریانت آپلود کنید. ردیف واریانت دیگر بخش تصویر
+  ندارد و خطای نبود تصویر در تب گالری نشان داده می‌شود.
 - قیمت اصلی محصول و قیمت/تخفیف واریانت با InputNumber و `locale="fa-IR"` گروه‌بندی می‌شوند:
   روی صفحه «۲٬۱۰۰٬۰۰۰» و در مدل فرم یک عدد ساده.
 

@@ -42,6 +42,23 @@ describe('variant form factories (BO-F10)', () => {
     expect((group.get('attributes') as FormArray).length).toBe(0);
   });
 
+  it('requires at least one image per variant and clears once an image is added', () => {
+    const group = row({ sku: 'SKU-1' });
+    const images = group.get('imageUrls') as FormArray;
+
+    expect(group.hasError('requiredImage')).toBe(false);
+    expect(images.hasError('requiredImage')).toBe(true);
+
+    images.push(new FormBuilder().nonNullable.control(''));
+    expect(images.hasError('requiredImage')).toBe(true);
+
+    images.at(0).setValue('/images/a.webp');
+    expect(images.hasError('requiredImage')).toBe(false);
+
+    images.removeAt(0);
+    expect(images.hasError('requiredImage')).toBe(true);
+  });
+
   it('tc 7: a seed restores every saved value, including attributes and images', () => {
     const group = row({
       sku: 'SONY-1',

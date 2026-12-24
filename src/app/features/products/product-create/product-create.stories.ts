@@ -86,7 +86,7 @@ const meta: Meta<ProductCreate> = {
           'Products create page (BO-F07). Four tabs share one `FormGroup`: main info,',
           'variants, gallery and inventory. The variants tab is the real BO-F10 editor',
           '(add, duplicate, remove with confirmation, per-row attributes and stock); the',
-          'gallery tab is the BO-F11 uploader; inventory edits stock and the low-stock',
+          "gallery tab manages each variant's required images; inventory edits stock and the low-stock",
           'threshold.',
           '',
           'The name→slug sync is `slugify` in `product-slug.ts`; the route uses',
@@ -176,10 +176,16 @@ class InventoryHost implements AfterViewInit {
 
     page.form.patchValue({ name: 'هدفون سونی', categoryId: '3', price: 2_100_000 });
     page.variants.push(
-      createVariantGroup(fb, { basePrice: 2_100_000, seed: { sku: 'SONY-BLK', stock: 4 } }),
+      createVariantGroup(fb, {
+        basePrice: 2_100_000,
+        seed: { sku: 'SONY-BLK', stock: 4, imageUrls: ['/images/products/7-variant.jpg'] },
+      }),
     );
     page.variants.push(
-      createVariantGroup(fb, { basePrice: 2_100_000, seed: { sku: 'SONY-WHT', stock: 6 } }),
+      createVariantGroup(fb, {
+        basePrice: 2_100_000,
+        seed: { sku: 'SONY-WHT', stock: 6, imageUrls: ['/images/products/7-variant-white.jpg'] },
+      }),
     );
     page.selectTab('inventory');
   }
@@ -205,8 +211,8 @@ const SAVED_PRODUCT: Product = {
       attributes: { رنگ: 'مشکی' },
       price: 2_100_000,
       stock: 4,
-      imageUrl: null,
-      imageUrls: [],
+      imageUrl: '/images/products/7-variant.jpg',
+      imageUrls: ['/images/products/7-variant.jpg'],
     },
   ],
   images: [

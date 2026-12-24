@@ -71,12 +71,13 @@ import {
   createImageGroup,
   revokeImageUrl,
 } from '../product-gallery/gallery-form';
-import { ProductGalleryUploader } from '../product-gallery/product-gallery-uploader';
+import { ProductVariantGallery } from '../product-gallery/variant-gallery';
 import { STOCK_LEVEL_META, stockLevel } from '../product-stock';
 import { ProductVariantEditor } from '../product-variants/product-variant-editor';
 import {
   createVariantArray,
   createVariantGroup,
+  imageArrayOf,
   sumVariantStock,
 } from '../product-variants/variant-form';
 import { ProductLookupsService } from '../services/product-lookups.service';
@@ -227,8 +228,8 @@ interface InventorySnapshot {
     PersianDigitsPipe,
     PriceInputDirective,
     TomanPipe,
-    ProductGalleryUploader,
     ProductVariantEditor,
+    ProductVariantGallery,
     ReactiveFormsModule,
     RichTextEditor,
     RouterLink,
@@ -429,6 +430,9 @@ export class ProductCreate {
   protected readonly seoTitleValue = toSignal(this.form.controls.seoTitle.valueChanges, {
     initialValue: this.form.controls.seoTitle.value,
   });
+
+  /** Selected variant in the gallery tab; defaults to the first variant. */
+  readonly galleryVariantIndex = signal(0);
 
   /** The live base price, for the «... تومان» hint under the field. */
   readonly priceValue = toSignal(this.form.controls.price.valueChanges, {
@@ -788,6 +792,7 @@ export class ProductCreate {
       );
     }
 
+    this.galleryVariantIndex.set(0);
     this.syncInventory();
     this.form.markAsPristine();
     this.hasChanges.set(false);
@@ -924,7 +929,7 @@ export class ProductCreate {
     }
 
     if (next > current && !this.isTabValid(this.activeTab())) {
-      this.touchTab(this.activeTab());
+      this.blockTab(this.activeTab());
       return;
     }
 
@@ -939,7 +944,7 @@ export class ProductCreate {
     }
 
     if (!this.isTabValid(this.activeTab())) {
-      this.touchTab(this.activeTab());
+      this.blockTab(this.activeTab());
       return;
     }
 
@@ -1022,10 +1027,17 @@ export class ProductCreate {
 
     if (this.form.invalid) {
       // The user may be on «اطلاعات اصلی» while the only problem is an empty
-      // variants tab. Move them to the tab that actually blocks the save, but
-      // never skip a broken main tab to do it.
-      if (this.isTabValid('main') && this.form.controls.variants.invalid) {
-        this.activeTab.set('variants');
+      // variants tab or a variant without an image. Move them to the tab that
+      // actually blocks the save, but never skip a broken main tab to do it.
+      if (this.isTabValid('main')) {
+        if (
+          this.variants.length === 0 ||
+          this.variants.controls.some((group) => !this.variantCoreValid(group))
+        ) {
+          this.activeTab.set('variants');
+        } else if (!this.isTabValid('gallery')) {
+          this.openVariantGalleryBlocker();
+        }
       }
 
       this.toast.info('لطفاً خطاهای فرم را برطرف کنید.');
@@ -1286,7 +1298,73 @@ export class ProductCreate {
   }
 
   private isTabValid(tab: ProductTabId): boolean {
+    if (tab === 'variants') {
+      return (
+        this.variants.length > 0 &&
+        this.variants.controls.every((group) => this.variantCoreValid(group))
+      );
+    }
+
+    if (tab === 'gallery') {
+      return (
+        this.variants.length > 0 &&
+        this.variants.controls.every((group) => {
+          const images = imageArrayOf(group);
+
+          return images !== null && images.valid;
+        })
+      );
+    }
+
     return this.controlsFor(tab).every((control) => control.valid);
+  }
+
+  /**
+   * The variant tab owns SKU, price, stock and attributes; images are validated
+   * in the gallery tab, so a row without images must not trap the user on the
+   * variants tab.
+   */
+  private variantCoreValid(group: AbstractControl): boolean {
+    if (group.hasError('discountAbovePrice')) {
+      return false;
+    }
+
+    return Object.entries((group as FormGroup).controls).every(
+      ([key, control]) => key === 'imageUrls' || control.valid,
+    );
+  }
+
+  private firstMissingVariantImage(): number | null {
+    const index = this.variants.controls.findIndex((group) => {
+      const images = imageArrayOf(group);
+
+      return images === null || images.hasError('requiredImage');
+    });
+
+    return index >= 0 ? index : null;
+  }
+
+  private blockTab(tab: ProductTabId): void {
+    this.touchTab(tab);
+
+    if (tab === 'gallery') {
+      const missing = this.firstMissingVariantImage();
+
+      if (missing !== null) {
+        this.galleryVariantIndex.set(missing);
+      }
+    }
+  }
+
+  private openVariantGalleryBlocker(): void {
+    const missing = this.firstMissingVariantImage();
+
+    if (missing !== null) {
+      this.galleryVariantIndex.set(missing);
+    }
+
+    this.activeTab.set('gallery');
+    this.touchTab('gallery');
   }
 
   /**
@@ -1383,6 +1461,10 @@ export class ProductCreate {
   ): ProductTabId {
     const keys = Object.keys(fields ?? {});
 
+    if (keys.some((key) => key.includes('imageUrls'))) {
+      return 'gallery';
+    }
+
     if (keys.some((key) => key.startsWith('variants'))) {
       return 'variants';
     }
@@ -1400,6 +1482,10 @@ export class ProductCreate {
 
   private touchTab(tab: ProductTabId): void {
     this.controlsFor(tab).forEach((control) => control.markAsTouched());
+
+    if (tab === 'gallery') {
+      this.variants.controls.forEach((group) => imageArrayOf(group)?.markAsTouched());
+    }
   }
 
   private controlsFor(tab: ProductTabId): readonly AbstractControl[] {
