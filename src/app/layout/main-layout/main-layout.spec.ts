@@ -35,6 +35,9 @@ describe('MainLayout', () => {
 
     const main: HTMLElement = fixture.nativeElement.querySelector('main');
     expect(main.className).toContain('overflow-y-auto');
+    // `main` is the containing block for sr-only file inputs; without it a row
+    // below the fold stretches the document and shows the dark canvas.
+    expect(main.className).toContain('relative');
   });
 
   it('owns the desktop sidebar width on the aside, not the sidebar', () => {

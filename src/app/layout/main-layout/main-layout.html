@@ -23,7 +23,13 @@
     -->
     <app-topbar class="print:hidden" (menuToggle)="openDrawer()" />
 
-    <main class="flex-1 overflow-y-auto p-6 print:overflow-visible print:p-0">
+    <!--
+      `relative` keeps absolutely positioned descendants (sr-only file inputs,
+      PrimeNG hidden labels) inside this scroll container. Without it their
+      containing block is <body>, so a row below the fold stretches the document
+      and focusing it scrolls the window onto the dark canvas below the shell.
+    -->
+    <main class="relative flex-1 overflow-y-auto p-6 print:overflow-visible print:p-0">
       <router-outlet />
     </main>
   </div>
