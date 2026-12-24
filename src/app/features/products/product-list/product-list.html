@@ -326,12 +326,17 @@
           <tbody class="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
             @for (item of items(); track item.id) {
               <tr class="transition hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                <!-- نام محصول — truncated with the full value on hover, because a
-                     long name must not push the actions out of the row. The U-09
-                     chips sit under it: one per flag the server set, each with an
-                     icon and a word. -->
+                <!-- نام محصول — the cell uses the column width instead of the old
+                     10rem cap; PrimeNG tooltip shows the full name only when the
+                     span really truncates. The U-09 chips sit under it: one per
+                     flag the server set, each with an icon and a word. -->
                 <td class="px-6 py-4 text-start text-sm font-medium text-gray-900 dark:text-white">
-                  <span class="block max-w-40 truncate" [title]="item.name">
+                  <span
+                    class="block max-w-64 truncate sm:max-w-72 lg:max-w-80 xl:max-w-96 2xl:max-w-[30rem]"
+                    [pTooltip]="item.name"
+                    tooltipPosition="top"
+                    showOnEllipsis
+                  >
                     {{ item.name }}
                   </span>
 

@@ -71,6 +71,9 @@ signal from `ProductsService`, so BO-F03's filters apply without a page refresh.
 goes through one `state()` — `error > loading > empty > data` (BO-E07) — and the empty shop renders
 the shared `<app-empty-state>` with an «افزودن محصول» action.
 
+- **نام محصول:** ستون نام از عرض ستون استفاده می‌کند (سقف ۱۰rem قبلی حذف شد) و اگر نام باز هم کوتاه شد، تولتیپ PrimeNG با `showOnEllipsis` نام کامل را روی هاور نشان می‌دهد.
+- **Product name:** the name cell uses the column width instead of the old 10rem cap, and when it still truncates a PrimeNG tooltip with `showOnEllipsis` shows the full name on hover.
+
 <p align="right">فوتر، «تعداد کل سرور» را نشان می‌دهد نه تعداد ردیف‌های همین صفحه (BO-F05).</p>
 
 <Canvas of={ProductListStories.ServerTotal} />

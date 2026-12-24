@@ -1,9 +1,11 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { PERMISSIONS } from '@core/auth/permissions.token';
 import type { Page } from '@shared/models';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { Tooltip } from 'primeng/tooltip';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 
 import type {
@@ -152,6 +154,23 @@ describe('ProductList (BO-F02)', () => {
   }
 
   // ─── tc 1 · the table fills from the service ──────────────────────────────
+
+  it('shows the full product name in a PrimeNG tooltip when the wider cell truncates', async () => {
+    await mount();
+
+    const name = fixture.nativeElement.querySelector('tbody tr td:first-child span') as HTMLElement;
+
+    expect(name.className).toContain('truncate');
+    expect(name.className).not.toContain('max-w-40');
+    expect(name.hasAttribute('title')).toBe(false);
+
+    const nameDebug = fixture.debugElement.query(By.css('tbody tr td:first-child span'));
+    const tooltip = nameDebug.injector.get(Tooltip);
+
+    expect(tooltip.content).toBe(PRODUCTS[0].name);
+    expect(tooltip.tooltipPosition).toBe('top');
+    expect(tooltip.showOnEllipsis).toBe(true);
+  });
 
   it('tc 1: renders one row per product the service returns', async () => {
     await mount();

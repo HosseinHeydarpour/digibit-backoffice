@@ -27,6 +27,7 @@ import { InputText } from 'primeng/inputtext';
 import { Menu } from 'primeng/menu';
 import { Select } from 'primeng/select';
 import { ToggleSwitch } from 'primeng/toggleswitch';
+import { Tooltip } from 'primeng/tooltip';
 import {
   BehaviorSubject,
   catchError,
@@ -218,6 +219,7 @@ const SEO_CHIPS: readonly {
     Menu,
     Select,
     ToggleSwitch,
+    Tooltip,
     PersianDatePipe,
     PersianDigitsPipe,
     TomanPipe,
