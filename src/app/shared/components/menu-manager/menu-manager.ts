@@ -88,28 +88,64 @@ export class MenuManager implements OnInit {
 
   readonly tab = signal<MenuTab>('header');
 
-  readonly headerItemsMax = HEADER_ITEMS_MAX;
-  readonly headerLabelMax = HEADER_LABEL_MAX;
-  readonly columnsMax = FOOTER_COLUMNS_MAX;
-  readonly titleMax = FOOTER_TITLE_MAX;
-  readonly linkLabelMax = FOOTER_LINK_LABEL_MAX;
-  readonly linksMax = FOOTER_LINKS_MAX;
-  readonly socialHrefMax = FOOTER_SOCIAL_HREF_MAX;
-  readonly socialNetworks = FOOTER_SOCIAL_NETWORKS;
-  readonly headerLabelKey = headerLabelKey;
-  readonly headerHrefKey = headerHrefKey;
-  readonly headerIconKey = headerIconKey;
-  readonly footerTitleKey = footerTitleKey;
-  readonly footerKindKey = footerKindKey;
-  readonly footerLinkLabelKey = footerLinkLabelKey;
-  readonly footerLinkHrefKey = footerLinkHrefKey;
-  readonly footerSocialHrefKey = footerSocialHrefKey;
-  readonly footerTextKey = footerTextKey;
+  get headerItemsMax(): number {
+    return HEADER_ITEMS_MAX;
+  }
+  get headerLabelMax(): number {
+    return HEADER_LABEL_MAX;
+  }
+  get columnsMax(): number {
+    return FOOTER_COLUMNS_MAX;
+  }
+  get titleMax(): number {
+    return FOOTER_TITLE_MAX;
+  }
+  get linkLabelMax(): number {
+    return FOOTER_LINK_LABEL_MAX;
+  }
+  get linksMax(): number {
+    return FOOTER_LINKS_MAX;
+  }
+  get socialHrefMax(): number {
+    return FOOTER_SOCIAL_HREF_MAX;
+  }
+  get socialNetworks(): typeof FOOTER_SOCIAL_NETWORKS {
+    return FOOTER_SOCIAL_NETWORKS;
+  }
+  get headerLabelKey(): typeof headerLabelKey {
+    return headerLabelKey;
+  }
+  get headerHrefKey(): typeof headerHrefKey {
+    return headerHrefKey;
+  }
+  get headerIconKey(): typeof headerIconKey {
+    return headerIconKey;
+  }
+  get footerTitleKey(): typeof footerTitleKey {
+    return footerTitleKey;
+  }
+  get footerKindKey(): typeof footerKindKey {
+    return footerKindKey;
+  }
+  get footerLinkLabelKey(): typeof footerLinkLabelKey {
+    return footerLinkLabelKey;
+  }
+  get footerLinkHrefKey(): typeof footerLinkHrefKey {
+    return footerLinkHrefKey;
+  }
+  get footerSocialHrefKey(): typeof footerSocialHrefKey {
+    return footerSocialHrefKey;
+  }
+  get footerTextKey(): typeof footerTextKey {
+    return footerTextKey;
+  }
 
-  readonly iconOptions: SelectOption<MenuIcon>[] = MENU_ICON_OPTIONS.map((option) => ({
-    label: option.label,
-    value: option.value,
-  }));
+  get iconOptions(): SelectOption<MenuIcon>[] {
+    return MENU_ICON_OPTIONS.map((option) => ({
+      label: option.label,
+      value: option.value,
+    }));
+  }
 
   readonly layout = this.draft.layout;
 
