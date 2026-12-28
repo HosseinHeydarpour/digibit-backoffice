@@ -52,6 +52,7 @@ export default {
         'system',
         'access',
         'analytics',
+        'traffic',
         'core',
         'shared',
         'layout',

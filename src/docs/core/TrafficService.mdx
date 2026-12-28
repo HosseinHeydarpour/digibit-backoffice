@@ -1,0 +1,47 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/TrafficService" />
+
+# TrafficService
+
+`src/app/features/traffic/services/traffic.service.ts`
+
+دروازهٔ واحد صفحهٔ «بازدیدکنندگان» و جزئیات نشست به endpointهای رهگیری شخص‌اول سرور.
+
+The single gateway from the Visitors page and session detail to the server's first-party tracking endpoints.
+
+## کاربرد / Use case
+
+**این را بخوان وقتی** پارامترهای گزارش، شکل پاسخ یا تبدیل تاریخ‌های API رهگیری را تغییر می‌دهی.
+**این را برای آمار گوگل آنالیتیکس ۴ به کار نبر.** آن مسیر `AnalyticsService` و `/analytics/overview` است؛ این سرویس فقط دادهٔ رهگیری محلی را می‌خواند.
+
+**Read this when** you change report parameters, response shapes or the date conversion for visitor tracking.
+**Do not use it for Google Analytics 4.** That is `AnalyticsService` and `/analytics/overview`; this service only reads the local first-party tracking data.
+
+## نحوهٔ استفاده / How to use
+
+```ts
+this.traffic.overview('7d').subscribe((data) => console.log(data.totals.sessions));
+this.traffic.sessions({ range: '30d', source: 'torob', page: 2, pageSize: 25 }).subscribe();
+this.traffic.session('session-id').subscribe((detail) => console.log(detail.pageViews));
+```
+
+- `overview(range)` — `GET /analytics/traffic/overview?range=...`؛ بازهٔ Tehran-calendar و جمع‌ها و جدول‌های صفحهٔ اصلی.
+- `sessions(query)` — `GET /analytics/traffic/sessions` با `range` همیشگی و فیلترهای اختیاری `source`، `device`، `browser` و صفحه‌بندی `page`/`pageSize`؛ فیلترهای خالی و عددهای نامعتبر در `buildTrafficSessionsParams` حذف می‌شوند.
+- `session(id)` — `GET /analytics/traffic/sessions/{id}`؛ شناسه با `encodeURIComponent` امن می‌شود و پاسخ کامل با خط زمانی برمی‌گردد.
+- `buildTrafficSessionsParams`، `mapTrafficOverview`، `mapTrafficSessionRow` و `mapTrafficSessionDetail` خالص و تست‌پذیرند.
+- همهٔ متدها `providedIn: 'root'` هستند و وضعیت محلی نگه نمی‌دارند؛ هر تغییر آدرس یا فیلتر یک درخواست تازه می‌فرستد.
+
+## منطق پشت طراحی / Logic
+
+- **تاریخ‌ها یک‌جا به میلی‌ثانیهٔ UTC تبدیل می‌شوند.** سرور زمان‌ها را ISO می‌فرستد و مدل‌های صفحه عدد UTC هستند؛ تبدیل در مرز سرویس انجام می‌شود تا هیچ صفحه‌ای `Date.parse` تکراری نداشته باشد.
+- **خطاها را `ApiService` به `ApiError` یکسان می‌کند.** ۴۰۴ در resolver جزئیات به صفحهٔ ۴۰۴ و ۴۰۰/۵۰۰ به حالت خطای صفحه می‌رسد؛ متن فارسی سرور حفظ می‌شود.
+- **فیلترهای خالی فرستاده نمی‌شوند.** `HttpParams` فقط مقدارهای غیرخالی و مثبت را می‌گیرد تا «همه» در URL و درخواست واقعاً یعنی نبود فیلتر، نه رشتهٔ خالی.
+- **در این فایل چه چیزی عمداً نیست:** ترجمهٔ برچسب‌ها، قالب اعداد و تاریخ و حالت‌های صفحه؛ آن‌ها در `traffic-display.ts` و `TrafficPage`/`SessionDetail` هستند.
+
+**English**
+
+- **Dates are converted to UTC milliseconds in one place.** The server sends ISO timestamps while page models use UTC numbers; keeping the conversion at the service boundary means no page repeats `Date.parse`.
+- **`ApiService` normalises failures to `ApiError`.** A 404 in the detail resolver redirects to the 404 page, while 400/500 become the page error state with the server's Persian message preserved.
+- **Empty filters are not sent.** `HttpParams` only accepts non-empty text and positive numbers, so «all» truly means no filter in both the URL and the request.
+- **Deliberately absent:** label translation, number/date formatting and page states; those live in `traffic-display.ts` and the page components.

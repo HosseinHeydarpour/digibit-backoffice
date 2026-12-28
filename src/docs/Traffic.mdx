@@ -1,0 +1,59 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as TrafficPageStories from '../app/features/traffic/traffic-page/traffic-page.stories';
+import * as SessionDetailStories from '../app/features/traffic/session-detail/session-detail.stories';
+
+<Meta title="Features/Traffic" />
+
+# بازدیدکنندگان / Visitors
+
+بازدیدکنندگان سایت از رهگیری شخص‌اول سرور: خلاصهٔ بازه‌های امروز، ۷ و ۳۰ روز اخیر، منبع ورود، دستگاه، مرورگر، صفحه‌ها و محصول‌های پربازدید و جدول نشست‌ها با جزئیات مسیر هر نفر.
+
+First-party visitor tracking: overview for today, last 7 and last 30 days, entry sources, devices, browsers, top pages and products, plus the session table and each visitor's page timeline.
+
+## کاربرد / Use case
+
+وقتی می‌خواهی ببینی در بازهٔ انتخابی چند نشست و بازدیدکننده داشته‌ای، بیشتر از کجا آمده‌اند (ترب، جستجوی گوگل، تبلیغات گوگل، مستقیم یا سایت‌های دیگر)، با چه دستگاهی وارد شده‌اند، کدام صفحه‌ها و محصول‌ها را بیشتر دیده‌اند و مسیر کامل یک نفر چه بوده است.
+**برای آمار گوگل آنالیتیکس ۴ از صفحهٔ «آمار بازدید» استفاده کن.** این صفحه دادهٔ محلی سه جدول رهگیری است، به GA4 وابسته نیست و روی staging هم برخلاف «آمار بازدید» نیازی به feature flag ندارد.
+
+Use it to see sessions and visitors in the selected range, where they came from (Torob, Google search, Google Ads, direct or other sites), their devices, top pages and products, and one visitor's full page timeline.
+**Use the «آمار بازدید» page for Google Analytics 4.** This page reads the three local tracking tables and is not tied to GA4, so unlike Website analytics it needs no feature flag on staging.
+
+## نحوهٔ استفاده / How to use
+
+منوی «بازدیدکنندگان» زیر گروه «فروشگاه» فقط با مجوز `reports.view` نمایش داده می‌شود. انتخاب بازه، منبع، دستگاه یا مرورگر و صفحه‌بندی در آدرس صفحه نوشته می‌شود (`?range=30d&source=torob&page=2`) تا رفرش، لینک اشتراکی و دکمه‌های Back/Forward همان وضعیت را برگردانند. تغییر فیلترها صفحه را به ۱ برمی‌گرداند.
+چهار کارت خلاصه (نشست‌ها، بازدیدکنندگان، بازدید صفحه، میانگین صفحات در نشست) و پنج جدول (منابع، دستگاه‌ها، مرورگرها، صفحه‌های پربازدید، محصول‌های پربازدید) نمایش داده می‌شود. در جدول نشست‌ها کلیک روی هر ردیف یا «جزئیات» صفحهٔ `/traffic/:id` را باز می‌کند: مشخصات کامل (آی‌پی، دستگاه و مدل، مرورگر و نسخه، سیستم‌عامل، منبع، کمپین، ارجاع‌دهنده، User-Agent) و خط زمانی صفحات با نام محصول و مدت توقف قبل از صفحهٔ بعد.
+
+The «بازدیدکنندگان» menu item under the Shop group needs `reports.view`. Range, source, device, browser and paging live in the URL (`?range=30d&source=torob&page=2`), so refresh, shared links and Back/Forward restore the same view; changing a filter resets to page 1.
+Four summary cards and five breakdown tables cover the range. Clicking a session row or «جزئیات» opens `/traffic/:id`: full profile (IP, device and model, browser and version, OS, source, campaign, referrer, user-agent) and the page timeline with product names and time spent before the next page.
+
+## منطق / Logic
+
+- **همه‌چیز از یک درخواست هم‌زمان می‌آید.** صفحه خلاصه و جدول نشست‌ها را با `forkJoin` می‌گیرد و هر تغییر آدرس با `switchMap` درخواست قبلی را لغو می‌کند تا پاسخ دیر رسیده وضعیت تازه‌تر را خراب نکند.
+- **وضعیت‌ها یکی هستند.** خطا، بارگذاری، خالی و داده از یک سیگنال محاسبه می‌شوند. «خالی کامل» یعنی هنوز هیچ بازدیدی در بازه نیست؛ اگر فقط فیلترها نتیجه نداده‌اند، جدول نشست‌ها پیام «نشستی با این فیلترها پیدا نشد» با دکمهٔ پاک کردن فیلترها نشان می‌دهد.
+- **مرز واقعی سرور است.** منو و مسیرها با `reports.view` فیلتر می‌شوند، اما خود سه endpoint هم نقش ادمین و مجوز `reports.view` را enforce می‌کنند.
+- **نام محصول حذف‌شده `null` است.** جدول محصول‌های پربازدید به‌جای نام خالی، مسیر محصول را نشان می‌دهد و صفحه را خراب نمی‌کند.
+- **در این صفحه عمداً بازهٔ دلخواه یا خروجی CSV نیست.** فقط سه بازهٔ سرور (`today`، `7d`، `30d`) پشتیبانی می‌شود و خروجی گرفتن کار تسک دیگری است.
+
+**English**
+
+- **One parallel request.** The page fetches overview and sessions with `forkJoin`, and `switchMap` cancels older requests when the URL changes so a slow answer cannot overwrite newer state.
+- **One state branch.** Error, loading, empty and data derive from one signal. A full empty state means no visits in the range at all; when only filters match nothing, the session table offers to clear them.
+- **The server is the real boundary.** The menu and routes filter by `reports.view`, and all three endpoints also enforce the Admin role and `reports.view`.
+- **A deleted product's name is `null`.** The top-products table falls back to the product path instead of breaking.
+- **Deliberately absent:** custom ranges and CSV export; only the server's `today`, `7d` and `30d` ranges exist and exporting belongs to another task.
+
+## پیش‌نمایش / Preview
+
+### صفحهٔ بازدیدکنندگان / Visitors page
+
+<Canvas of={TrafficPageStories.Default} />
+<Canvas of={TrafficPageStories.Loading} />
+<Canvas of={TrafficPageStories.Empty} />
+<Canvas of={TrafficPageStories.LoadError} />
+
+### جزئیات نشست / Session detail
+
+<Canvas of={SessionDetailStories.Default} />
+<Canvas of={SessionDetailStories.WithoutProduct} />
+<Canvas of={SessionDetailStories.LoadError} />

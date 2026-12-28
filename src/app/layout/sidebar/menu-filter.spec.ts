@@ -25,7 +25,15 @@ describe('filterMenu', () => {
     const result = filterMenu(MENU, MENU_PERMISSIONS, ['analytics']);
 
     expect(result).toHaveLength(MENU.length);
-    expect(labels(result)).toHaveLength(27);
+    expect(labels(result)).toHaveLength(28);
+  });
+
+  it('shows بازدیدکنندگان with reports.view without needing the analytics feature', () => {
+    expect(labels(filterMenu(MENU, ['reports.view']))).toContain('بازدیدکنندگان');
+    expect(labels(filterMenu(MENU, ['reports.view'], ['analytics']))).toContain('بازدیدکنندگان');
+    expect(labels(filterMenu(MENU, MENU_PERMISSIONS, []))).toContain('بازدیدکنندگان');
+    expect(labels(filterMenu(MENU, ['products.view']))).not.toContain('بازدیدکنندگان');
+    expect(labels(filterMenu(MENU, []))).not.toContain('بازدیدکنندگان');
   });
 
   it('hides feature items until the server enables them', () => {
@@ -78,7 +86,7 @@ describe('filterMenu', () => {
     filterMenu(MENU, ['products.view']);
 
     expect(JSON.stringify(MENU)).toBe(before);
-    expect(labels(MENU)).toHaveLength(27);
+    expect(labels(MENU)).toHaveLength(28);
   });
 
   it('returns new objects rather than the input references', () => {
@@ -97,7 +105,7 @@ describe('filterMenu', () => {
     const third = filterMenu(MENU, []);
 
     expect(first).toEqual(third);
-    expect(labels(second)).toHaveLength(27);
+    expect(labels(second)).toHaveLength(28);
   });
 
   it('shows the financial group per item grant (UI-005)', () => {

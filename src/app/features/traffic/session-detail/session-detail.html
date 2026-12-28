@@ -1,0 +1,222 @@
+<app-page-header
+  title="جزئیات بازدیدکننده"
+  description="مشخصات بازدیدکننده، منبع ورود و مسیر صفحه‌ها"
+>
+  <a
+    routerLink="/traffic"
+    pButton
+    [outlined]="true"
+    class="min-h-10 max-sm:min-h-11"
+    page-header-actions
+  >
+    بازگشت به بازدیدکنندگان
+  </a>
+</app-page-header>
+
+@if (errorMessage(); as message) {
+  <div
+    class="rounded-xl border border-gray-200 bg-white p-6 shadow-md dark:border-gray-700 dark:bg-gray-800"
+    data-session-error
+  >
+    <app-error-state [title]="message" description="لطفاً دوباره تلاش کنید." (retry)="retry()" />
+  </div>
+} @else if (session(); as item) {
+  <section
+    class="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+    aria-labelledby="session-info-title"
+  >
+    <h2 id="session-info-title" class="mb-4 text-sm font-bold text-gray-900 dark:text-white">
+      مشخصات نشست
+    </h2>
+
+    <dl class="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 xl:grid-cols-3">
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">آی‌پی</dt>
+        <dd class="mt-1 break-words text-sm font-medium text-gray-900 dark:text-white">
+          <bdi dir="ltr">{{ item.ipAddress || '—' }}</bdi>
+        </dd>
+      </div>
+
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">دستگاه</dt>
+        <dd class="mt-1 break-words text-sm font-medium text-gray-900 dark:text-white">
+          {{ deviceLabel(item.deviceType) }}
+          @if (item.deviceModel) {
+            <span>({{ item.deviceModel }})</span>
+          }
+        </dd>
+      </div>
+
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">مرورگر</dt>
+        <dd class="mt-1 break-words text-sm font-medium text-gray-900 dark:text-white">
+          {{ item.browser }}
+          @if (item.browserVersion) {
+            <span>{{ item.browserVersion }}</span>
+          }
+        </dd>
+      </div>
+
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">سیستم‌عامل</dt>
+        <dd class="mt-1 break-words text-sm font-medium text-gray-900 dark:text-white">
+          {{ item.os }}
+        </dd>
+      </div>
+
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">منبع ورود</dt>
+        <dd class="mt-1 break-words text-sm font-medium text-gray-900 dark:text-white">
+          {{ sourceLabel(item) }}
+        </dd>
+      </div>
+
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">رسانه و کمپین</dt>
+        <dd class="mt-1 break-words text-sm font-medium text-gray-900 dark:text-white">
+          {{ item.medium || '—' }}
+          @if (item.campaign) {
+            <span>/ {{ item.campaign }}</span>
+          }
+        </dd>
+      </div>
+
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">ارجاع‌دهنده</dt>
+        <dd class="mt-1 break-words text-sm font-medium text-gray-900 dark:text-white">
+          {{ item.referrerHost || '—' }}
+          @if (item.referrerUrl) {
+            <span
+              class="mt-1 block break-all text-xs font-normal text-gray-500 dark:text-gray-400"
+              dir="ltr"
+            >
+              {{ item.referrerUrl }}
+            </span>
+          }
+        </dd>
+      </div>
+
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">شروع نشست</dt>
+        <dd class="mt-1 break-words text-sm font-medium text-gray-900 dark:text-white">
+          {{ dateTime(item.startedAt) }}
+        </dd>
+      </div>
+
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">آخرین فعالیت</dt>
+        <dd class="mt-1 break-words text-sm font-medium text-gray-900 dark:text-white">
+          {{ dateTime(item.lastSeenAt) }}
+        </dd>
+      </div>
+
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">تعداد صفحه‌ها</dt>
+        <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
+          {{ item.pageViewCount | persianDigits }}
+        </dd>
+      </div>
+
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">صفحهٔ ورود</dt>
+        <dd class="mt-1 break-all text-sm font-medium text-gray-900 dark:text-white" dir="ltr">
+          {{ item.entryPath }}
+        </dd>
+      </div>
+
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">صفحهٔ خروج</dt>
+        <dd class="mt-1 break-all text-sm font-medium text-gray-900 dark:text-white" dir="ltr">
+          {{ item.exitPath || '—' }}
+        </dd>
+      </div>
+
+      <div class="min-w-0">
+        <dt class="text-xs text-gray-500 dark:text-gray-400">کاربر</dt>
+        <dd class="mt-1 break-all text-sm font-medium text-gray-900 dark:text-white">
+          {{ item.userId || 'مهمان' }}
+        </dd>
+      </div>
+
+      @if (item.category) {
+        <div class="min-w-0">
+          <dt class="text-xs text-gray-500 dark:text-gray-400">دسته‌بندی</dt>
+          <dd class="mt-1 break-words text-sm font-medium text-gray-900 dark:text-white">
+            {{ item.category }}
+          </dd>
+        </div>
+      }
+    </dl>
+
+    <div class="mt-4 min-w-0 border-t border-gray-200 pt-4 dark:border-gray-700">
+      <p class="text-xs text-gray-500 dark:text-gray-400">مرورگر (User-Agent)</p>
+      <p class="mt-1 break-all text-xs text-gray-700 dark:text-gray-300" dir="ltr">
+        {{ item.userAgent }}
+      </p>
+    </div>
+  </section>
+
+  <section
+    class="mt-6 min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+    aria-labelledby="session-timeline-title"
+    data-session-timeline
+  >
+    <h2 id="session-timeline-title" class="mb-4 text-sm font-bold text-gray-900 dark:text-white">
+      مسیر صفحه‌ها
+    </h2>
+
+    @if (item.pageViews.length === 0) {
+      <p class="text-sm text-gray-500 dark:text-gray-400">صفحه‌ای در این نشست ثبت نشده است.</p>
+    } @else {
+      <ol class="space-y-3">
+        @for (view of item.pageViews; track $index) {
+          <li
+            class="min-w-0 rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+            data-session-page
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary dark:bg-primary/20 dark:text-primary-light"
+              >
+                {{ $index + 1 | persianDigits }}
+              </span>
+              <span
+                class="min-w-0 break-all text-sm font-medium text-gray-900 dark:text-white"
+                dir="ltr"
+              >
+                {{ view.path }}
+              </span>
+              <span
+                class="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+              >
+                {{ pageTypeLabel(view.pageType) }}
+              </span>
+            </div>
+
+            <div
+              class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400"
+            >
+              <span>{{ dateTime(view.occurredAt) }}</span>
+              @if (view.durationMs !== null) {
+                <span data-session-duration>مدت در صفحه: {{ duration(view.durationMs) }}</span>
+              }
+              @if (view.productName) {
+                <span data-session-product>محصول: {{ view.productName }}</span>
+              }
+              @if (view.searchQuery) {
+                <span>جستجو: {{ view.searchQuery }}</span>
+              }
+              @if (view.categorySlug) {
+                <span>دسته: {{ view.categorySlug }}</span>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+} @else {
+  <div role="status" aria-busy="true" aria-label="در حال بارگذاری جزئیات بازدیدکننده">
+    <app-loading-block [loading]="true" variant="cards" [columns]="4" />
+  </div>
+}

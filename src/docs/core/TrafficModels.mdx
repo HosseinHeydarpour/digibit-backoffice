@@ -1,0 +1,53 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Core/TrafficModels" />
+
+# Traffic models
+
+`src/app/features/traffic/models/traffic.model.ts`
+
+مدل‌های نوعی صفحهٔ «بازدیدکنندگان» و جزئیات نشست: خلاصه، جدول نشست‌ها، خط زمانی صفحات و وضعیت آدرس صفحه.
+
+Type-only models for the Visitors page and session detail: overview, session rows, the page-view timeline and the URL query state.
+
+## کاربرد / Use case
+
+**این مدل‌ها را وقتی بخوان** که شکل پاسخ endpointهای `analytics/traffic` یا ستون‌های صفحهٔ بازدیدکنندگان را عوض می‌کنی.
+**این‌ها مدل مشترک بین چند فیچر نیستند.** فقط فیچر `traffic` از آن‌ها استفاده می‌کند؛ هر نوعی که فیچر دیگری هم لازم داشت باید به `shared/models` منتقل شود.
+
+**Read these when** you change the shape of the `analytics/traffic` endpoints or the columns of the Visitors page.
+**They are not shared models.** Only the `traffic` feature uses them; promote a type to `shared/models` when a second feature needs it.
+
+## نحوهٔ استفاده / How to use
+
+```ts
+const query: TrafficQueryState = {
+  range: '7d',
+  source: 'torob',
+  device: '',
+  browser: '',
+  page: 1,
+  pageSize: 25,
+};
+const range: TrafficRange = 'today'; // 'today' | '7d' | '30d'
+```
+
+- `TrafficOverview` — جمع‌های بازه (`totals`) به‌همراه منابع، دستگاه‌ها، مرورگرها، صفحه‌های پربازدید و محصول‌های پربازدید. `generatedAt` عدد میلی‌ثانیهٔ UTC است.
+- `TrafficSessionRow` — ستون‌های سبک جدول نشست‌ها؛ `userAgent` و `referrerUrl` کامل عمداً اینجا نیستند و فقط در `TrafficSessionDetail` می‌آیند.
+- `TrafficSessionDetail` — همهٔ ستون‌های نشست به‌اضافهٔ `pageViews`؛ هر ردیف `productName` (یا `null` برای محصول حذف‌شده) و `durationMs` (برای صفحهٔ آخر `null`) دارد.
+- `TrafficQueryState` — وضعیت URL صفحهٔ اصلی: بازه، سه فیلتر، شمارهٔ صفحه و اندازهٔ صفحه. مقدارهای مجاز اندازهٔ صفحه `10 | 25 | 50` هستند.
+- همهٔ فیلدها `readonly` هستند تا صفحه پاسخ سرور را دستی تغییر ندهد.
+
+## منطق پشت طراحی / Logic
+
+- **تاریخ‌ها عدد میلی‌ثانیهٔ UTC هستند** طبق قرارداد پنل؛ تبدیل از رشتهٔ ISO در `TrafficService` انجام می‌شود تا قالب‌بندی و مقایسه در همهٔ صفحه‌ها یکسان بماند.
+- **نام محصول می‌تواند `null` باشد.** محصول حذف‌شده نباید کل گزارش را خراب کند؛ در این حالت UI مسیر محصول را نشان می‌دهد.
+- **مدت هر صفحه `null` است برای آخرین صفحه** چون صفحهٔ بعدی‌ای وجود ندارد که فاصله تا آن معنا داشته باشد؛ `0` یا عدد ساختگی جای آن نمی‌نشیند.
+- **در این فایل چه چیزی عمداً نیست:** ثابت‌های اجرایی مثل برچسب‌های فارسی یا اندازه‌های مجاز صفحه. آن‌ها در `traffic-display.ts` و `traffic-query.ts` هستند تا قانون «فایل‌های `models/` فقط نوع» نشکند.
+
+**English**
+
+- **Dates are UTC millisecond numbers**, matching the panel convention; `TrafficService` converts the API's ISO strings so formatting and comparisons stay consistent everywhere.
+- **A product name may be `null`.** A deleted product must not break the report; the UI falls back to the product path.
+- **The last page's duration is `null`** because there is no next page to measure to; it is never replaced with `0` or a made-up number.
+- **Deliberately absent:** runtime constants such as Persian labels or allowed page sizes. Those live in `traffic-display.ts` and `traffic-query.ts` so the types-only `models/` rule stays intact.

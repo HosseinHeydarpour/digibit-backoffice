@@ -25,6 +25,12 @@ export const MENU: readonly MenuGroup[] = [
         feature: 'analytics',
       },
       {
+        label: 'بازدیدکنندگان',
+        icon: 'pi pi-id-card',
+        routerLink: '/traffic',
+        permission: 'reports.view',
+      },
+      {
         label: 'محصولات',
         icon: 'pi pi-box',
         routerLink: '/products',
