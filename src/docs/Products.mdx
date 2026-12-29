@@ -484,11 +484,13 @@ shared confirmation dialog.
 تب «گالری تصاویر» حالا مدیر تصویرهای واریانت‌هاست (`ProductVariantGallery`): بالای صفحه یک انتخابگر
 واریانت است که پیش‌فرض آن واریانت ۱ (اولین ردیف) است و برای همان واریانت می‌توان یک یا چند عکس
 PNG، JPG یا WebP آپلود کرد. هر واریانت حداقل یک عکس لازم دارد و اولین عکس، تصویر اصلی آن واریانت
-در فروشگاه است.
+در فروشگاه است. هر عکس یک ورودی «متن جایگزین (alt)» دارد؛ با دکمهٔ ستاره هر عکس را می‌شود تصویر اصلی
+کرد و با فلش‌ها ترتیب نمایش عکس‌ها را چید.
 
 The gallery tab now manages variant images (`ProductVariantGallery`): a variant selector defaults to
 variant 1 (the first row), and the selected variant accepts one or more PNG/JPG/WebP uploads. Every
 variant needs at least one image, and the first image is the variant's main photo on the storefront.
+Each photo has an alt input; the star makes any photo primary and the arrow buttons change display order.
 
 ### رفتارها / Behaviour
 
@@ -500,8 +502,12 @@ variant needs at least one image, and the first image is the variant's main phot
 - **آپلود چندفایلی:** فایل‌های PNG، JPG یا WebP تا ۲ مگابایت پذیرفته می‌شوند؛ فایل نامعتبر ردیف
   نمی‌سازد و خطایش inline می‌ماند. فایل‌های بالای ۱ مگابایت در مرورگر فشرده و از `/media` آپلود
   می‌شوند و URL برگشتی در `imageUrls` همان واریانت می‌نشیند.
-- **حذف و تصویر اصلی:** حذف هر عکس فوری است؛ اولین عکس مانده تصویر اصلی واریانت است. اگر آخرین
-  عکس حذف شود، خطای الزامی برمی‌گردد.
+- **متن جایگزین:** هر ردیف عکس یک کنترل `alt` دارد؛ اگر خالی بماند `img` و فروشگاه از متن پیش‌فرض
+  («واریانت ۱ - تصویر ۲») استفاده می‌کنند. alt در `imageAlts` هم‌تراز با `imageUrls` به API می‌رود،
+  در ستون `ProductImage.Alt` ذخیره می‌شود و در چک‌لیست سلامت سئو هم شمرده می‌شود.
+- **حذف، تصویر اصلی و ترتیب:** حذف هر عکس فوری است. دکمهٔ ستاره عکس انتخاب‌شده را به جای اول می‌آورد
+  (همان تصویر اصلی) و فلش‌ها آن را یک خانه جلو یا عقب می‌برند؛ چون alt داخل همان ردیف است، با
+  جابه‌جایی یا حذف عکس، alt هم همراهش می‌ماند. اگر آخرین عکس حذف شود، خطای الزامی برمی‌گردد.
 - **لایت‌باکس:** کلیک روی هر عکس، دیالوگ پیش‌نمایش بزرگ را با همان تصویر باز می‌کند و اگر واریانت
   چند عکس داشته باشد با دکمه‌های قبلی/بعدی می‌شود بین آن‌ها چرخید؛ بستن با دکمهٔ دیالوگ، کلیک روی
   پس‌زمینه یا Escape انجام می‌شود.
@@ -514,8 +520,13 @@ variant needs at least one image, and the first image is the variant's main phot
 - **Multi-file upload:** PNG, JPG and WebP up to 2 MB are accepted; a rejected file never becomes a
   row and keeps its inline sentence. Files over 1 MB are compressed in the browser, uploaded through
   `/media`, and the returned URL lands in that variant's `imageUrls`.
-- **Remove and cover:** removing an image is immediate; the first remaining image is the variant
-  cover. Removing the last image brings the required error back.
+- **Alt text:** every photo row has an `alt` control; when blank, the card and storefront fall back
+  to the default sentence («واریانت ۱ - تصویر ۲»). Alt travels to the API in `imageAlts` aligned with
+  `imageUrls`, is stored in `ProductImage.Alt`, and counts in the SEO health checklist.
+- **Remove, main photo and order:** removing an image is immediate. The star moves the chosen photo
+  to first place (the main photo), and the arrow buttons move it one slot earlier or later. Because
+  alt lives in the same row, reordering or deleting carries it along. Removing the last image brings
+  the required error back.
 - **Lightbox:** clicking an image opens a large preview dialog at that image, with previous/next
   buttons when the variant has several photos; the dialog closes from its button, the mask, or Escape.
 

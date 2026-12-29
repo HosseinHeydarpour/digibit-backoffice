@@ -40,7 +40,7 @@
 // key with no value (or the reverse) is a half-written attribute, and that is a
 // real mistake.
 
-import { FormArray } from '@angular/forms';
+import { FormArray, FormGroup } from '@angular/forms';
 import type { AbstractControl, ValidationErrors } from '@angular/forms';
 import { formatDigits } from '@shared/pipes/persian-digits.pipe';
 
@@ -263,7 +263,11 @@ export function atLeastOneVariantImageValidator(control: AbstractControl): Valid
     return null;
   }
 
-  const hasImage = control.controls.some((item) => text(item.value) !== '');
+  const hasImage = control.controls.some((item) => {
+    const value = item instanceof FormGroup ? item.get('url')?.value : item.value;
+
+    return text(value) !== '';
+  });
 
   return hasImage ? null : { requiredImage: true };
 }

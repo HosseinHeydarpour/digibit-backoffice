@@ -192,7 +192,9 @@ describe('ProductVariantEditor (BO-F10)', () => {
     expect(array.at(1).get('price')?.value).toBe(250);
     expect(array.at(1).get('stock')?.value).toBe(4);
     expect(
-      (array.at(1).get('imageUrls') as FormArray).controls.map((control) => control.value),
+      (array.at(1).get('imageUrls') as FormArray).controls.map(
+        (control) => control.get('url')?.value,
+      ),
     ).toEqual(['/images/sony.jpg', '/images/sony-back.webp']);
     expect((array.at(1).get('attributes') as FormArray).length).toBe(1);
   });

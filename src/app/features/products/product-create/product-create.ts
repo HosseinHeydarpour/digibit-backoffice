@@ -79,6 +79,7 @@ import {
   createVariantGroup,
   imageArrayOf,
   sumVariantStock,
+  variantImageEntries,
 } from '../product-variants/variant-form';
 import { ProductLookupsService } from '../services/product-lookups.service';
 import { ProductsService } from '../services/products.service';
@@ -770,6 +771,13 @@ export class ProductCreate {
 
     this.variants.clear();
     for (const variant of product.variants) {
+      const imageUrls =
+        variant.imageUrls && variant.imageUrls.length > 0
+          ? variant.imageUrls
+          : variant.imageUrl
+            ? [variant.imageUrl]
+            : [];
+
       this.variants.push(
         createVariantGroup(this.fb, {
           basePrice: product.price,
@@ -779,12 +787,8 @@ export class ProductCreate {
             price: variant.price,
             discountPrice: variant.discountPrice ?? null,
             stock: variant.stock,
-            imageUrls:
-              variant.imageUrls && variant.imageUrls.length > 0
-                ? variant.imageUrls
-                : variant.imageUrl
-                  ? [variant.imageUrl]
-                  : [],
+            imageUrls,
+            imageAlts: variant.imageAlts ?? [],
           },
         }),
       );
@@ -853,9 +857,14 @@ export class ProductCreate {
         description: controls.description.value,
         seoTitle: controls.seoTitle.value,
         seoDescription: controls.seoDescription.value,
-        images: this.images.controls.map((group) => ({
-          alt: String(group.get('alt')?.value ?? ''),
-        })),
+        images: [
+          ...this.images.controls.map((group) => ({
+            alt: String(group.get('alt')?.value ?? ''),
+          })),
+          ...this.variants.controls.flatMap((group) =>
+            variantImageEntries(group).map((image) => ({ alt: image.alt })),
+          ),
+        ],
       }),
     );
   }

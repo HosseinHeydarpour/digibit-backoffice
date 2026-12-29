@@ -6,8 +6,12 @@ import {
   createAttributeGroup,
   createVariantArray,
   createVariantGroup,
+  createVariantImageGroup,
   duplicateVariantGroup,
+  moveVariantImage,
   nextAvailableSku,
+  removeVariantImage,
+  setPrimaryVariantImage,
   sumVariantStock,
   toVariantInput,
   variantAttributes,
@@ -49,10 +53,10 @@ describe('variant form factories (BO-F10)', () => {
     expect(group.hasError('requiredImage')).toBe(false);
     expect(images.hasError('requiredImage')).toBe(true);
 
-    images.push(new FormBuilder().nonNullable.control(''));
+    images.push(createVariantImageGroup(fb));
     expect(images.hasError('requiredImage')).toBe(true);
 
-    images.at(0).setValue('/images/a.webp');
+    images.at(0).get('url')?.setValue('/images/a.webp');
     expect(images.hasError('requiredImage')).toBe(false);
 
     images.removeAt(0);
@@ -65,16 +69,15 @@ describe('variant form factories (BO-F10)', () => {
       price: 250,
       stock: 4,
       imageUrls: ['/images/sony.jpg', '/images/sony-back.webp'],
+      imageAlts: ['جلو', 'پشت'],
       attributes: { رنگ: 'مشکی', سایز: 'L' },
     });
 
     expect(group.get('sku')?.value).toBe('SONY-1');
     expect(group.get('price')?.value).toBe(250);
     expect(group.get('stock')?.value).toBe(4);
-    expect((group.get('imageUrls') as FormArray).controls.map((control) => control.value)).toEqual([
-      '/images/sony.jpg',
-      '/images/sony-back.webp',
-    ]);
+    expect(toVariantInput(group).imageUrls).toEqual(['/images/sony.jpg', '/images/sony-back.webp']);
+    expect(toVariantInput(group).imageAlts).toEqual(['جلو', 'پشت']);
     expect((group.get('attributes') as FormArray).length).toBe(2);
   });
 
@@ -127,24 +130,48 @@ describe('variant form factories (BO-F10)', () => {
       discountPrice: null,
       stock: 2,
       imageUrls: [],
+      imageAlts: [],
     });
   });
 
-  it('sends every non-empty image URL, trimmed and in order', () => {
+  it('sends every non-empty image URL and its alt, trimmed and in order', () => {
     const group = row({
       sku: 'SKU-1',
       imageUrls: [' /images/a.webp ', '', '/images/b.jpg'],
+      imageAlts: [' جلو ', 'حذف‌شده', ' پشت '],
     });
     const images = group.get('imageUrls') as FormArray;
 
     expect(toVariantInput(group).imageUrls).toEqual(['/images/a.webp', '/images/b.jpg']);
+    expect(toVariantInput(group).imageAlts).toEqual(['جلو', 'پشت']);
 
-    images.at(1).setValue('https://cdn.test/c.webp');
+    images.at(1).get('url')?.setValue('https://cdn.test/c.webp');
+    images.at(1).get('alt')?.setValue('کنار');
     expect(toVariantInput(group).imageUrls).toEqual([
       '/images/a.webp',
       'https://cdn.test/c.webp',
       '/images/b.jpg',
     ]);
+    expect(toVariantInput(group).imageAlts).toEqual(['جلو', 'کنار', 'پشت']);
+  });
+
+  it('reorders images with their alt and moves the chosen one to primary', () => {
+    const group = row({
+      sku: 'SKU-1',
+      imageUrls: ['/a.jpg', '/b.jpg', '/c.jpg'],
+      imageAlts: ['A', 'B', 'C'],
+    });
+    const images = group.get('imageUrls') as FormArray;
+
+    expect(moveVariantImage(images, 2, 1)).toBe(true);
+    expect(toVariantInput(group).imageUrls).toEqual(['/a.jpg', '/c.jpg', '/b.jpg']);
+    expect(toVariantInput(group).imageAlts).toEqual(['A', 'C', 'B']);
+
+    expect(setPrimaryVariantImage(images, 2)).toBe(true);
+    expect(toVariantInput(group).imageUrls).toEqual(['/b.jpg', '/a.jpg', '/c.jpg']);
+    expect(toVariantInput(group).imageAlts).toEqual(['B', 'A', 'C']);
+    expect(removeVariantImage(images, 0)).toBe(true);
+    expect(toVariantInput(group).imageUrls).toEqual(['/a.jpg', '/c.jpg']);
   });
 
   it('keeps a saved discount price in the payload (UI-002)', () => {
@@ -198,6 +225,7 @@ describe('variant form factories (BO-F10)', () => {
       price: 250,
       stock: 4,
       imageUrls: ['/images/sony.jpg', '/images/sony-back.jpg'],
+      imageAlts: ['جلو', 'پشت'],
       attributes: { رنگ: 'مشکی' },
     });
 
@@ -206,10 +234,8 @@ describe('variant form factories (BO-F10)', () => {
     expect(copy.get('sku')?.value).toBe('SONY-1-2');
     expect(copy.get('price')?.value).toBe(250);
     expect(copy.get('stock')?.value).toBe(4);
-    expect((copy.get('imageUrls') as FormArray).controls.map((control) => control.value)).toEqual([
-      '/images/sony.jpg',
-      '/images/sony-back.jpg',
-    ]);
+    expect(toVariantInput(copy).imageUrls).toEqual(['/images/sony.jpg', '/images/sony-back.jpg']);
+    expect(toVariantInput(copy).imageAlts).toEqual(['جلو', 'پشت']);
     expect(variantAttributes(copy)).toEqual({ رنگ: 'مشکی' });
   });
 

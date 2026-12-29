@@ -21,15 +21,16 @@
 // receive exactly what `CreateProductDto.variants` expects, and the F13 reviewer
 // does not have to re-discover which control held which property.
 //
-// WHY `imageUrls` IS A FORMARRAY OF NON-NULLABLE STRINGS
-// -----------------------------------------------------
-// An `<input>` writes strings, and a variant can carry several photos from
-// different angles. An empty row is dropped by `toVariantInput()` instead of
-// being sent as `""`. Mixing `null` into a text control makes Angular's value
-// accessor write the string `"null"` in some browsers.
+// WHY `imageUrls` IS A FORMARRAY OF FORM GROUPS
+// ----------------------------------------------
+// Each variant photo carries a URL and its own alt text, and the row order is
+// the display order (the first row is the variant's main photo). Keeping both
+// fields in one group means reordering or deleting a row moves its alt with it.
+// An empty URL row is dropped by `toVariantInput()` instead of being sent as
+// `""`.
 
 import { FormArray, FormBuilder } from '@angular/forms';
-import type { AbstractControl, FormControl, FormGroup } from '@angular/forms';
+import type { AbstractControl, FormGroup } from '@angular/forms';
 
 import type { ProductVariantInput } from '../models/product.model';
 
@@ -88,10 +89,12 @@ export interface VariantSeed {
   readonly stock?: number;
   /** Saved variant images, in display order. */
   readonly imageUrls?: readonly string[];
+  /** Alt text aligned with `imageUrls` by position. */
+  readonly imageAlts?: readonly string[];
 }
 
-/** The variant image rows: one non-nullable URL control per photo. */
-export type VariantImageArray = FormArray<FormControl<string>>;
+/** The variant image rows: one `{ url, alt }` group per photo, in display order. */
+export type VariantImageArray = FormArray<FormGroup>;
 
 /** Everything `createVariantGroup` needs from its caller. */
 export interface VariantGroupOptions {
@@ -148,8 +151,10 @@ export function createVariantGroup(fb: FormBuilder, options: VariantGroupOptions
   const attributes = Object.entries(seed?.attributes ?? {}).map(([key, value]) =>
     createAttributeGroup(fb, { key, value }),
   );
-  const images = fb.array(
-    (seed?.imageUrls ?? []).map((url) => fb.nonNullable.control(url, variantImageUrlValidator)),
+  const images = fb.array<FormGroup>(
+    (seed?.imageUrls ?? []).map((url, index) =>
+      createVariantImageGroup(fb, url, seed?.imageAlts?.[index] ?? ''),
+    ),
     atLeastOneVariantImageValidator,
   );
 
@@ -173,15 +178,63 @@ export function imageArrayOf(group: AbstractControl): VariantImageArray | null {
   return images instanceof FormArray ? (images as VariantImageArray) : null;
 }
 
-/** The non-empty image URLs of one variant, trimmed and in display order. */
-export function variantImageUrls(group: AbstractControl): string[] {
+/** One variant photo row; the URL is validated, the alt is optional. */
+export function createVariantImageGroup(fb: FormBuilder, url = '', alt = ''): FormGroup {
+  return fb.group({
+    url: fb.nonNullable.control(url, variantImageUrlValidator),
+    alt: fb.nonNullable.control(alt),
+  });
+}
+
+/** The non-empty image rows of one variant, trimmed and in display order. */
+export function variantImageEntries(
+  group: AbstractControl,
+): { readonly url: string; readonly alt: string }[] {
   const images = imageArrayOf(group);
 
   if (!images) {
     return [];
   }
 
-  return images.controls.map((control) => text(control.value)).filter((url) => url !== '');
+  return images.controls.flatMap((row) => {
+    const url = text(row.get('url')?.value);
+
+    return url === '' ? [] : [{ url, alt: text(row.get('alt')?.value) }];
+  });
+}
+
+/** The non-empty image URLs of one variant, trimmed and in display order. */
+export function variantImageUrls(group: AbstractControl): string[] {
+  return variantImageEntries(group).map((entry) => entry.url);
+}
+
+/** Move one variant photo to another position; its alt travels with it. */
+export function moveVariantImage(images: FormArray, from: number, to: number): boolean {
+  if (from < 0 || from >= images.length || to < 0 || to >= images.length || from === to) {
+    return false;
+  }
+
+  const row = images.at(from);
+  images.removeAt(from);
+  images.insert(to, row);
+
+  return true;
+}
+
+/** Make the photo at `index` the variant's main photo by moving it first. */
+export function setPrimaryVariantImage(images: FormArray, index: number): boolean {
+  return moveVariantImage(images, index, 0);
+}
+
+/** Remove one variant photo; the required-image validator runs on the array. */
+export function removeVariantImage(images: FormArray, index: number): boolean {
+  if (index < 0 || index >= images.length) {
+    return false;
+  }
+
+  images.removeAt(index);
+
+  return true;
 }
 
 /**
@@ -265,6 +318,7 @@ export function toVariantInput(group: AbstractControl): ProductVariantInput {
       ? null
       : Number(discountRaw);
   const stock = Number(group.get('stock')?.value);
+  const images = variantImageEntries(group);
 
   return {
     sku: text(group.get('sku')?.value),
@@ -274,7 +328,8 @@ export function toVariantInput(group: AbstractControl): ProductVariantInput {
     // on every unrelated product save (UI-002).
     discountPrice: discount !== null && Number.isFinite(discount) ? discount : null,
     stock: Number.isFinite(stock) ? stock : 0,
-    imageUrls: variantImageUrls(group),
+    imageUrls: images.map((image) => image.url),
+    imageAlts: images.map((image) => image.alt),
   };
 }
 
@@ -352,6 +407,7 @@ export function duplicateVariantGroup(
     discountRaw === null || discountRaw === undefined || discountRaw === ''
       ? null
       : Number(discountRaw);
+  const images = variantImageEntries(source);
 
   return createVariantGroup(fb, {
     basePrice: Number.isFinite(price) ? price : 0,
@@ -361,7 +417,8 @@ export function duplicateVariantGroup(
       price: Number.isFinite(price) ? price : 0,
       discountPrice: discount !== null && Number.isFinite(discount) ? discount : null,
       stock: Number.isFinite(stock) ? stock : 0,
-      imageUrls: variantImageUrls(source),
+      imageUrls: images.map((image) => image.url),
+      imageAlts: images.map((image) => image.alt),
     },
   });
 }

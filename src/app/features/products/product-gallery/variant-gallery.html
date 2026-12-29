@@ -5,8 +5,8 @@
         تصاویر واریانت‌ها
       </h2>
       <p class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">
-        برای هر واریانت حداقل یک تصویر وارد کنید. اولین تصویر هر واریانت، تصویر اصلی آن در فروشگاه
-        است و بقیه به‌عنوان زوایای دیگر نمایش داده می‌شوند.
+        برای هر واریانت حداقل یک تصویر وارد کنید. اولین تصویر، تصویر اصلی در فروشگاه است؛ با ستاره
+        می‌توانید هر تصویر را اصلی کنید و با فلش‌ها ترتیب نمایش را تغییر دهید.
       </p>
     </div>
 
@@ -159,13 +159,14 @@
             class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
             data-variant-image-list
           >
-            @for (control of selectedImages(); track control; let i = $index) {
+            @for (row of selectedImages(); track row; let i = $index) {
               <article
+                [formGroup]="row"
                 class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800"
                 [attr.data-variant-image-card]="i"
               >
                 <div class="relative">
-                  @if (previewUrl(control); as preview) {
+                  @if (previewUrl(row); as preview) {
                     <button
                       type="button"
                       (click)="openLightbox(i)"
@@ -177,7 +178,7 @@
                     >
                       <img
                         [src]="preview | assetUrl"
-                        [alt]="imageAlt(i)"
+                        [alt]="altAttribute(i, row)"
                         loading="lazy"
                         width="320"
                         height="128"
@@ -201,20 +202,85 @@
                   }
                 </div>
 
-                <div class="flex items-center justify-between gap-2 p-3">
-                  <span class="text-xs text-gray-500 dark:text-gray-400">
-                    تصویر {{ i + 1 | persianDigits }}
-                  </span>
-                  <button
-                    type="button"
-                    (click)="removeImage(i)"
-                    [attr.aria-label]="'حذف تصویر ' + (i + 1) + ' ' + variantLabel(activeIndex())"
-                    title="حذف تصویر"
-                    data-remove-variant-image
-                    class="inline-flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-lg border border-red-200 text-red-500 transition hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/20"
-                  >
-                    <i class="pi pi-trash text-xs" aria-hidden="true"></i>
-                  </button>
+                <div class="space-y-2 p-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                      تصویر {{ i + 1 | persianDigits }}
+                    </span>
+                    <button
+                      type="button"
+                      (click)="removeImage(i)"
+                      [attr.aria-label]="'حذف تصویر ' + (i + 1) + ' ' + variantLabel(activeIndex())"
+                      title="حذف تصویر"
+                      data-remove-variant-image
+                      class="inline-flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-lg border border-red-200 text-red-500 transition hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/20"
+                    >
+                      <i class="pi pi-trash text-xs" aria-hidden="true"></i>
+                    </button>
+                  </div>
+
+                  <div class="flex items-center gap-1">
+                    <button
+                      type="button"
+                      (click)="makePrimary(i)"
+                      [disabled]="i === 0"
+                      [attr.aria-label]="
+                        'تعیین به‌عنوان تصویر اصلی ' + (i + 1) + ' ' + variantLabel(activeIndex())
+                      "
+                      title="تعیین به‌عنوان تصویر اصلی"
+                      data-make-primary
+                      class="inline-flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
+                    >
+                      <i class="pi pi-star text-xs" aria-hidden="true"></i>
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="moveImage(i, -1)"
+                      [disabled]="i === 0"
+                      [attr.aria-label]="
+                        'جابه‌جایی به راست، تصویر ' + (i + 1) + ' ' + variantLabel(activeIndex())
+                      "
+                      title="جابه‌جایی به راست"
+                      data-move-up
+                      class="inline-flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
+                    >
+                      <i class="pi pi-chevron-right text-xs" aria-hidden="true"></i>
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="moveImage(i, 1)"
+                      [disabled]="i === selectedImages().length - 1"
+                      [attr.aria-label]="
+                        'جابه‌جایی به چپ، تصویر ' + (i + 1) + ' ' + variantLabel(activeIndex())
+                      "
+                      title="جابه‌جایی به چپ"
+                      data-move-down
+                      class="inline-flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
+                    >
+                      <i class="pi pi-chevron-left text-xs" aria-hidden="true"></i>
+                    </button>
+                  </div>
+
+                  <div>
+                    <label
+                      [for]="'variant-image-alt-' + i"
+                      class="mb-1 block text-[11px] font-medium text-gray-600 dark:text-gray-300"
+                    >
+                      متن جایگزین (alt)
+                    </label>
+                    <input
+                      pInputText
+                      type="text"
+                      [id]="'variant-image-alt-' + i"
+                      formControlName="alt"
+                      [placeholder]="defaultAlt(i)"
+                      maxlength="300"
+                      data-alt-input
+                      class="w-full text-xs"
+                    />
+                  </div>
                 </div>
               </article>
             }

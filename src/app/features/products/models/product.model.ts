@@ -58,6 +58,8 @@ export interface ProductVariant {
   readonly imageUrl: string | null;
   /** Every image uploaded for this variant, in display order. */
   readonly imageUrls?: readonly string[];
+  /** Alt text aligned with `imageUrls` by position. */
+  readonly imageAlts?: readonly string[];
 }
 
 /** One row of `GET /products/:id/audit` (UI-022). */
@@ -236,6 +238,8 @@ export interface ProductVariantInput {
   readonly stock: number;
   /** All images of this variant, in display order; empty when it has none. */
   readonly imageUrls: readonly string[];
+  /** Alt text aligned with `imageUrls` by position; empty string when unset. */
+  readonly imageAlts?: readonly string[];
 }
 
 /**

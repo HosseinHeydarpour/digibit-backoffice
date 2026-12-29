@@ -50,8 +50,9 @@ const meta: Meta<VariantGalleryStory> = {
         component: [
           'Variant image manager in the gallery tab. It shows one selector per variant,',
           'defaults to the first variant, and uploads PNG/JPG/WebP images into the selected',
-          "variant's `imageUrls` list. Every variant must keep at least one image, and the",
-          'first image is the one the storefront uses as the variant main photo.',
+          "variant's `imageUrls` list with a matching `imageAlts` entry per photo. Every",
+          'variant must keep at least one image. The first image is the main photo; the',
+          'star makes any photo primary, the arrows reorder, and each card carries an alt input.',
         ].join('\n'),
       },
     },
@@ -67,8 +68,13 @@ export const Default: Story = {
       {
         sku: 'SONY-WH1000-BLK',
         imageUrls: ['/mock/products/sony-1.jpg', '/mock/products/sony-2.jpg'],
+        imageAlts: ['هدفون سونی از روبه‌رو', 'هدفون سونی از پهلو'],
       },
-      { sku: 'SONY-WH1000-WHT', imageUrls: ['/mock/products/sony-white.jpg'] },
+      {
+        sku: 'SONY-WH1000-WHT',
+        imageUrls: ['/mock/products/sony-white.jpg'],
+        imageAlts: ['هدفون سونی سفید'],
+      },
     ],
   },
 };

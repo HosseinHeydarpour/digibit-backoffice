@@ -8,6 +8,7 @@ import {
   createVariantArray,
   createVariantGroup,
   imageArrayOf,
+  variantImageUrls,
 } from '../product-variants/variant-form';
 import type { VariantSeed } from '../product-variants/variant-form';
 import { ProductsService } from '../services/products.service';
@@ -68,6 +69,7 @@ describe('ProductVariantGallery', () => {
     expect(text()).toContain('تصاویر واریانت ۱');
     expect(text()).toContain('SKU-1');
     expect(text()).toContain('تصویر اصلی');
+    expect(fixture.nativeElement.querySelectorAll('[data-alt-input]').length).toBe(1);
 
     (
       fixture.nativeElement.querySelector('[data-variant-gallery-tab="1"]') as HTMLButtonElement
@@ -129,10 +131,11 @@ describe('ProductVariantGallery', () => {
     const images = imageArrayOf(variants.at(0));
 
     expect(uploaded.map((file) => file.name)).toEqual(['front.png', 'back.webp']);
-    expect(images?.controls.map((control) => control.value)).toEqual([
+    expect(images?.controls.map((control) => control.get('url')?.value)).toEqual([
       '/media/1.webp',
       '/media/2.webp',
     ]);
+    expect(images?.controls.map((control) => control.get('alt')?.value)).toEqual(['', '']);
     expect(images?.valid).toBe(true);
     expect(fixture.nativeElement.querySelectorAll('[data-variant-image-card]').length).toBe(2);
     expect(text()).toContain('۲ تصویر');
@@ -159,6 +162,81 @@ describe('ProductVariantGallery', () => {
     expect(imageArrayOf(variants.at(0))?.length).toBe(0);
     expect(variants.at(0).get('imageUrls')?.hasError('requiredImage')).toBe(true);
     expect(fixture.nativeElement.querySelector('[data-variant-image-required]')).toBeTruthy();
+  });
+
+  it('edits each image alt, falls back to a default alt, and keeps the alt with its image', () => {
+    mount([
+      {
+        sku: 'SKU-1',
+        imageUrls: ['/media/one.webp', '/media/two.webp'],
+        imageAlts: ['جلو هدفون', ''],
+      },
+    ]);
+
+    const cards = fixture.nativeElement.querySelectorAll('[data-variant-image-card]');
+    const firstInput = cards[0].querySelector('[data-alt-input]') as HTMLInputElement;
+    const secondInput = cards[1].querySelector('[data-alt-input]') as HTMLInputElement;
+
+    expect(firstInput.value).toBe('جلو هدفون');
+    expect(cards[0].querySelector('img')?.getAttribute('alt')).toBe('جلو هدفون');
+    expect(cards[1].querySelector('img')?.getAttribute('alt')).toBe('واریانت ۱ - تصویر ۲');
+
+    secondInput.value = 'پشت هدفون';
+    secondInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const images = imageArrayOf(variants.at(0));
+    expect(images?.at(1).get('alt')?.value).toBe('پشت هدفون');
+    expect(cards[1].querySelector('img')?.getAttribute('alt')).toBe('پشت هدفون');
+  });
+
+  it('makes a chosen image primary and reorders images with the arrow buttons', () => {
+    mount([
+      {
+        sku: 'SKU-1',
+        imageUrls: ['/media/one.webp', '/media/two.webp', '/media/three.webp'],
+      },
+    ]);
+
+    const cards = () =>
+      Array.from(
+        fixture.nativeElement.querySelectorAll(
+          '[data-variant-image-card]',
+        ) as NodeListOf<HTMLElement>,
+      );
+
+    expect((cards()[0].querySelector('[data-make-primary]') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+
+    (cards()[2].querySelector('[data-make-primary]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(variantImageUrls(variants.at(0))).toEqual([
+      '/media/three.webp',
+      '/media/one.webp',
+      '/media/two.webp',
+    ]);
+    expect(cards()[0].querySelector('[data-variant-primary-badge]')).toBeTruthy();
+    expect(cards()[0].querySelector('img')?.getAttribute('alt')).toContain('تصویر ۱');
+
+    (cards()[1].querySelector('[data-move-up]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(variantImageUrls(variants.at(0))).toEqual([
+      '/media/one.webp',
+      '/media/three.webp',
+      '/media/two.webp',
+    ]);
+
+    (cards()[1].querySelector('[data-move-down]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(variantImageUrls(variants.at(0))).toEqual([
+      '/media/one.webp',
+      '/media/two.webp',
+      '/media/three.webp',
+    ]);
   });
 
   it('shows the empty guide and emits goToVariants when there is no variant', () => {

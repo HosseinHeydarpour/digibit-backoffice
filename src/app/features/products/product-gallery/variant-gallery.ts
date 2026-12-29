@@ -19,18 +19,23 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import type { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
+import type { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { ApiError } from '@shared/models';
 import { AssetUrlPipe } from '@shared/pipes/asset-url.pipe';
 import { PersianDigitsPipe, formatDigits } from '@shared/pipes/persian-digits.pipe';
 import { Dialog } from 'primeng/dialog';
+import { InputText } from 'primeng/inputtext';
 import { firstValueFrom } from 'rxjs';
 
-import { imageArrayOf, variantImageUrls } from '../product-variants/variant-form';
 import {
-  variantImageRequiredError,
-  variantImageUrlValidator,
-} from '../product-variants/variant-validators';
+  createVariantImageGroup,
+  imageArrayOf,
+  moveVariantImage,
+  removeVariantImage,
+  setPrimaryVariantImage,
+  variantImageUrls,
+} from '../product-variants/variant-form';
+import { variantImageRequiredError } from '../product-variants/variant-validators';
 import { ProductsService } from '../services/products.service';
 
 import { compressImageFile } from './compress-image';
@@ -38,7 +43,7 @@ import { imageFileErrorMessage, validateImageFile } from './gallery-form';
 
 @Component({
   selector: 'app-product-variant-gallery',
-  imports: [AssetUrlPipe, Dialog, PersianDigitsPipe, ReactiveFormsModule],
+  imports: [AssetUrlPipe, Dialog, InputText, PersianDigitsPipe, ReactiveFormsModule],
   templateUrl: './variant-gallery.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -87,7 +92,7 @@ export class ProductVariantGallery implements OnInit {
     () => this.rows()[this.activeIndex()] ?? null,
   );
 
-  readonly selectedImages = computed<FormControl<string>[]>(() => {
+  readonly selectedImages = computed<FormGroup[]>(() => {
     this.version();
     const group = this.selectedGroup();
     const images = group ? imageArrayOf(group) : null;
@@ -153,8 +158,18 @@ export class ProductVariantGallery implements OnInit {
     return `واریانت ${formatDigits(index + 1)}`;
   }
 
-  imageAlt(position: number): string {
+  /** The fallback alt when the admin has not typed one for this row. */
+  defaultAlt(position: number): string {
     return `${this.variantLabel(this.activeIndex())} - تصویر ${formatDigits(position + 1)}`;
+  }
+
+  /** The alt attribute rendered on the card: typed text, else the fallback. */
+  altAttribute(position: number, row: FormGroup): string {
+    const typed = row.get('alt')?.value;
+
+    return typeof typed === 'string' && typed.trim() !== ''
+      ? typed.trim()
+      : this.defaultAlt(position);
   }
 
   hasImages(group: FormGroup): boolean {
@@ -166,9 +181,10 @@ export class ProductVariantGallery implements OnInit {
   }
 
   previewUrl(control: AbstractControl): string | null {
-    const value = control.value;
+    const url = control.get('url');
+    const value = url?.value;
 
-    if (typeof value !== 'string' || value.trim() === '' || control.invalid) {
+    if (typeof value !== 'string' || value.trim() === '' || (url?.invalid ?? true)) {
       return null;
     }
 
@@ -234,7 +250,7 @@ export class ProductVariantGallery implements OnInit {
           break;
         }
 
-        target.push(this.fb.nonNullable.control(url, variantImageUrlValidator));
+        target.push(createVariantImageGroup(this.fb, url));
         target.markAsDirty();
         target.markAsTouched();
       }
@@ -248,15 +264,43 @@ export class ProductVariantGallery implements OnInit {
   }
 
   removeImage(index: number): void {
-    const group = this.selectedGroup();
-    const images = group ? imageArrayOf(group) : null;
+    const images = this.currentImages();
 
-    if (!images || index < 0 || index >= images.length) {
+    if (!images || !removeVariantImage(images, index)) {
       return;
     }
 
-    images.removeAt(index);
     images.markAsDirty();
     images.markAsTouched();
+  }
+
+  /** Make the chosen photo the variant's main photo by moving it first. */
+  makePrimary(index: number): void {
+    const images = this.currentImages();
+
+    if (!images || !setPrimaryVariantImage(images, index)) {
+      return;
+    }
+
+    images.markAsDirty();
+    images.markAsTouched();
+  }
+
+  /** Move one photo earlier (`-1`) or later (`+1`) in the variant's order. */
+  moveImage(index: number, direction: -1 | 1): void {
+    const images = this.currentImages();
+
+    if (!images || !moveVariantImage(images, index, index + direction)) {
+      return;
+    }
+
+    images.markAsDirty();
+    images.markAsTouched();
+  }
+
+  private currentImages(): FormArray<FormGroup> | null {
+    const group = this.selectedGroup();
+
+    return group ? imageArrayOf(group) : null;
   }
 }
