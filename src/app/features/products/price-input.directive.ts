@@ -35,8 +35,44 @@ export function parsePriceValue(raw: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+export interface FormattedPriceInput {
+  /** Grouped Persian display, or empty when the field has no positive price. */
+  readonly value: string;
+  /** Caret index that keeps the same number of digits on its left. */
+  readonly caret: number;
+}
+
 /**
- * Price input: digits while typing, grouped Persian digits on blur.
+ * Group a price while the user types without losing the caret.
+ *
+ * TRACE: `formatPriceInput('1500000', 7)` → `{ value: '۱٬۵۰۰٬۰۰۰', caret: 9 }`.
+ * Typing in the middle of `'۱۲۳۴'` with the caret after `'۱۲'` returns caret 3
+ * (after `'۲'` in `'۱٬۲۳۴'`), so the next keystroke stays where the user expects.
+ */
+export function formatPriceInput(raw: string, caret: number): FormattedPriceInput {
+  const digitsBefore = normalizePriceDigits(raw.slice(0, caret)).length;
+  const value = formatPriceDigits(parsePriceValue(raw));
+
+  if (value === '') {
+    return { value, caret: 0 };
+  }
+
+  let position = 0;
+  let seen = 0;
+
+  while (position < value.length && seen < digitsBefore) {
+    if (/[۰-۹]/.test(value.charAt(position))) {
+      seen += 1;
+    }
+
+    position += 1;
+  }
+
+  return { value, caret: digitsBefore === 0 ? 0 : position };
+}
+
+/**
+ * Price input: grouped Persian digits while typing, with a stable caret.
  *
  * WHY NOT `p-inputnumber`
  * -----------------------
@@ -46,8 +82,10 @@ export function parsePriceValue(raw: string): number | null {
  * accept `1` or `10` is unusable, so this small accessor owns the translation:
  * Persian/Arabic digits in, a number in the form, grouped Persian digits out.
  *
- * It formats only on blur, which keeps the caret stable while typing. The form
- * control always holds a `number | null`, never the display string.
+ * Every keystroke is regrouped with `formatPriceInput`, which restores the caret
+ * after the same number of digits, so separators appear immediately and editing
+ * in the middle does not jump the cursor. The form control always holds a
+ * `number | null`, never the display string.
  */
 @Directive({
   selector: 'input[appPriceInput]',
@@ -61,7 +99,6 @@ export function parsePriceValue(raw: string): number | null {
   host: {
     '(input)': 'onInput($event)',
     '(blur)': 'onBlur()',
-    '(focus)': 'onFocus()',
   },
 })
 export class PriceInputDirective implements ControlValueAccessor {
@@ -96,14 +133,12 @@ export class PriceInputDirective implements ControlValueAccessor {
   }
 
   onInput(event: Event): void {
-    this.value = parsePriceValue((event.target as HTMLInputElement).value);
+    const input = event.target as HTMLInputElement;
+    const formatted = formatPriceInput(input.value, input.selectionStart ?? input.value.length);
+    this.value = parsePriceValue(input.value);
     this.onChange(this.value);
-  }
-
-  onFocus(): void {
-    // The form's initial price is 0, not null; showing that 0 gives the first
-    // keystroke a leading zero (`1` → `01`). Treat zero like an empty field.
-    this.input.value = this.value !== null && this.value > 0 ? String(this.value) : '';
+    input.value = formatted.value;
+    input.setSelectionRange(formatted.caret, formatted.caret);
   }
 
   onBlur(): void {

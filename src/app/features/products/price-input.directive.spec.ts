@@ -1,4 +1,9 @@
-import { formatPriceDigits, normalizePriceDigits, parsePriceValue } from './price-input.directive';
+import {
+  formatPriceDigits,
+  formatPriceInput,
+  normalizePriceDigits,
+  parsePriceValue,
+} from './price-input.directive';
 
 /**
  * The price accessor replaces PrimeNG InputNumber because that component drops
@@ -29,5 +34,13 @@ describe('price input helpers', () => {
     expect(formatPriceDigits(1000)).toBe('۱٬۰۰۰');
     expect(formatPriceDigits(2_100_000)).toBe('۲٬۱۰۰٬۰۰۰');
     expect(formatPriceDigits(null)).toBe('');
+  });
+
+  it('groups while typing and keeps the caret after the same number of digits', () => {
+    expect(formatPriceInput('1500000', 7)).toEqual({ value: '۱٬۵۰۰٬۰۰۰', caret: 9 });
+    expect(formatPriceInput('1500', 4)).toEqual({ value: '۱٬۵۰۰', caret: 5 });
+    expect(formatPriceInput('۱۲۳۴', 2)).toEqual({ value: '۱٬۲۳۴', caret: 3 });
+    expect(formatPriceInput('', 0)).toEqual({ value: '', caret: 0 });
+    expect(formatPriceInput('abc', 3)).toEqual({ value: '', caret: 0 });
   });
 });

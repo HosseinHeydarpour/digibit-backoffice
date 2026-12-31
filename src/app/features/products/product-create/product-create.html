@@ -1000,6 +1000,11 @@
                   class="w-full text-left"
                   placeholder="قیمت خرید"
                 />
+                @if (profit().purchasePrice !== null) {
+                  <p class="mt-1 text-xs font-medium text-gray-700 dark:text-gray-300">
+                    {{ profit().purchasePrice | toman }}
+                  </p>
+                }
                 <p class="mt-1 text-xs leading-6 text-gray-500 dark:text-gray-400">
                   این عدد فقط در پنل مدیریت ذخیره می‌شود و در سایت نمایش داده نمی‌شود. خالی بگذاری
                   سودی محاسبه نمی‌شود.
