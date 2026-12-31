@@ -30,6 +30,7 @@ export type ProductField =
   | 'slug'
   | 'categoryId'
   | 'price'
+  | 'purchasePrice'
   | 'stock'
   | 'lowStockThreshold'
   | 'shortDescription'
@@ -42,6 +43,7 @@ const REQUIRED_MESSAGE: Readonly<Record<ProductField, string>> = {
   slug: 'نامک (slug) الزامی است.',
   categoryId: 'دسته‌بندی را انتخاب کنید.',
   price: 'قیمت را وارد کنید.',
+  purchasePrice: 'قیمت خرید را وارد کنید.',
   stock: 'موجودی را وارد کنید.',
   lowStockThreshold: 'آستانهٔ کم‌موجودی را وارد کنید.',
   shortDescription: 'توضیح کوتاه را وارد کنید.',
@@ -115,6 +117,27 @@ export function positivePriceValidator(control: AbstractControl): ValidationErro
   }
 
   return value > 0 ? null : { positive: true };
+}
+
+/**
+ * Purchase price: optional, numeric and never negative.
+ *
+ * Empty (null/undefined/'') means "not recorded" and stays valid. Zero is also
+ * valid here; the profit summary treats zero as "not entered" so it never
+ * divides by it.
+ */
+export function purchasePriceValidator(control: AbstractControl): ValidationErrors | null {
+  if (control.value === null || control.value === undefined || control.value === '') {
+    return null;
+  }
+
+  const value = Number(control.value);
+
+  if (!Number.isFinite(value)) {
+    return { number: true };
+  }
+
+  return value >= 0 ? null : { negative: true };
 }
 
 /** Stock/threshold: required, numeric and never negative (zero is allowed). */

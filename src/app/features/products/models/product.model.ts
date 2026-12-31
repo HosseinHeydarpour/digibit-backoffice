@@ -102,6 +102,11 @@ export interface Product {
   readonly seoDescription?: string;
   /** Price in TOMAN (the smallest unit the panel prints, formatted by `toman`). */
   readonly price: number;
+  /**
+   * Admin-only purchase cost in TOMAN; null/absent means it has not been recorded.
+   * The storefront payload never carries it.
+   */
+  readonly purchasePrice?: number | null;
   /** Total stock across variants; the API owns the sum (BO-F12). */
   readonly stock: number;
   readonly lowStockThreshold: number;
@@ -260,6 +265,8 @@ export interface CreateProductDto {
   readonly seoTitle: string;
   readonly seoDescription: string;
   readonly price: number;
+  /** Admin-only purchase cost in TOMAN; null/absent keeps the stored value on update. */
+  readonly purchasePrice?: number | null;
   readonly stock: number;
   readonly lowStockThreshold: number;
   readonly status: ProductStatus;

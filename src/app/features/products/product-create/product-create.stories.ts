@@ -83,11 +83,12 @@ const meta: Meta<ProductCreate> = {
     docs: {
       description: {
         component: [
-          'Products create page (BO-F07). Four tabs share one `FormGroup`: main info,',
-          'variants, gallery and inventory. The variants tab is the real BO-F10 editor',
+          'Products create page (BO-F07). Five tabs share one `FormGroup`: main info,',
+          'variants, gallery, inventory and purchase price/profit. The variants tab is the real BO-F10 editor',
           '(add, duplicate, remove with confirmation, per-row attributes and stock); the',
           "gallery tab manages each variant's required images; inventory edits stock and the low-stock",
-          'threshold.',
+          'threshold; the purchase tab stores the admin-only purchase price and shows the live profit',
+          'against the cheapest effective variant price the storefront displays.',
           '',
           'The name→slug sync is `slugify` in `product-slug.ts`; the route uses',
           '`unsavedProductChangesGuard` to ask before leaving a dirty form. The real POST is',
@@ -202,6 +203,7 @@ const SAVED_PRODUCT: Product = {
   sku: 'SONY-WH1000-BLK',
   seoTitle: 'هدفون سونی WH-1000XM5 | دیجی‌بیت',
   seoDescription: 'هدفون بی‌سیم با حذف نویز فعال، ۳۰ ساعت باتری و ارسال سریع.',
+  purchasePrice: 1_500_000,
   stock: 4,
   lowStockThreshold: 5,
   variants: [
@@ -244,6 +246,60 @@ export const Inventory: Story = {
   render: () => ({
     template: '<app-inventory-story />',
     moduleMetadata: { imports: [InventoryHost] },
+  }),
+};
+
+/**
+ * Opens on «قیمت خرید و سود» with a purchase price filled.
+ *
+ * Two variants sell at 2,100,000 and 1,900,000 (discounted), so the site price
+ * is 1,900,000; a 1,500,000 purchase cost yields 400,000 profit and 27%.
+ * Clearing the purchase field swaps the numbers for the «قیمت خرید را وارد کنید» hint.
+ */
+@Component({
+  selector: 'app-purchase-story',
+  imports: [ProductCreate],
+  template: '<app-product-create />',
+})
+class PurchaseHost implements AfterViewInit {
+  private readonly page = viewChild.required(ProductCreate);
+
+  ngAfterViewInit(): void {
+    const page = this.page();
+    const fb = new FormBuilder();
+
+    page.form.patchValue({
+      name: 'هدفون سونی',
+      categoryId: '3',
+      price: 2_100_000,
+      purchasePrice: 1_500_000,
+    });
+    page.variants.push(
+      createVariantGroup(fb, {
+        basePrice: 2_100_000,
+        seed: { sku: 'SONY-BLK', stock: 4, imageUrls: ['/images/products/7-variant.jpg'] },
+      }),
+    );
+    page.variants.push(
+      createVariantGroup(fb, {
+        basePrice: 2_100_000,
+        seed: {
+          sku: 'SONY-WHT',
+          price: 2_100_000,
+          discountPrice: 1_900_000,
+          stock: 6,
+          imageUrls: ['/images/products/7-variant-white.jpg'],
+        },
+      }),
+    );
+    page.selectTab('purchase');
+  }
+}
+
+export const PurchaseProfit: Story = {
+  render: () => ({
+    template: '<app-purchase-story />',
+    moduleMetadata: { imports: [PurchaseHost] },
   }),
 };
 

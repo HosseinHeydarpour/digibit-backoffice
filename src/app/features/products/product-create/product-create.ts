@@ -94,14 +94,17 @@ import {
   positivePriceValidator,
   productNameValidator,
   productSlugValidator,
+  purchasePriceValidator,
   shortDescriptionValidator,
 } from './product-validators';
 import type { ProductField } from './product-validators';
+import { siteSalePrice, profitSummary } from './profit';
+import type { ProfitSummary } from './profit';
 import { buildSeoHealth } from './seo-health';
 import type { SeoHealthId, SeoHealthRow } from './seo-health';
 
-/** The four sections of the create form (BO-F07). */
-type ProductTabId = 'main' | 'variants' | 'gallery' | 'inventory';
+/** The five sections of the product form (BO-F07). */
+type ProductTabId = 'main' | 'variants' | 'gallery' | 'inventory' | 'purchase';
 
 /**
  * How long the slug field waits before asking the server about uniqueness
@@ -139,6 +142,7 @@ const TABS: readonly ProductTab[] = [
   { id: 'variants', label: 'واریانت‌ها', icon: 'pi pi-box' },
   { id: 'gallery', label: 'گالری تصاویر', icon: 'pi pi-images' },
   { id: 'inventory', label: 'موجودی', icon: 'pi pi-warehouse' },
+  { id: 'purchase', label: 'قیمت خرید و سود', icon: 'pi pi-chart-line' },
 ];
 
 // Mutable array: PrimeNG's `[options]` input is typed `any[]`, and a readonly
@@ -182,13 +186,15 @@ interface InventorySnapshot {
 /**
  * Products create page — `/products/new` (BO-F07).
  *
- * ONE FormGroup, FOUR TABS
+ * ONE FormGroup, FIVE TABS
  * ------------------------
  * Every tab binds to the SAME `form` object; switching a tab only changes the
  * `activeTab` signal, so a value entered in «اطلاعات اصلی» is still there after
  * a trip to «موجودی» (tc 3). `variants` is the live BO-F10 array and `images`
  * the live BO-F11 gallery array. Both live on the central group, which is what
- * lets it "cover every tab" (tc 2).
+ * lets it "cover every tab" (tc 2). The fifth tab, «قیمت خرید و سود», stores
+ * the admin-only purchase price and derives the live profit against the price
+ * the storefront displays (the cheapest effective variant price).
  *
  * TRACE — a user creates «لپ‌تاپ ایسوس»:
  *
@@ -422,6 +428,7 @@ export class ProductCreate {
     seoTitle: ['', seoLengthValidator(SEO_TITLE_MAX)],
     seoDescription: ['', seoLengthValidator(SEO_DESCRIPTION_MAX)],
     price: [0, positivePriceValidator],
+    purchasePrice: [0, purchasePriceValidator],
     stock: [0, nonNegativeNumberValidator],
     lowStockThreshold: [5, nonNegativeNumberValidator],
     status: ['draft' as ProductStatus, Validators.required],
@@ -558,6 +565,19 @@ export class ProductCreate {
   );
 
   /**
+   * Live purchase price / sale price / profit summary for the «قیمت خرید و سود»
+   * tab. A signal rather than a computed because it reads the variant FormArray,
+   * which is a plain mutable array Angular does not track; `syncProfit` is the
+   * one writer, called on every form change and after hydrate.
+   */
+  readonly profit = signal<ProfitSummary>({
+    salePrice: 0,
+    purchasePrice: null,
+    profit: null,
+    percent: null,
+  });
+
+  /**
    * Persian label + pill class for `inventoryLevel` (tc 9).
    *
    * A computed, not a field: its body runs on first read, so `STOCK_LEVEL_META`
@@ -671,6 +691,7 @@ export class ProductCreate {
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.hasChanges.set(true);
       this.syncInventory();
+      this.syncProfit();
       this.refreshSeoHealth();
     });
 
@@ -713,6 +734,7 @@ export class ProductCreate {
     });
 
     this.syncInventory();
+    this.syncProfit();
     this.refreshSeoHealth();
 
     /**
@@ -764,6 +786,7 @@ export class ProductCreate {
       seoTitle: product.seoTitle ?? '',
       seoDescription: product.seoDescription ?? '',
       price: product.price,
+      purchasePrice: product.purchasePrice ?? 0,
       stock: product.stock,
       lowStockThreshold: product.lowStockThreshold,
       status: product.status,
@@ -807,6 +830,7 @@ export class ProductCreate {
 
     this.galleryVariantIndex.set(0);
     this.syncInventory();
+    this.syncProfit();
     this.form.markAsPristine();
     this.hasChanges.set(false);
   }
@@ -845,6 +869,13 @@ export class ProductCreate {
     }
 
     this.inventory.set({ total, threshold: this.form.controls.lowStockThreshold.value, derived });
+  }
+
+  /** Recompute the profit summary from the purchase price and the live sale price. */
+  private syncProfit(): void {
+    const salePrice = siteSalePrice(this.variants, this.form.controls.price.value);
+
+    this.profit.set(profitSummary(this.form.controls.purchasePrice.value, salePrice));
   }
 
   /** Re-answer the four publish questions from the current values (U-09). */
@@ -1495,6 +1526,10 @@ export class ProductCreate {
       return 'inventory';
     }
 
+    if (keys.some((key) => key === 'purchasePrice')) {
+      return 'purchase';
+    }
+
     return 'main';
   }
 
@@ -1518,6 +1553,8 @@ export class ProductCreate {
         return [controls.images];
       case 'inventory':
         return [controls.stock, controls.lowStockThreshold];
+      case 'purchase':
+        return [controls.purchasePrice];
     }
   }
 }

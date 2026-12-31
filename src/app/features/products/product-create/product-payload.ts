@@ -67,6 +67,7 @@ interface ProductFormValue {
   readonly seoTitle: string;
   readonly seoDescription: string;
   readonly price: number;
+  readonly purchasePrice: number | null;
   readonly stock: number;
   readonly lowStockThreshold: number;
   readonly status: ProductStatus;
@@ -108,6 +109,8 @@ export function toCreateProductDto(form: FormGroup): CreateProductDto {
     seoTitle: text(value.seoTitle),
     seoDescription: text(value.seoDescription),
     price: number(value.price),
+    // A cleared purchase field reports null; 0 is the API's "not recorded" value.
+    purchasePrice: number(value.purchasePrice),
     stock: number(value.stock),
     lowStockThreshold: number(value.lowStockThreshold),
     status: value.status,

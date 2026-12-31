@@ -35,6 +35,7 @@ test('creates a product and opens its edit page', async ({ page }) => {
 
   await page.locator('[data-next]').click();
   await page.locator('[data-next]').click();
+  await page.locator('[data-next]').click();
   await page.locator('[data-save]').click();
 
   await expect(page).toHaveURL(/\/products\/.+\/edit/, { timeout: 15_000 });

@@ -8,6 +8,7 @@ import {
   positivePriceValidator,
   productNameValidator,
   productSlugValidator,
+  purchasePriceValidator,
   shortDescriptionValidator,
 } from './product-validators';
 
@@ -48,6 +49,15 @@ describe('product validators (BO-F08)', () => {
     expect(errors(positivePriceValidator, -1)?.['positive']).toBe(true);
     expect(errors(positivePriceValidator, 1)).toBeNull();
     expect(errors(positivePriceValidator, 'abc')?.['number']).toBe(true);
+  });
+
+  it('purchase price is optional, accepts zero, and rejects negatives', () => {
+    expect(errors(purchasePriceValidator, null)).toBeNull();
+    expect(errors(purchasePriceValidator, '')).toBeNull();
+    expect(errors(purchasePriceValidator, 0)).toBeNull();
+    expect(errors(purchasePriceValidator, 1_500_000)).toBeNull();
+    expect(errors(purchasePriceValidator, -1)?.['negative']).toBe(true);
+    expect(errors(purchasePriceValidator, 'abc')?.['number']).toBe(true);
   });
 
   it('tc 6: stock accepts zero but never a negative or non-number', () => {

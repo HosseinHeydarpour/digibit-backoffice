@@ -53,6 +53,7 @@ const EDITED: Product = {
   slug: 'sony-wh1000',
   seoTitle: 'هدفون سونی WH-1000XM5 | دیجی‌بیت',
   seoDescription: 'هدفون بی‌سیم با حذف نویز فعال و ۳۰ ساعت باتری.',
+  purchasePrice: 1_500_000,
   stock: 4,
   lowStockThreshold: 5,
   variants: [
@@ -216,7 +217,7 @@ describe('ProductCreate (BO-F07)', () => {
 
   /** The page only exposes the save button on the last tab. */
   function goToLastTab(): void {
-    component.selectTab('inventory');
+    component.selectTab('purchase');
     fixture.detectChanges();
   }
 
@@ -231,6 +232,7 @@ describe('ProductCreate (BO-F07)', () => {
     expect(controls.brandId).toBeTruthy();
     expect(controls.shortDescription).toBeTruthy();
     expect(controls.price).toBeTruthy();
+    expect(controls.purchasePrice).toBeTruthy();
     expect(controls.stock).toBeTruthy();
     expect(controls.lowStockThreshold).toBeTruthy();
     expect(controls.variants).toBeTruthy();
@@ -240,16 +242,17 @@ describe('ProductCreate (BO-F07)', () => {
       'variants',
       'gallery',
       'inventory',
+      'purchase',
     ]);
   });
 
-  it('tc 1: renders the four tabs and switches to a valid next tab', async () => {
+  it('tc 1: renders the five tabs and switches to a valid next tab', async () => {
     await mount();
     fillMainTab();
     await settle();
 
     const tabs = fixture.nativeElement.querySelectorAll('[role="tab"]');
-    expect(tabs.length).toBe(4);
+    expect(tabs.length).toBe(5);
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
 
     (fixture.nativeElement.querySelector('[data-tab="variants"]') as HTMLButtonElement).click();
@@ -862,6 +865,13 @@ describe('ProductCreate (BO-F07)', () => {
     expect(controls.name.value).toBe('هدفون سونی');
     expect(controls.slug.value).toBe('sony-wh1000');
     expect(controls.price.value).toBe(2_100_000);
+    expect(controls.purchasePrice.value).toBe(1_500_000);
+    expect(component.profit()).toEqual({
+      salePrice: 2_100_000,
+      purchasePrice: 1_500_000,
+      profit: 600_000,
+      percent: 40,
+    });
     expect(controls.status.value).toBe('draft');
     expect(controls.lowStockThreshold.value).toBe(5);
 
@@ -915,6 +925,45 @@ describe('ProductCreate (BO-F07)', () => {
     expect(component.submitting()).toBe(false);
     expect(component.hasUnsavedChanges()).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('purchase tab: shows the live profit against the site price and sends the cost', async () => {
+    await mount();
+    fillValidForm();
+    component.form.controls.purchasePrice.setValue(1_500_000);
+    component.selectTab('purchase');
+    await settle();
+
+    const panel = fixture.nativeElement.querySelector('#panel-purchase') as HTMLElement;
+    expect(panel).toBeTruthy();
+    expect(panel.textContent).toContain('قیمت خرید و سود فروش');
+    expect(component.profit()).toEqual({
+      salePrice: 2_100_000,
+      purchasePrice: 1_500_000,
+      profit: 600_000,
+      percent: 40,
+    });
+    expect(panel.querySelector('[data-profit-sale]')?.textContent).toContain('۲٬۱۰۰٬۰۰۰');
+    expect(panel.querySelector('[data-profit-amount]')?.textContent).toContain('۶۰۰٬۰۰۰');
+    expect(panel.querySelector('[data-profit-percent]')?.textContent).toContain('۴۰');
+
+    component.save();
+    await settle();
+
+    expect(service.createCalls).toBe(1);
+    expect(service.lastDto?.purchasePrice).toBe(1_500_000);
+  });
+
+  it('purchase tab: without a purchase price it shows the hint instead of profit', async () => {
+    await mount();
+    fillValidForm();
+    component.selectTab('purchase');
+    await settle();
+
+    expect(component.profit().profit).toBeNull();
+    const panel = fixture.nativeElement.querySelector('#panel-purchase') as HTMLElement;
+    expect(panel.querySelector('[data-profit-hint]')?.textContent).toContain('قیمت خرید');
+    expect(panel.querySelector('[data-profit-amount]')).toBeNull();
   });
 
   it('BO-F14 tc 6: a failed load replaces the form with a retry block', async () => {
@@ -1034,9 +1083,9 @@ describe('ProductCreate (BO-F07)', () => {
     ) as HTMLButtonElement;
     expect(save.disabled).toBe(false);
 
-    // The footer button is the one on «موجودی»; the same binding was removed
-    // from both, so pin both.
-    component.activeTab.set('inventory');
+    // The footer button is the one on the last tab («قیمت خرید و سود»); the
+    // same binding was removed from both, so pin both.
+    component.activeTab.set('purchase');
     fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
     const footerSave = fixture.nativeElement.querySelector('[data-save]') as HTMLButtonElement;

@@ -19,6 +19,7 @@ function buildForm() {
     seoTitle: [''],
     seoDescription: [''],
     price: [0],
+    purchasePrice: [0],
     stock: [0],
     lowStockThreshold: [5],
     status: ['draft' as const],
@@ -40,6 +41,7 @@ describe('toCreateProductDto (BO-F13)', () => {
       seoTitle: '  عنوان سئو  ',
       seoDescription: '  توضیح سئو  ',
       price: 2_100_000,
+      purchasePrice: 1_500_000,
       stock: 10,
     });
 
@@ -52,7 +54,15 @@ describe('toCreateProductDto (BO-F13)', () => {
     expect(dto.description).toBe('توضیحات');
     expect(dto.seoTitle).toBe('عنوان سئو');
     expect(dto.seoDescription).toBe('توضیح سئو');
+    expect(dto.purchasePrice).toBe(1_500_000);
     expect(dto.stock).toBe(10);
+  });
+
+  it('maps a cleared purchase price to zero ("not recorded")', () => {
+    const form = buildForm();
+    form.controls.purchasePrice.setValue(null as unknown as number);
+
+    expect(toCreateProductDto(form).purchasePrice).toBe(0);
   });
 
   it('leaves an empty SEO field empty: the storefront keeps its fallback', () => {

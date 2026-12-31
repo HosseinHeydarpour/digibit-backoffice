@@ -967,6 +967,140 @@
           </div>
         </div>
       }
+
+      @if (activeTab() === 'purchase') {
+        <div id="panel-purchase" role="tabpanel" class="p-6">
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <section
+              class="rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800 lg:col-span-2"
+              aria-labelledby="purchase-title"
+            >
+              <h2
+                id="purchase-title"
+                class="relative mb-6 pb-3 text-lg font-bold text-gray-900 before:absolute before:bottom-0 before:start-0 before:size-2 before:rounded-full before:bg-primary after:absolute after:bottom-0 after:start-4 after:h-2 after:w-40 after:rounded-lg after:bg-primary dark:text-white"
+              >
+                قیمت خرید و سود فروش
+              </h2>
+
+              <div class="max-w-md">
+                <label
+                  for="product-purchase-price"
+                  class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >
+                  قیمت خرید (تومان)
+                </label>
+                <input
+                  id="product-purchase-price"
+                  type="text"
+                  inputmode="numeric"
+                  pInputText
+                  appPriceInput
+                  formControlName="purchasePrice"
+                  dir="ltr"
+                  class="w-full text-left"
+                  placeholder="قیمت خرید"
+                />
+                <p class="mt-1 text-xs leading-6 text-gray-500 dark:text-gray-400">
+                  این عدد فقط در پنل مدیریت ذخیره می‌شود و در سایت نمایش داده نمی‌شود. خالی بگذاری
+                  سودی محاسبه نمی‌شود.
+                </p>
+                @if (errorFor('purchasePrice')) {
+                  <p class="mt-1 text-xs text-red-600 dark:text-red-400">
+                    {{ errorFor('purchasePrice') }}
+                  </p>
+                }
+              </div>
+            </section>
+
+            <aside class="space-y-6">
+              <section
+                class="rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800"
+                aria-labelledby="profit-title"
+              >
+                <h2
+                  id="profit-title"
+                  class="relative mb-6 pb-3 text-lg font-bold text-gray-900 before:absolute before:bottom-0 before:start-0 before:size-2 before:rounded-full before:bg-primary after:absolute after:bottom-0 after:start-4 after:h-2 after:w-32 after:rounded-lg after:bg-primary dark:text-white"
+                >
+                  خلاصهٔ سود
+                </h2>
+
+                <dl class="space-y-3 text-sm">
+                  <div class="flex items-center justify-between gap-3">
+                    <dt class="text-gray-500 dark:text-gray-400">قیمت فروش در سایت</dt>
+                    <dd
+                      data-profit-sale
+                      class="font-semibold tabular-nums text-gray-900 dark:text-white"
+                    >
+                      @if (profit().salePrice > 0) {
+                        {{ profit().salePrice | toman }}
+                      } @else {
+                        ثبت نشده
+                      }
+                    </dd>
+                  </div>
+                  <div class="flex items-center justify-between gap-3">
+                    <dt class="text-gray-500 dark:text-gray-400">قیمت خرید</dt>
+                    <dd
+                      data-profit-purchase
+                      class="font-semibold tabular-nums text-gray-900 dark:text-white"
+                    >
+                      @if (profit().purchasePrice !== null) {
+                        {{ profit().purchasePrice | toman }}
+                      } @else {
+                        ثبت نشده
+                      }
+                    </dd>
+                  </div>
+                  @if (profit().profit !== null && profit().percent !== null) {
+                    <div class="flex items-center justify-between gap-3">
+                      <dt class="text-gray-500 dark:text-gray-400">
+                        {{ (profit().profit ?? 0) < 0 ? 'ضرر هر واحد' : 'سود هر واحد' }}
+                      </dt>
+                      <dd
+                        data-profit-amount
+                        class="font-semibold tabular-nums"
+                        [class]="
+                          (profit().profit ?? 0) < 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-green-700 dark:text-green-400'
+                        "
+                      >
+                        {{ profit().profit | toman }}
+                      </dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                      <dt class="text-gray-500 dark:text-gray-400">درصد سود (نسبت به قیمت خرید)</dt>
+                      <dd
+                        data-profit-percent
+                        class="font-semibold tabular-nums"
+                        [class]="
+                          (profit().percent ?? 0) < 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-green-700 dark:text-green-400'
+                        "
+                      >
+                        {{ profit().percent | toman: { unit: false } }}٪
+                      </dd>
+                    </div>
+                  } @else {
+                    <p
+                      data-profit-hint
+                      class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+                    >
+                      برای محاسبهٔ سود، قیمت خرید را وارد کنید.
+                    </p>
+                  }
+                </dl>
+
+                <p class="mt-4 text-xs leading-6 text-gray-500 dark:text-gray-400">
+                  قیمت فروش در سایت همان کمترین قیمت مؤثر واریانت‌هاست (قیمت پس از تخفیف)؛ اگر
+                  واریانتی نباشد، قیمت پایه ملاک است.
+                </p>
+              </section>
+            </aside>
+          </div>
+        </div>
+      }
     </div>
 
     <!--

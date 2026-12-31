@@ -904,3 +904,64 @@ re-runs the same request.
   ادمین و زمان جلالی را نشان می‌دهد و فرم را دست نمی‌زند.
 - **فیلدهای سئو مثال و راهنما دارند.** عنوان و توضیح سئو یک مثال واقعی در جای‌نگهدار و
   توضیح کوتاه زیر فیلد نشان می‌دهند و راهنما با `aria-describedby` به فیلد وصل است.
+
+## Purchase price and profit / قیمت خرید و سود فروش
+
+### Use case / کاربرد
+
+تب «قیمت خرید و سود» برای وقتی است که می‌خواهید ببینید هر محصول با قیمت فعلی سایت چقدر سود
+می‌دهد. اگر فقط قیمت فروش را وارد می‌کنید و قیمت خرید را نمی‌دانید، این تب را خالی بگذارید؛
+هیچ اجباری به پر کردنش نیست. این عدد فقط در پنل مدیریت می‌ماند و در فروشگاه دیده نمی‌شود.
+
+The «Purchase price and profit» tab answers one question: how much does this product earn at the
+price the storefront shows? Leave the purchase price empty when you do not know it; nothing else in
+the form requires it. The value stays admin-only and never reaches the storefront payload.
+
+### How to use / نحوهٔ استفاده
+
+در تب پنجم فرم محصول (هم در ساخت و هم در ویرایش) عدد «قیمت خرید (تومان)» را وارد کنید. با هر
+تغییر در قیمت خرید یا قیمت واریانت‌ها، کارت «خلاصهٔ سود» کنار فرم به‌روز می‌شود و قیمت فروش در
+سایت، سود هر واحد و درصد سود را نشان می‌دهد. قیمت فروش در سایت همان `price` پاسخ API است:
+کمترین قیمت مؤثر واریانت‌ها (قیمت پس از تخفیف) و اگر واریانتی نباشد، قیمت پایه.
+
+Enter the amount in the fifth tab of the product form (create and edit alike). Every change to the
+purchase price or variant prices updates the «Profit summary» card: site sale price, profit per
+unit and profit percentage. The sale price is the API's `price`, the cheapest effective variant
+price (discounted price when set), falling back to the base price when there are no variants.
+
+```ts
+const sale = siteSalePrice(variants, basePrice); // 1_900_000
+const summary = profitSummary(purchasePrice, sale); // 1_500_000 → 400_000 profit, 27%
+```
+
+### Logic / منطق
+
+**فارسی**
+
+- **درصد بر مبنای قیمت خرید است:** سود هر واحد `فروش − خرید` و درصد سود
+  `(سود ÷ قیمت خرید) × ۱۰۰` است، همان تعریفی که در خرید و فروش رایج است. سود منفی با برچسب
+  «ضرر» و رنگ قرمز نمایش داده می‌شود، نه با علامت تنها.
+- **قیمت خرید خالی یا صفر یعنی «ثبت نشده»:** تقسیم بر صفر انجام نمی‌شود و به جای عدد، پیام
+  «برای محاسبهٔ سود، قیمت خرید را وارد کنید» می‌آید.
+- **اعتبارسنجی سمت سرور:** قیمت خرید در API اختیاری و از نوع عدد صحیح نامنفی است؛ `null` در
+  ویرایش یعنی مقدار قبلی دست‌نخورده بماند و مقدار منفی با خطای ۴۰۰ و کلید `purchasePrice` رد
+  می‌شود. ستون `PurchasePrice` در جدول `Products` ذخیره می‌شود و در پاسخ عمومی فروشگاه وجود
+  ندارد.
+- **چرا در تب جداست:** قیمت خرید دادهٔ محرمانهٔ مدیریتی است و نباید کنار قیمت عمومی سایت در تب
+  اصلی دیده شود؛ در همان حال چون از همان `FormGroup` مرکزی تغذیه می‌شود، با تغییر واریانت‌ها در
+  تب‌های دیگر هم زنده به‌روز می‌شود.
+
+**English**
+
+- **Percentage is measured against the purchase price:** profit per unit is `sale − purchase`
+  and the percentage is `(profit ÷ purchase price) × 100`. A negative profit is labelled «ضرر»
+  (loss) and coloured red instead of a bare minus sign.
+- **Empty or zero purchase price means "not recorded":** no division by zero happens; the card
+  prints the «برای محاسبهٔ سود، قیمت خرید را وارد کنید» hint instead of numbers.
+- **Server validation:** the API treats the purchase price as an optional non-negative integer.
+  On update `null` keeps the stored value; a negative number returns 400 with the `purchasePrice`
+  key. It lives in the `Products.PurchasePrice` column and is absent from the public storefront
+  payload.
+- **Why its own tab:** the purchase cost is admin-only data and does not sit next to the public
+  sale price on the main tab, yet it reads the same central `FormGroup` and stays live when variant
+  prices change on other tabs.
